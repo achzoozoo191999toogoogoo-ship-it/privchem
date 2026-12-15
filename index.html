@@ -3,42 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="Search 10,314,648 fictional compounds in PrivChem. Explore structures, molecular formulas, isotope labels and calculated properties.">
-<title>PrivChem · Compound explorer</title>
+<meta name="description" content="Search over ten million fictional compounds in PrivChem. Explore structures, systematic names, molecular formulas and calculated properties.">
+<title>PrivChem</title>
 <link rel="icon" href="./mark.svg">
-<link rel="preload" as="font" type="font/woff2" crossorigin href="./vendor/inter/inter-latin-wght-normal.woff2">
 <link rel="stylesheet" href="./site.css">
 <link rel="stylesheet" href="./create.css">
 <link rel="modulepreload" href="./catalog.js">
 </head>
 <body>
-<header class="mast"><div class="wrap bar">
-<a class="brand" href="#explore"><img src="./mark.svg" alt="" width="37" height="40">PrivChem</a>
-<nav aria-label="Main">
-<a href="#explore" data-nav="explore">Explore</a>
-<a href="#saved" data-nav="saved">Saved<span id="saved-count"></span></a>
-<a href="#about" data-nav="about">About</a>
-</nav>
-<a href="#create" class="primary new"><span data-icon="plus"></span>Create<span class="long"> compound</span></a>
-</div></header>
-<main>
-<section class="hero" id="hero">
-<div class="wrap intro">
-<div class="illustration" aria-hidden="true"></div>
-<div class="lead">
-<h1>Explore compounds</h1>
-<p>Search <strong>10,314,648</strong> fictional compounds in the PrivChem database.</p>
-<form role="search" id="lookup">
-<span data-icon="search"></span><input id="q" type="search" aria-label="Search compounds" autocomplete="off" spellcheck="false" placeholder="Search by name, formula, SMILES, or FID">
-<button class="primary" type="submit">Search</button>
-</form>
-<div class="examples"><span>Try</span><a href="#search/deuterium">Deuterium</a><a href="#search/platinum">Platinum</a><a href="#search/tritium">Tritium</a><a href="#search/benzamide">Benzamide</a></div>
-</div>
-</div></section>
-<section class="wrap body" id="main" aria-label="Compound catalog"></section>
-</main>
-<footer><div class="wrap"><a class="brand" href="#explore"><img src="./mark.svg" width="23" height="25" alt="">PrivChem</a><a href="#about">About the data</a><a href="https://github.com/achzoozoo191999toogoogoo-ship-it/privchem">GitHub</a></div></footer>
-<dialog id="detail" aria-labelledby="molecule-name"></dialog>
+<header id="mast"></header>
+<main class="wrap body" id="main"></main>
+<footer id="footer"></footer>
 <div id="toast" role="status" hidden></div>
 <noscript>Enable JavaScript to browse the molecular structures.</noscript>
 <script type="module" src="./app.js"></script>

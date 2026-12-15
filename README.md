@@ -27,4 +27,6 @@ The browser retrieves compressed data chunks as needed. FID lookups and special 
 
 ## Privacy and software
 
-Saved and created structures are private to the current browser profile. Export them from Saved before clearing storage. IUPAC import sends the entered name to [OPSIN](https://www.ebi.ac.uk/opsin/). Other structure calculations run locally. The site bundles [RDKit.js](vendor/rdkit/LICENSE.txt) and [Inter](vendor/inter/LICENSE).
+Each catalog record has a dedicated [compound page](https://achzoozoo191999toogoogoo-ship-it.github.io/privchem/compound/?fid=2969) with links to individual sections. Names are attributed to their source. The 3D view estimates geometry in the browser for visualization and is unsuitable for quantitative measurements.
+
+Saved and created structures are private to the current browser profile. Export them from Saved before clearing storage. Search history stays in this browser. IUPAC import sends the entered name to [OPSIN](https://www.ebi.ac.uk/opsin/). Choosing “Look up IUPAC name” shares the calculated InChIKey with PubChem and checks the returned structure locally. The site bundles [RDKit.js](vendor/rdkit/LICENSE.txt) and [Lato](vendor/lato/LICENSE). PrivChem is an independent project inspired by [PubChem](https://pubchem.ncbi.nlm.nih.gov/).

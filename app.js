@@ -1,37 +1,25 @@
-import { FIRST, COUNT, LAST, page, get } from './catalog.js';
+import { FIRST, COUNT, LAST, ROBLOX_COUNT, randomFid, page, get } from './catalog.js';
 import { draw } from './molecule.js';
+import { drawDiagram } from './roblox-diagram.js';
 import { renderCreate } from './create.js';
-const $=s=>document.querySelector(s);
-const main=$('#main'),modal=$('#detail'),box=$('#q');
-const small=matchMedia('(max-width:570px)');
-function placeholder(){box.placeholder=small.matches?'Name, formula, or FID':'Search by name, formula, SMILES, or FID';}
-small.addEventListener('change',placeholder);placeholder();
-const paths={
- search:'<circle cx="10.5" cy="10.5" r="7.4"/><path d="m16 16 5 5"/>',
- plus:'<path d="M5 12h14M12 5v14"/>',
- close:'<path d="m6 6 12 12M6 18 18 6"/>',
- bookmark:'<path d="M6 4q0-1 1-1h10q1 0 1 1v17l-6-4.5L6 21Z"/>',
- grid:'<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
- list:'<path d="M8 5h13M8 12h13M8 19h13M3 5h.6M3 12h.6M3 19h.6"/>',
- dice:'<rect x="3" y="3" width="18" height="18" rx="4"/><path stroke-width="3" d="M8 8h.01M12 12h.01M16 16h.01"/>',
- down:'<path d="m6 9 6 6 6-6"/>',
- copy:'<rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15 5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2"/>',
- back:'<path d="M20 12H4m7 7-7-7 7-7"/>',
- export:'<path d="M4 16v4h16v-4M12 3v12M7 10l5 5 5-5"/>'
-};
-const icon=(name,size=18)=>'<svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" width="'+size+'" height="'+size+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8">'+paths[name]+'</svg>';
-document.querySelectorAll('[data-icon]').forEach(el=>el.innerHTML=icon(el.dataset.icon,el.dataset.icon==='search'?22:18));
-const esc=s=>String(s??'').replace(/[<>&"']/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;',"'":'&#39;'}[c]));
-const fmt=n=>Number(n).toLocaleString('en-US');
-const formula=s=>esc(s).replace(/\d+/g,d=>'<sub>'+d+'</sub>');
-const toID=r=>r.local?'Local '+r.local:'FID '+r.fid;
-const routeID=r=>r.local?'local/'+r.local:'fid/'+r.fid;
-const read=(k,d)=>{try{return JSON.parse(localStorage.getItem('privchem.'+k))??d;}catch{return d;}};
-const write=(k,v)=>localStorage.setItem('privchem.'+k,JSON.stringify(v));
-let saved=new Set(read('saved',[])),mine=read('created',[]),view=read('view','grid');
-let worker,cleanup,version=0,timer,shown=0,current='',focusBefore,prior='',context='',restore=false;
+import { $, icon, esc, fmt, formula, toID, routeID, read, write, tell, download, mast } from './common.js';
+const main=$('#main');
+let saved=new Set(read('saved',[])),mine=read('created',[]),view=read('view','list');
+let worker,cleanup,version=0,shown=0,context='';
 let controller=new AbortController();
-const tell=msg=>{const el=$('#toast');el.hidden=false;el.textContent=msg;clearTimeout(timer);timer=setTimeout(()=>el.hidden=true,2400);};
+function home(){
+ const links=[
+ ['help','Learn More',[['About PrivChem','about'],['How to Search','help'],['Search History','history']]],
+ ['search','Explore Resources',[['Compound Catalog','explore'],['Metal Salts','search/Metal%20salts'],['Isotopes','search/Isotopes']]],
+ ['export','Access Data',[['Saved Compounds','saved'],['Data Sources','about'],['Random Compound',randomFid()]]],
+ ['draw','Create Compounds',[['Draw a Structure','create/draw'],['Import a SMILES String','create'],['Import an IUPAC Name','create/iupac']]]
+ ];
+ main.innerHTML='<section class="intro"><div><h2>What is PrivChem?</h2><p>PrivChem is a searchable collection of fictional chemical compounds. Search by name, molecular formula, SMILES, or fictional ID (FID). Each compound page brings together its structure, names, identifiers, and calculated properties.</p><p>Explore the catalog or draw your own compound and save it in your browser.</p>'+
+ '<div class="resources">'+links.map(([glyph,title,items])=>'<section><div class="pic">'+icon(glyph,46)+'</div><div><h3>'+title+'</h3>'+items.map(([name,href])=>'<a href="'+(typeof href==='number'?routeID({fid:href}):'#'+href)+'">'+name+'</a>').join('')+'</div></section>').join('')+'</div></div>'+
+ '<aside><a href="#explore"><strong>'+fmt(COUNT)+'</strong>Compounds</a>'+
+ (ROBLOX_COUNT?'<a href="#search/Roblox"><strong>'+fmt(ROBLOX_COUNT)+'</strong>Roblox submissions</a>':'')+
+ '<a href="#search/Metal%20salts"><strong>8,315</strong>Generated metal salts</a><a href="#search/Isotopes"><strong>10,809</strong>Generated isotope labels</a></aside></section>';
+}
 function updateSaved(){
  $('#saved-count').textContent=(saved.size+mine.length)||'';
  document.querySelectorAll('[data-save]').forEach(b=>{
@@ -46,8 +34,8 @@ function toggle(id){
  const next=new Set(saved);
  if(next.has(id))next.delete(id);else next.add(id);
  try{write('saved',[...next]);saved=next;updateSaved();
- if(context==='saved'&&!modal.open) render('saved');
- if(!modal.open)tell(saved.has(id)?'Saved in this browser':'Removed from saved');}
+ if(context==='saved') render('saved');
+ tell(saved.has(id)?'Saved in this browser':'Removed from saved');}
  catch{tell('Allow site storage to save compounds.');}
 }
 function newWorker(){
@@ -55,27 +43,16 @@ function newWorker(){
  worker=new Worker(new URL('./search-worker.js',import.meta.url),{type:'module'});
  return worker;
 }
-function download(data,name){
- const a=document.createElement('a');a.download=name;
- a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),8000);
-}
 function navigate(hash){
  if(location.hash==='#'+hash) route();else location.hash=hash;
 }
-$('#lookup').onsubmit=e=>{
- e.preventDefault();const q=box.value.trim();
-  if(!q)return navigate('explore');
- const fid=q.match(/^(?:fid[\s:#-]*)?([\d,]+)$/i);
- if(fid) return navigate('fid/'+fid[1].replaceAll(',',''));
- navigate('search/'+encodeURIComponent(q));
-};
 const back='<a class="back" href="#explore">'+icon('back',16)+' Explore compounds</a>';
 function card(r){
  const el=document.createElement('article');el.className='card';
  el.innerHTML='<span class="fid">'+esc(toID(r))+'</span>'+
  (r.local?'':'<button class="icon bookmark" data-save="'+r.fid+'">'+icon('bookmark',19)+'</button>')+
- '<div class="structure"><canvas aria-label="Loading chemical structure"></canvas></div><div class="cardtext"><h3><a href="#'+routeID(r)+'" title="'+esc(r.name)+'">'+esc(r.name)+'</a></h3>'+
- '<div class="foot"><b>'+formula(r.formula)+'</b><span class="weight"></span></div></div>';
+ '<div class="structure"><canvas aria-label="Loading chemical structure"></canvas></div><div class="cardtext"><h3><a href="'+routeID(r)+'" title="'+esc(r.name)+'">'+esc(r.name)+'</a></h3>'+
+ (r.systematicName&&r.systematicName!==r.name?'<p class="alias">'+esc(r.systematicName)+'</p>':'')+'<div class="foot"><b>'+formula(r.formula)+'</b><span class="weight"></span></div></div>';
  const canvas=el.querySelector('canvas');
  canvas.record=r;observer.observe(canvas);
  return el;
@@ -87,7 +64,7 @@ async function paint(canvas){
   const info=await draw(canvas,r.smiles,{lineWidth:1.55,padding:.075,label:r.name});
   const weight=canvas.closest('article')?.querySelector('.weight');
   if(weight&&Number.isFinite(info.weight))weight.textContent=info.weight.toFixed(2)+' g/mol';
- }catch{canvas.parentElement&&(canvas.parentElement.innerHTML='<span class="fallback">Structure unavailable</span>');}
+ }catch{if(drawDiagram(canvas,r.diagram,r.name))return;canvas.parentElement&&(canvas.parentElement.innerHTML='<span class="fallback">Structure unavailable</span>');}
 }
 const observer=new IntersectionObserver(entries=>{
  for(const entry of entries)if(entry.isIntersecting){observer.unobserve(entry.target);paint(entry.target);}
@@ -102,7 +79,7 @@ function empty(title,body){
 function message(text){const status=$('#status');if(status)status.textContent=text;}
 function load(label,fn){const b=$('#load');if(b){b.hidden=!fn;b.onclick=fn||null;b.textContent=label;b.disabled=false;}}
 function labelFor(q){
- const titles={'deuterium':'Deuterium compounds','tritium':'Tritium compounds','metal salts':'Metal salts','heavy metals':'Heavy metals'};
+ const titles={'roblox':'Roblox submissions','deuterium':'Deuterium compounds','tritium':'Tritium compounds','metal salts':'Metal salts','heavy metals':'Heavy metals'};
  return titles[q.toLowerCase()]||'Results for “'+q+'”';
 }
 async function render(path){
@@ -110,22 +87,32 @@ async function render(path){
  worker?.terminate();worker=null;cleanup?.();cleanup=null;observer.disconnect();
  controller.abort();controller=new AbortController();
  const signal=controller.signal;
- current=path;shown=0;
+ shown=0;
  let [area,...rest]=path.split('/');let q;
  try{q=decodeURIComponent(rest.join('/'));}catch{q='';}
  context=area;
  const isExplore=area==='explore'||area==='search';
- $('#hero').hidden=!isExplore;box.value=area==='search'?q:'';
+ mast({home:area==='home',query:area==='search'?q:''});
+ if(area==='home'){document.title='PrivChem';home();return;}
  document.querySelectorAll('[data-nav]').forEach(a=>{if(a.dataset.nav===(isExplore?'explore':area))a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});
  document.title='PrivChem · '+({create:'Create compound',saved:'Saved compounds',about:'About',search:q}[area]||'Compound explorer');
+ if(area==='history'){
+  document.title='Search History | PrivChem';
+  main.innerHTML=back+'<h2>Search History</h2><div class="history">'+(read('history',[]).map(s=>'<a href="#search/'+encodeURIComponent(s)+'">'+esc(s)+'</a>').join('')||'<p>No searches in this browser yet.</p>')+'</div><button id="clear" class="secondary">Clear history</button>';
+  $('#clear').onclick=()=>{write('history',[]);render('history');};return;
+ }
+ if(area==='help'){
+  document.title='How to Search | PrivChem';
+  main.innerHTML=back+'<article class="note"><h2>How to Search</h2><p>Enter a full or partial chemical name, a formula, or a case-sensitive SMILES fragment. Use a number or <a href="./compound/?fid=2969">FID:2969</a> to open one compound. Enter a collection such as <a href="#search/Metal%20salts">metal salts</a> or <a href="#search/Isotopes">isotopes</a> to browse it.</p>'+(ROBLOX_COUNT?'<p>Search <a href="#search/Roblox">Roblox</a> for game submissions. Use “Roblox FID” followed by the original number if an ID has changed.</p>':'')+'<p>Use ID File to load several FIDs from a text file separated by commas, spaces or new lines. The list stays in this tab. Rare text searches can read the entire compressed catalog. Open a different page to stop a search.</p><p>On each record, use Names and Identifiers to check how the systematic name was determined. Draw opens the sketcher in Create.</p></article>';return;
+ }
  if(area==='about'){
-  main.innerHTML=back+'<article class="note"><h2>About PrivChem</h2><p>PrivChem is a catalog of fictional molecular structures. Each generated record has a fictional ID (FID), a molecular formula, a name and a SMILES string that describes its structure.</p><h3>What’s in the catalog?</h3><p>The first 2,000,000 records use OpenClatura names checked with OPSIN. The next 8,314,648 include 8,315 salts across 33 metals, 8,315 molecules containing deuterium and 2,494 containing tritium. Their systematic names come from structure templates. OPSIN checks covered all metal and isotope entries plus a sample of the other structures.</p><h3>How to interpret a record</h3><p>The batches were screened for matching connectivity in December 2026 <a href="https://ftp.ncbi.nlm.nih.gov/pubchem/Compound/Extras/">PubChem snapshots</a>. A fictional entry makes no claim of experimental stability, novelty or safety. Molecular weights and descriptors are calculated locally using <a href="https://www.rdkit.org/">RDKit</a>. Formulas count all hydrogen isotopes together. SMILES and isotope labels distinguish them.</p><h3>Your records</h3><p>Bookmarks and created structures are stored in this browser. Export a backup from Saved before clearing your site data. Importing an IUPAC name sends the name to the <a href="https://www.ebi.ac.uk/opsin/">OPSIN</a> service. Catalog searches and drawings stay on this device.</p><h3>Credits</h3><p><a href="./vendor/rdkit/LICENSE.txt">RDKit license</a> · <a href="./vendor/inter/LICENSE">Inter font license</a></p></article>';
+  main.innerHTML=back+'<article class="note"><h2>About PrivChem</h2><p>PrivChem is a catalog of fictional molecular structures. Each generated record has a fictional ID (FID), a molecular formula, a name and a SMILES string that describes its structure.</p><h3>What’s in the catalog?</h3><p>The original 2,000,000 generated records use OpenClatura names checked with OPSIN. The next 8,314,648 include 8,315 salts across 33 metals, 8,315 molecules containing deuterium and 2,494 containing tritium. Their systematic names come from structure templates. OPSIN checks covered all metal and isotope entries plus a sample of the other structures.</p><h3>How to interpret a record</h3><p>The batches were screened for matching connectivity in December 2026 <a href="https://ftp.ncbi.nlm.nih.gov/pubchem/Compound/Extras/">PubChem snapshots</a>. A fictional entry makes no claim of experimental stability, novelty or safety. Molecular weights and descriptors are calculated locally using <a href="https://www.rdkit.org/">RDKit</a>. Formulas count all hydrogen isotopes together. SMILES and isotope labels distinguish them.</p><h3>Your records</h3><p>Bookmarks and created structures are stored in this browser. Export a backup from Saved before clearing your site data. Importing an IUPAC name sends the name to the <a href="https://www.ebi.ac.uk/opsin/">OPSIN</a> service. An optional name lookup sends a structure’s InChIKey to PubChem. Catalog searches and rendering run locally.</p><h3>Credits</h3><p><a href="./vendor/rdkit/LICENSE.txt">RDKit license</a> · <a href="./vendor/lato/LICENSE">Lato font license</a></p></article>';
   return;
  }
  if(area==='create'){
   main.innerHTML=back+'<div class="heading"><h2>Create compound</h2></div><div id="editor"></div>';
   const local=q.startsWith('local/')?Number(q.slice(6)):null;
-  const initial=local?mine.find(x=>x.local===local):q?await get(q,{signal}):undefined;
+  const initial=local?mine.find(x=>x.local===local):/^\d+$/.test(q)?await get(q,{signal}):undefined;
   if(v!==version)return;
   cleanup=renderCreate($('#editor'),{initial,onSave:r=>{
    const item={...r,local:local||Date.now(),source:'Local record'};
@@ -133,13 +120,14 @@ async function render(path){
    write('created',updated);mine=updated;updateSaved();navigate('saved');
    tell('Saved in this browser');
   }});
+  if(q==='draw'||q==='iupac')main.querySelector('[data-mode="'+q+'"]').click();
   return;
  }
  const isSaved=area==='saved',searching=area==='search'&&q;
- const title=isSaved?'Saved compounds':searching?labelFor(q):'Latest compounds';
+ const title=area==='file'?'FID file results':isSaved?'Saved compounds':searching?labelFor(q):'Latest compounds';
  const tabs='<div class="view" aria-label="View"><button aria-label="Grid view" title="Grid view" data-view="grid">'+icon('grid')+'</button><button aria-label="List view" title="List view" data-view="list">'+icon('list')+'</button></div>';
  const controls=isSaved?'<button class="smallbtn" id="backup">'+icon('export',16)+'Export</button>':
- '<button class="smallbtn" id="random">'+icon('dice',17)+'Random</button><label class="select"><select id="filter" aria-label="Filter by collection"><option value="">All types</option><option>Metal salts</option><option>Heavy metals</option><option>Deuterium</option><option>Tritium</option></select>'+icon('down',15)+'</label>';
+ '<button class="smallbtn" id="random">'+icon('dice',17)+'Random</button><label class="select"><select id="filter" aria-label="Filter by collection"><option value="">All types</option>'+(ROBLOX_COUNT?'<option>Roblox</option>':'')+'<option>Metal salts</option><option>Heavy metals</option><option>Deuterium</option><option>Tritium</option></select>'+icon('down',15)+'</label>';
  main.innerHTML=(isSaved||searching?back:'')+'<div class="heading"><h2>'+esc(title)+'</h2><div class="toolset">'+controls+tabs+'</div></div><div id="cards"></div><div class="load"><div class="status" id="status" role="status">Loading compounds…</div><button id="load" hidden class="secondary"></button></div>';
  const setView=mode=>{
   view=mode;$('#cards').classList.toggle('list',view==='list');
@@ -147,7 +135,7 @@ async function render(path){
  };
  setView(view);
  if(!isSaved){
-  $('#random').onclick=()=>navigate('fid/'+(FIRST+Math.floor(Math.random()*COUNT)));
+  $('#random').onclick=()=>location.href=routeID({fid:randomFid()});
   const filter=$('#filter');for(const opt of filter.options)if(opt.value.toLowerCase()===q.toLowerCase())opt.selected=true;
   filter.onchange=()=>navigate(filter.value?'search/'+encodeURIComponent(filter.value):'explore');
  }
@@ -155,6 +143,16 @@ async function render(path){
   setView(b.dataset.view);try{write('view',view);}catch{}
   main.querySelectorAll('.structure canvas').forEach(c=>observer.observe(c));
  });
+ if(area==='file'){
+  const ids=JSON.parse(sessionStorage.getItem('privchem.ids')||'[]');let i=0;
+  async function next(){
+   load();const batch=await Promise.all(ids.slice(i,i+16).map(id=>get(id,{signal})));
+   if(v!==version)return;append(batch.filter(Boolean));i+=batch.length;
+   message(fmt(shown)+' found in '+fmt(i)+' FIDs checked');load('Load more',i<ids.length?next:null);
+   if(!shown&&i===ids.length)empty('No compounds found','Choose a text file with valid FIDs.');
+  }
+  await next();return;
+ }
  if(isSaved){
   $('#backup').onclick=async()=>download({created:mine,bookmarks:await Promise.all([...saved].map(id=>get(id)))},'privchem-saved.json');
   $('#backup').disabled=!mine.length&&!saved.size;
@@ -171,7 +169,7 @@ async function render(path){
  }
  if(searching){
   const term=q.toLowerCase();
-  append(mine.filter(x=>[x.name,x.formula,x.smiles].some(s=>s.toLowerCase().includes(term))));
+  append(mine.filter(x=>[x.name,x.formula,x.smiles,x.systematicName].some(s=>s?.toLowerCase().includes(term))));
   const w=newWorker();
   const advance=()=>{load();message('Searching the catalog…');w.postMessage({});};
   w.onmessage=({data})=>{
@@ -197,63 +195,17 @@ async function render(path){
  };
  await more();
 }
-async function detail(path){
- const [type,id]=path.split('/');
- const r=type==='local'?mine.find(m=>m.local===Number(id)):await get(id);
- if(location.hash!=='#'+path)return;
- if(!r){modal.innerHTML='<div class="details"><div class="details-top"><h2 id="molecule-name">Record unavailable</h2><button class="icon close" aria-label="Close">'+icon('close')+'</button></div><p class="fine">Catalog FIDs run from '+fmt(FIRST)+' to '+fmt(LAST)+'. Player-created Roblox records are separate.</p></div>';return;}
- document.title=r.name+' · PrivChem';
- const note=r.local?'Created in this browser':r.source==='OPSIN'?'Metal salt · Systematic name checked with OPSIN':r.source==='OpenClatura'?'OpenClatura name checked with OPSIN':'Generated from a PrivChem structure template';
- modal.innerHTML='<div class="details"><div class="details-top"><span class="fid">'+esc(toID(r))+'</span><button class="icon close" aria-label="Close record">'+icon('close',22)+'</button></div><h2 id="molecule-name">'+esc(r.name)+'</h2><div class="pane"><canvas aria-label="2D molecular structure"></canvas><dl class="props"><div><dt>Molecular formula</dt><dd>'+formula(r.formula)+'</dd></div></dl></div><div class="rowactions"><h3>SMILES</h3><button class="smallbtn copy">'+icon('copy',16)+'Copy</button></div><div class="code">'+esc(r.smiles)+'</div><p class="fine">'+esc(note)+(r.snapshot?' · PubChem snapshot '+esc(r.snapshot):'')+'</p><div class="actions">'+(r.local?'':'<button class="primary savebtn" data-save="'+r.fid+'"></button>')+'<a class="secondary" href="#create/'+(r.local?'local/'+r.local:r.fid)+'">'+(r.local?'Edit compound':'Open in Create')+'</a><button class="secondary" id="export">'+icon('export')+'JSON</button></div></div>';
- const label=modal.querySelector('.close');label.focus({preventScroll:true});modal.scrollTop=0;
- updateSaved();
- modal.querySelector('.copy').onclick=async e=>{
-   const el=e.currentTarget;
-   try{await navigator.clipboard.writeText(r.smiles);el.textContent='Copied';}
-   catch{window.getSelection().selectAllChildren(modal.querySelector('.code'));el.textContent='Text selected';}
- };
- let info;
- $('#export').onclick=()=>download({...r,calculated:info},'privchem-'+id+'.json');
- const canvas=modal.querySelector('canvas'),props=modal.querySelector('dl');
- try{
-  info=await draw(canvas,r.smiles,{label:r.name,lineWidth:2});
-  const pairs=[['Molecular weight',info.weight.toFixed(3)+' g/mol'],['Exact mass',info.exactMass.toFixed(5)+' Da'],['Formal charge',info.charge],['Heavy atoms',info.heavyAtoms],['H-bond donors',info.hbd],['H-bond acceptors',info.hba],['Rotatable bonds',info.rotatable],['Polar surface area',info.tpsa.toFixed(2)+' Å²']];
-  if(info.isotopes.length)pairs.unshift(['Isotopes',info.isotopes.map(x=>x.massNumber+x.element+' × '+x.count).join(', ')]);
-  for(const [k,val] of pairs)if(val!=null)props.insertAdjacentHTML('beforeend','<div><dt>'+esc(k)+'</dt><dd>'+esc(val)+'</dd></div>');
- }catch(e){canvas.replaceWith('Structure unavailable');}
-}
-function dismiss(){
- if(restore)history.back();else navigate(prior||'explore');
-}
-modal.addEventListener('cancel',e=>{e.preventDefault();dismiss();});
+
 document.addEventListener('click',e=>{
- const save=e.target.closest('[data-save]');
- if(save){toggle(Number(save.dataset.save));return;}
- if(e.target.closest('.close')||(e.target===modal&&e.target.getBoundingClientRect().top<e.clientY&&e.target.getBoundingClientRect().bottom>e.clientY&&
- (e.clientX<modal.getBoundingClientRect().left||e.clientX>modal.getBoundingClientRect().right)))dismiss();
- if(e.target.closest('.card a'))focusBefore=e.target.closest('a');
+ const save=e.target.closest('[data-save]');if(save)toggle(Number(save.dataset.save));
 });
-modal.addEventListener('click',e=>{if(e.target===modal){const b=modal.getBoundingClientRect();if(e.clientY<b.top||e.clientY>b.bottom)dismiss();}});
 async function route(){
- const path=location.hash.slice(1)||'explore';
- try{
-  if(/^(fid|local)\/\d+$/.test(path)){
-   const fromView=!!current;
-   if(!current)await render('explore');
-   restore=fromView;prior=current;
-   modal.innerHTML='<div class="details"><h2 id="molecule-name">Loading compound…</h2></div>';
-   if(!modal.open)modal.showModal();await detail(path);return;
-  }
-  const leaving=modal.open;
-  if(leaving){modal.close();focusBefore?.focus({preventScroll:true});focusBefore=null;}
-  if(leaving&&path===current&&context!=='saved'){document.title='PrivChem · Compound explorer';return;}
-  await render(path);
-  window.scrollTo(0,0);
- }catch(e){
-  if(e.name==='AbortError')return;
-  if(modal.open)modal.innerHTML='<div class="details"><button class="secondary close">Back</button><p>Unable to open this record. Please try again.</p></div>';
-  else main.innerHTML=back+'<p>Could not open this view. '+esc(e.message)+'</p>';
- }
+ const path=location.hash.slice(1)||'home';
+ const legacy=path.match(/^(fid|local)\/(\d+)$/);
+ if(legacy){location.replace('./compound/?'+legacy[1]+'='+legacy[2]);return;}
+ try{window.scrollTo(0,0);await render(path);}
+ catch(error){if(error.name!=='AbortError')main.innerHTML=back+'<p>Could not open this view. '+esc(error.message)+'</p>';}
 }
 addEventListener('hashchange',route);
-updateSaved();route();
+addEventListener('pageshow',e=>{if(e.persisted){saved=new Set(read('saved',[]));mine=read('created',[]);if(context==='saved')render('saved');else updateSaved();}});
+route();

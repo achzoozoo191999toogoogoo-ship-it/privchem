@@ -1,0 +1,60 @@
+#main{display:grid;grid-template-columns:66.6667% 26.25%;justify-content:space-between;align-items:start}
+article{min-width:0;overflow-wrap:anywhere}
+article :is(h2,h3,h4),article{scroll-margin-top:72px}
+.kind{font-size:14px;color:var(--link);margin:2px 0 8px}
+h1{font-size:clamp(32px,3.6vw,46px);font-weight:700;color:var(--gray);line-height:1.14;margin:0 0 17px}
+h1:has(+table){hyphens:manual}
+table{width:100%;border-collapse:collapse;table-layout:fixed}
+th,td{padding:9px 8px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line)}
+th{width:25%;font-weight:700}
+.summary{border:4px solid var(--accent)}
+td small,.source{display:block;color:var(--gray);font-size:15px;font-style:italic;margin:4px 0 0 16px}
+.source:empty{display:none}
+.thumbs,.actions,.toolbar{display:flex;flex-wrap:wrap;gap:8px}
+.thumbs a{display:grid;text-align:center;color:var(--ink);font-size:13px;gap:5px}
+.thumbs canvas{width:100px;height:103px}
+.actions{margin:16px 0 30px}
+.toc{position:sticky;top:94px;min-width:0;align-self:start;max-height:calc(100vh - 110px);overflow-y:auto}
+.toolbar{margin-bottom:12px;gap:8px}
+.toolbar button{flex:1;justify-content:center;font-size:15px;padding:5px}
+.toc-title{margin-bottom:5px}
+.toc nav a{font-size:15px;display:block;color:var(--gray);border-bottom:1px solid var(--line);padding:3px 8px;border-left:4px solid transparent}
+.toc nav a:hover,.toc nav a.active{border-left-color:var(--accent);background:var(--pale);text-decoration:none}
+.toc nav .sub{padding-left:27px;font-size:14px}
+article :is(h2,h3,h4){display:flex;align-items:center;justify-content:space-between;gap:12px;color:var(--gray);line-height:1.2;font-weight:400;margin:48px 0 14px;padding-bottom:3px;border-bottom:4px solid var(--accent);font-size:29px}
+article h3{border-width:3px;font-size:24px;margin-top:25px}
+article h4{border-width:2px;margin-top:38px;font-size:20px}
+article :is(h2,h3,h4) a{color:inherit;font-size:19px}
+#IUPAC-Name{margin-top:21px}
+.figure{display:grid;place-items:center;padding:8px;border:1px solid var(--line)}
+.figure canvas{width:100%;height:clamp(285px,43vw,510px);display:block;min-width:0}
+#model{height:clamp(285px,39vw,480px)}
+#diagram-note+details{margin-top:15px}
+.value{display:flex;gap:12px;justify-content:space-between;align-items:flex-start;padding:2px 4px}
+.value button{color:var(--gray);flex-shrink:0}
+.source-link{display:block;font-size:14px;margin:8px 16px}
+#online{margin-top:12px}
+.data th{width:52%}
+.data tr:nth-child(odd){background:var(--soft)}
+#citation{max-width:min(540px,94vw);border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:24px}
+#citation::backdrop{background:#1117}
+#citation p{overflow-wrap:anywhere;margin:18px 0}
+#citation .actions{margin-bottom:0}
+@media(max-width:850px){
+ #main{grid-template-columns:minmax(0,1fr)}
+ .toc{position:static;grid-row:1;max-height:none;overflow:visible;margin-bottom:20px}
+ .toc-title{display:none}
+ .toc nav{display:flex;overflow-x:auto;gap:4px}
+ .toc nav a{white-space:nowrap;font-size:14px;background:var(--soft)}
+ .toolbar button{flex:0 0 auto;padding:3px 18px;min-height:32px}
+ th{width:32%}
+}
+@media(max-width:540px){
+ h1{font-size:27px}
+ .summary th{display:block;width:100%;border:0;padding-bottom:0}
+ .summary td{display:block;width:100%;padding-top:3px}
+ .thumbs canvas{width:120px;height:120px}
+ article h2{font-size:24px}
+ article h3{font-size:21px}
+ .data th{width:51%}
+}

@@ -13,7 +13,7 @@ onmessage = async ({data}) => {
       if (!matches.length && performance.now() - start > 350) {
         postMessage({scanned,progress:true}); start = performance.now();
       }
-      if (matches.length && scanned >= 100000) break;
+      if (matches.length && (matches[0].source === 'Roblox' || scanned >= 100000)) break;
     }
     postMessage({matches,scanned,done});
   } catch (e) {postMessage({error:e.message});}

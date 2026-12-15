@@ -77,6 +77,15 @@ export function describe(smiles) {
   return inspect(smiles, properties);
 }
 
+export async function identifiers(smiles) {
+  const rd = await preload();
+  return inspect(smiles, mol => {
+    const inchi = mol.get_inchi();
+    if (!inchi?.startsWith('InChI=')) return {};
+    return {inchi, inchiKey:rd.get_inchikey_for_inchi(inchi)};
+  });
+}
+
 const palette = {
   1:[0.22,0.26,0.35], 6:[0.11,0.18,0.27], 7:[0.12,0.32,0.83], 8:[0.85,0.14,0.20],
   9:[0.0,0.54,0.44], 15:[0.93,0.39,0.04], 16:[0.78,0.52,0.02], 17:[0.03,0.53,0.26],

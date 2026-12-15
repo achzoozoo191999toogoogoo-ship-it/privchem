@@ -1,19 +1,28 @@
 // GitHub Pages serves the data as opaque gzip files. Split only the current
 // window into rows, never materialize millions of decoded molecules at once.
 import manifest from './data/manifest.js';
+import roblox from './data/roblox.js';
 
-export const FIRST = manifest.originalFirst;
-export const COUNT = manifest.originalCount + manifest.expansionCount;
-export const LAST = manifest.expansionFirst + manifest.expansionCount - 1;
-const ORIGINAL_LAST = FIRST + manifest.originalCount - 1;
+// The generated range is dense. Public game records can have gaps below it
+// and remapped IDs above it, so their positions come from the export index.
+const GENERATED_FIRST = manifest.originalFirst;
+const ORIGINAL_LAST = GENERATED_FIRST + manifest.originalCount - 1;
+const GENERATED_LAST = manifest.expansionFirst + manifest.expansionCount - 1;
+const ROBLOX_CHUNK = 128;
+const positions = new Map(roblox.ids.map((id,i) => [id,i]));
+export const ROBLOX_COUNT = roblox.ids.length;
+export const FIRST = Math.min(GENERATED_FIRST, roblox.ids[0] ?? GENERATED_FIRST);
+export const LAST = Math.max(GENERATED_LAST, roblox.ids.at(-1) ?? GENERATED_LAST);
+export const COUNT = manifest.originalCount + manifest.expansionCount + ROBLOX_COUNT;
 const LEGACY = 1_000_000_000_000;
 const files = manifest.files.map(([file, offset, count, min, max]) => {
   const compact = file.startsWith('ext');
-  const start = (compact ? manifest.expansionFirst : FIRST) + offset;
+  const start = (compact ? manifest.expansionFirst : GENERATED_FIRST) + offset;
   return {file, count, compact, start, end: start + count - 1, min, max};
 }).sort((a,b) => b.end - a.end);
-const newest = {file:'newest', compact:true, count:128, start:LAST - 127, end:LAST};
+const newest = {file:'newest', compact:true, count:128, start:GENERATED_LAST - 127, end:GENERATED_LAST};
 const special = {file:'special', count:manifest.specialCount};
+const gameIndex = {file:'roblox-search', count:ROBLOX_COUNT};
 const cache = new Map();
 const symbol = /\[([A-Z][a-z]?)\+/;
 const groups = manifest.groups.map(([smiles, name]) => ({
@@ -78,6 +87,18 @@ function unpack(row, fid, compact) {
   return {fid, name, smiles, formula:row.slice(5), family:parent.name, isotope, snapshot, source:'PrivChem'};
 }
 
+export function randomFid() {
+  const i = Math.floor(Math.random() * COUNT);
+  return i < ROBLOX_COUNT ? roblox.ids[i] : GENERATED_FIRST + i - ROBLOX_COUNT;
+}
+
+function gameRecord(row, index) {
+  const item = JSON.parse(row);
+  if (item.fid !== roblox.ids[index]) throw new Error('Mismatched Roblox record at row ' + index);
+  item.source = 'Roblox';
+  return item;
+}
+
 export async function get(fid, {signal} = {}) {
   const key = Number(fid);
   if (!Number.isSafeInteger(key)) return null;
@@ -89,7 +110,13 @@ export async function get(fid, {signal} = {}) {
     const i = rows.findIndex(s => s.startsWith(alias + '|'));
     return i < 0 ? null : unpack(rows[i], chunk.end - i, false);
   }
-  if (key < FIRST || key > LAST) return null;
+  if (key < GENERATED_FIRST || key > GENERATED_LAST) {
+    const index = positions.get(key);
+    if (index == null) return null;
+    const n = Math.floor(index / ROBLOX_CHUNK);
+    const chunk = {file:'roblox-' + n, count:Math.min(ROBLOX_CHUNK, ROBLOX_COUNT - n * ROBLOX_CHUNK)};
+    return gameRecord((await rowsFor(chunk, signal))[index % ROBLOX_CHUNK], index);
+  }
   const chunk = key >= newest.start ? newest : files.find(c => c.start <= key && key <= c.end);
   if (!chunk) return null;
   return unpack((await rowsFor(chunk, signal))[chunk.end - key], key, chunk.compact);
@@ -99,16 +126,28 @@ export async function page(before = null, limit = 24, {signal} = {}) {
   let end = before == null ? LAST : Math.min(LAST, Number(before) - 1);
   if (!Number.isSafeInteger(end) || !Number.isSafeInteger(limit) || limit <= 0) return [];
   const records = [];
+  let index = ROBLOX_COUNT - 1;
+  async function addGameRecords(floor) {
+    for (; index >= 0 && roblox.ids[index] >= floor && records.length < limit; index--) {
+      const fid = roblox.ids[index];
+      if (fid <= end) records.push(await get(fid, {signal}));
+    }
+  }
+  if (end > GENERATED_LAST) {
+    await addGameRecords(GENERATED_LAST + 1);
+    if (records.length === limit) return records;
+  }
   for (const file of files) {
     if (end < file.start) continue;
     end = Math.min(file.end, end);
-    const chunk = end <= LAST && end - (limit - records.length) + 1 >= newest.start ? newest : file;
+    const chunk = end - (limit - records.length) + 1 >= newest.start ? newest : file;
     const rows = await rowsFor(chunk, signal);
     for (; end >= chunk.start && records.length < limit; end--) {
       records.push(unpack(rows[chunk.end - end], end, chunk.compact));
     }
-    if (records.length === limit) break;
+    if (records.length === limit) return records;
   }
+  await addGameRecords(FIRST);
   return records;
 }
 
@@ -136,19 +175,53 @@ function matches(r, q, raw) {
   return r.name.toLowerCase().includes(q) || r.formula.toLowerCase().includes(q) || r.smiles.includes(raw);
 }
 
+// Ignore punctuation in game names and aliases, never in case-sensitive SMILES.
+const nameKey = s => s.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+function gameMatcher(q, raw) {
+  const key = nameKey(q);
+  const nameMatches = name => name && (name.toLowerCase().includes(q) || (key && nameKey(name).includes(key)));
+  return r => matches(r,q,raw) || nameMatches(r.name) || nameMatches(r.systematicName)
+    || r.aliases?.some(nameMatches) || r.inchiKey?.toLowerCase().includes(q) || r.inchi?.includes(raw);
+}
+
 export async function* search(query, opts = {}) {
   const {signal} = opts;
   const raw = String(query ?? '').trim(), q = raw.toLowerCase();
   const size = Math.max(1, Math.min(512, Number(opts.batchSize) || 24));
   let scanned = 0, records = [];
   check(signal);
-  const id = q.match(/^(?:fid[\s:#-]*)?(\d+)$/);
+  const id = q.match(/^(roblox\s+)?(?:fid[\s:#-]*)?(\d+|\d{1,3}(?:,\d{3})+)$/);
   if (id) {
-    const item = await get(id[1], {signal});
+    let fid = Number(id[2].replaceAll(',',''));
+    if (id[1] && fid > ORIGINAL_LAST && fid < LEGACY) fid = roblox.remap[fid];
+    const item = await get(fid, {signal});
     yield {records:item ? [item] : [], scanned:COUNT};
     return;
   }
   const filter = specialMatcher(q,raw);
+  const gameOnly = q === 'roblox';
+  if (ROBLOX_COUNT) {
+    const rows = await rowsFor(gameIndex, signal);
+    const match = filter || gameMatcher(q,raw);
+    for (let i = rows.length - 1; i >= 0; i--) {
+      check(signal);
+      const item = gameRecord(rows[i], i);
+      scanned++;
+      if (gameOnly || match(item)) records.push(item);
+      if (records.length >= size && i > 0) {
+        yield {records, scanned};
+        records = [];
+      }
+    }
+  }
+  if (gameOnly) {
+    yield {records, scanned:COUNT};
+    return;
+  }
+  if (records.length) {
+    yield {records, scanned};
+    records = [];
+  }
   if (filter) {
     const selected = await rowsFor(special, signal);
     for (const row of selected) {
@@ -157,7 +230,7 @@ export async function* search(query, opts = {}) {
       const fid = manifest.expansionFirst + Number(row.slice(0, sep));
       const item = unpack(row.slice(sep+1), fid, true);
       if (filter(item)) records.push(item);
-      scanned = LAST - fid + 1;
+      scanned = ROBLOX_COUNT + GENERATED_LAST - fid + 1;
       if (records.length >= size) {
         yield {records, scanned};
         records = [];
