@@ -33,7 +33,7 @@ The browser retrieves compressed data chunks as needed. FID lookups and special 
 
 Open [Create → Draw](https://achzoozoo191999toogoogoo-ship-it.github.io/privchem/#create/draw) and choose Elements, Particles or Isotopes. Filter Elements or Particles by **Anti-elements** to browse antihydrogen through antigalileum in order. Anti-elements use overbars and behave as free particles in the drawing.
 
-Open [Rays & photons](https://achzoozoo191999toogoogoo-ship-it.github.io/privchem/#create/rays) or find the same entries under Particles. Select a photon (γ) and adjust its vacuum wavelength. Radio, microwave, infrared, visible, ultraviolet, X-ray and gamma-ray labels use [NASA’s approximate ranges](https://imagine.gsfc.nasa.gov/science/toolbox/spectrum_chart.html). Visible color presets are examples. Saved drawings preserve the wavelength value and unit.
+Choose [Particles → Rays & light](https://achzoozoo191999toogoogoo-ship-it.github.io/privchem/#create/rays) and select a preset. You can change the wavelength for radio waves, microwaves, infrared rays, visible light, ultraviolet rays, X-rays and gamma rays. The labels use [NASA’s approximate ranges](https://imagine.gsfc.nasa.gov/science/toolbox/spectrum_chart.html). Visible color presets are examples. Saved drawings preserve the wavelength value and unit.
 
 The cosmic ray (CR) represents an unspecified [high-energy particle from space](https://science.nasa.gov/universe/glossary/). Its charge depends on the particle. The Planck ray (γₚ) is a fictional PrivChem photon with a fixed wavelength of one [Planck length](https://physics.nist.gov/cuu/pdf/RevModPhys.97.025002.pdf#page=45).
 
@@ -41,8 +41,18 @@ The [element and isotope list](data/elements.js) identifies atoms by number so d
 
 Fictional names and symbols adapt the game configuration and the [Fandomium periodic table](https://fandomium.fandom.com/wiki/Periodic_table) by Fandomium contributors under [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). Particle names include entries from the Wikipedia lists of [quasiparticles](https://en.wikipedia.org/wiki/List_of_quasiparticles) and [hypothetical particles](https://en.wikipedia.org/wiki/List_of_hypothetical_particles).
 
+## Local structure naming
+
+All three Create modes calculate the name from the structure before enabling Save. Opening an older unnamed local record retries the calculation. A separate worker runs [Octet Draw](https://github.com/SamChemMan/Octet-Draw) to generate candidate names. PrivChem reads those names back with OPSIN and compares the canonical isomeric SMILES with RDKit. PrivChem also checks exact cage structures and applies rules for selected coordination compounds. Use the arrow tool to draw coordinate bonds in the donor-to-metal direction.
+
+The local calculator covers a subset of structures. It can give different valid names from PubChem. PrivChem marks fictional names and semicolon-separated component labels separately. For example, `tennessanylacetic acid` is the PrivChem convention for `[Ts]CC(=O)O`. An unrecognized graph may have no calculated name. Its user title is never treated as a verified name.
+
+The [browser naming libraries](vendor/naming/) are from [Reactio Draw at d87adeb](https://github.com/Paivel/reactio-draw/tree/d87adebb16531bb541b7dfdb8a1ad5ff8a1f3c17/names), including the Octet Draw naming bundle © 2026 Sam Ellis, [Apache 2.0](vendor/naming/Octet-Draw-Apache-2.0.txt), and OPSIN 2.8.0 © 2017 Daniel Lowe and contributors, compiled with TeaVM ([notices](vendor/naming/OPSIN-js-NOTICES.txt)). The OPSIN resource file is gzip-compressed for distribution.
+
 ## Privacy and software
 
 Each catalog record has a dedicated [compound page](https://achzoozoo191999toogoogoo-ship-it.github.io/privchem/compound/?fid=2969) with links to individual sections. Names are attributed to their source. The 3D view estimates geometry in the browser for visualization and is unsuitable for quantitative measurements.
 
-Saved and created structures are private to the current browser profile. Export them from Saved before clearing storage. Search history stays in this browser. IUPAC import sends the entered name to [OPSIN](https://www.ebi.ac.uk/opsin/). Choosing “Look up IUPAC name” shares the calculated InChIKey with PubChem and checks the returned structure locally. The site bundles [RDKit.js](vendor/rdkit/LICENSE.txt) and [Lato](vendor/lato/LICENSE). PrivChem is an independent project inspired by [PubChem](https://pubchem.ncbi.nlm.nih.gov/).
+Local creations appear first in Compounds and Saved. Only the creating browser profile can edit them through the site. Public records are read-only and can be copied to a new local record. This static site has no user accounts or server-side identity checks. People sharing one browser profile share access to its storage. Older local records are assigned to their existing profile. Export them from Saved before clearing storage.
+
+Search history, name imports and automatic name calculations stay in this browser. Choosing “Look up IUPAC name” shares the calculated InChIKey with PubChem and checks the returned structure locally. The site bundles [RDKit.js](vendor/rdkit/LICENSE.txt) and [Lato](vendor/lato/LICENSE). PrivChem is an independent project inspired by [PubChem](https://pubchem.ncbi.nlm.nih.gov/).

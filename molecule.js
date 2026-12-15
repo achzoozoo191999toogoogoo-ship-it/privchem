@@ -58,7 +58,7 @@ function properties(mol) {
 
 async function inspect(smiles, action) {
   const value = typeof smiles === 'string' ? smiles.trim() : '';
-  if (!value || /\s|[>|*]/.test(value)) throw new Error('Enter a single SMILES string with no title or reaction arrows.');
+  if (!value || /[\s<>|*]/.test(value.replace(/->|<-/g,''))) throw new Error('Enter a single SMILES string with no title or reaction arrows.');
   const rd = await preload();
   let mol;
   try {

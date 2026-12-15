@@ -1,0 +1,28 @@
+// Molfile exchange lets RDKit handle implicit hydrogens, aromaticity and ring closures.
+export function smilesFor(rd,{atoms,bonds}) {
+  const lines=['PrivChem','     RDKit          2D','','  0  0  0  0  0  0  0  0  0  0999 V3000'];
+  const row = (...tokens)=>lines.push('M  V30 '+tokens.join(' '));
+  row('BEGIN CTAB');
+  row('COUNTS',atoms.length,bonds.length,0,0,0);
+  row('BEGIN ATOM');
+  atoms.forEach(({symbol,x,y,charge,mass,rad},index)=>{
+    const flags=[];
+    if(charge) flags.push('CHG='+charge);
+    if(mass) flags.push('MASS='+mass);
+    if(rad) flags.push('RAD=2');
+    if(symbol==='H' && !bonds.some(b=>b.a===index || b.b===index)) flags.push('VAL=-1');
+    row(index+1,symbol,x/30,-y/30,0,0,...flags);
+  });
+  row('END ATOM');
+  if (bonds.length) {
+    row('BEGIN BOND');
+    bonds.forEach(({a,b,order},index)=>row(index+1,order,a+1,b+1));
+    row('END BOND');
+  }
+  row('END CTAB');
+  const mol = rd.get_mol(lines.join('\n')+'\nM  END\n');
+  try {
+    if(!mol?.is_valid()) throw Error('Check valences, charges and bond orders.');
+    return mol.get_smiles();
+  } finally {mol?.delete();}
+}

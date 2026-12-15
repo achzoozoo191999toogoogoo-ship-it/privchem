@@ -48,7 +48,7 @@ export function drawingRecord(sketch){
  });
  const bonds=sketch.bonds.map(({a,b,order})=>{
   if(!map.has(a)||!map.has(b))throw Error('Free particles cannot form bonds.');
-  diagram.bonds.push({a:a+1,b:b+1,order});
+  diagram.bonds.push(order===9?{a:a+1,b:b+1,order:1,style:'dative'}:{a:a+1,b:b+1,order});
   return {a:map.get(a),b:map.get(b),order};
  });
  const formula=Array.from(inventory.values(),v=>v.symbol+(v.count>1?v.count:'')).join(' ');
@@ -77,10 +77,10 @@ export function restoreSketch(diagram){
   atoms.push({...point(p),kind:p.kind,name:p.wavelength?p.name:p.name.toLowerCase(),category:p.category,chargeThirds:p.chargeThirds,wavelength:p.wavelength});
  }
  for(const b of diagram.bonds||[]){
-  if(!ids.has(b.a)||!ids.has(b.b)||![1,2,3].includes(b.order)||b.style&&!['single','double','triple'].includes(b.style)){
+  if(!ids.has(b.a)||!ids.has(b.b)||![1,2,3].includes(b.order)||b.style&&!['single','double','triple','dative'].includes(b.style)){
    throw Error('The editor cannot preserve these bond annotations.');
   }
-  bonds.push({a:ids.get(b.a),b:ids.get(b.b),order:b.order});
+  bonds.push({a:ids.get(b.a),b:ids.get(b.b),order:b.style==='dative'?9:b.order});
  }
  return {atoms,bonds};
 }

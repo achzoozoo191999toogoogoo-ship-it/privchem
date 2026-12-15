@@ -1,9 +1,10 @@
 import { FIRST, COUNT, ROBLOX_COUNT, randomFid, page, get } from './catalog.js';
 import { draw } from './molecule.js';
 import { drawDiagram } from './roblox-diagram.js';
+import {createdRecords,canEdit,saveLocal} from './local-records.js';
 import { $, icon, esc, fmt, formula, toID, routeID, read, write, tell, download, mast } from './common.js';
 const main=$('#main');
-let saved=new Set(read('saved',[])),mine=read('created',[]),view=read('view','list');
+let saved=new Set(read('saved',[])),mine=createdRecords(),view=read('view','list');
 let worker,cleanup,version=0,shown=0,context='';
 let controller=new AbortController();
 function home(){
@@ -11,7 +12,7 @@ function home(){
  ['help','Learn More',[['About PrivChem','about'],['How to Search','help'],['Search History','history']]],
  ['search','Explore Resources',[['Compound Catalog','explore'],['Metal Salts','search/Metal%20salts'],['Isotopes','search/Isotopes']]],
  ['export','Access Data',[['Saved Compounds','saved'],['Data Sources','about'],['Random Compound',randomFid()]]],
- ['draw','Create Compounds',[['Draw a Structure','create/draw'],['Rays &amp; Photons','create/rays'],['Import a SMILES String','create'],['Import an IUPAC Name','create/iupac']]]
+ ['draw','Create Compounds',[['Draw a Structure','create/draw'],['Particles','create/particles'],['Import a SMILES String','create'],['Import an IUPAC Name','create/iupac']]]
  ];
  main.innerHTML='<section class="intro"><div><h2>What is PrivChem?</h2><p>PrivChem is a searchable collection of fictional chemical compounds. Search by name, molecular formula, SMILES, or fictional ID (FID). Each compound page brings together its structure, names, identifiers, and calculated properties.</p><p>Explore the catalog or draw your own compound and save it in your browser.</p>'+
  '<div class="resources">'+links.map(([glyph,title,items])=>'<section><div class="pic">'+icon(glyph,46)+'</div><div><h3>'+title+'</h3>'+items.map(([name,href])=>'<a href="'+(typeof href==='number'?routeID({fid:href}):'#'+href)+'">'+name+'</a>').join('')+'</div></section>').join('')+'</div></div>'+
@@ -47,11 +48,12 @@ function navigate(hash){
 }
 const back='<a class="back" href="#explore">'+icon('back',16)+' Explore compounds</a>';
 function card(r){
+ const calculated=r.systematicName||r.componentName;
  const el=document.createElement('article');el.className='card';
  el.innerHTML='<span class="fid">'+esc(toID(r))+'</span>'+
  (r.local?'':'<button class="icon bookmark" data-save="'+r.fid+'">'+icon('bookmark',19)+'</button>')+
  '<div class="structure"><canvas aria-label="Loading chemical structure"></canvas></div><div class="cardtext"><h3><a href="'+routeID(r)+'" title="'+esc(r.name)+'">'+esc(r.name)+'</a></h3>'+
- (r.robloxFid?'<div class="game-id">Roblox submission'+(r.robloxFid!==r.fid?' · Previous number '+r.robloxFid:'')+'</div>':'')+(r.systematicName&&r.systematicName!==r.name?'<p class="alias">'+esc(r.systematicName)+'</p>':'')+'<div class="foot"><b>'+formula(r.formula)+'</b><span class="weight"></span></div></div>';
+ (r.local?'<div class="game-id">Saved in this browser</div>':r.robloxFid?'<div class="game-id">Roblox submission'+(r.robloxFid!==r.fid?' · Previous number '+r.robloxFid:'')+'</div>':'')+(calculated&&calculated!==r.name?'<p class="alias">'+esc(calculated)+'</p>':'')+'<div class="foot"><b>'+formula(r.formula)+'</b><span class="weight"></span></div></div>';
  const canvas=el.querySelector('canvas');
  canvas.record=r;observer.observe(canvas);
  return el;
@@ -83,6 +85,7 @@ function labelFor(q){
 }
 async function render(path){
  const v=++version;
+ mine=createdRecords();
  worker?.terminate();worker=null;cleanup?.();cleanup=null;observer.disconnect();
  controller.abort();controller=new AbortController();
  const signal=controller.signal;
@@ -105,24 +108,29 @@ async function render(path){
   main.innerHTML=back+'<article class="note"><h2>How to Search</h2><p>Enter a full or partial chemical name, a formula, or a case-sensitive SMILES fragment. Use a number or <a href="./compound/?fid=2969">FID:2969</a> to open one compound. Enter a collection such as <a href="#search/Metal%20salts">metal salts</a> or <a href="#search/Isotopes">isotopes</a> to browse it.</p>'+(ROBLOX_COUNT?'<p>Search <a href="#search/Roblox">Roblox</a> for game submissions. Search by FID using the current or previous number. If two records match, both appear in the results.</p>':'')+'<p>Use ID File to load several FIDs from a text file separated by commas, spaces or new lines. The list stays in this tab. Rare text searches can read the entire compressed catalog. Open a different page to stop a search.</p><p>On each record, use Names and Identifiers to check how the systematic name was determined. Draw opens the sketcher in Create.</p></article>';return;
  }
  if(area==='about'){
-  main.innerHTML=back+'<article class="note"><h2>About PrivChem</h2><p>PrivChem is a catalog of fictional molecular structures. Each generated record has a fictional ID (FID), a molecular formula, a name and a SMILES string that describes its structure.</p><h3>What’s in the catalog?</h3><p>The original 2,000,000 generated records use OpenClatura names checked with OPSIN. The next 8,314,648 include 8,315 salts across 33 metals, 8,315 molecules containing deuterium and 2,494 containing tritium. Their systematic names come from structure templates. OPSIN checks covered all metal and isotope entries plus a sample of the other structures.</p>'+(ROBLOX_COUNT?'<h3>Roblox records</h3><p>The December 15, 2026 snapshot includes <a href="#search/Roblox">'+fmt(ROBLOX_COUNT)+' game submissions</a>. Original drawings and community titles accompany their calculated names. Some original numbers had already been assigned on this site. Search by FID with either number to find the record.</p>':'')+'<h3>How to interpret a record</h3><p>The batches were screened for matching connectivity in December 2026 <a href="https://ftp.ncbi.nlm.nih.gov/pubchem/Compound/Extras/">PubChem snapshots</a>. A fictional entry makes no claim of experimental stability, novelty or safety. Molecular weights and descriptors are calculated locally using <a href="https://www.rdkit.org/">RDKit</a>. Formulas count all hydrogen isotopes together. SMILES and isotope labels distinguish them.</p><h3>Your records</h3><p>Bookmarks and created structures are stored in this browser. Export a backup from Saved before clearing your site data. Importing an IUPAC name sends the name to the <a href="https://www.ebi.ac.uk/opsin/">OPSIN</a> service. An optional name lookup sends a structure’s InChIKey to PubChem. Catalog searches and rendering run locally.</p><h3>Drawing library</h3><p>In <a href="#create/draw">Create → Draw</a>, use the Anti-elements filter to browse antihydrogen through antigalileum. The library includes fictional elements, named isotopes and particles. Some symbols are specific to PrivChem. Open <a href="#create/rays">Rays &amp; photons</a> to place a cosmic ray, a fictional Planck ray or a photon with a chosen wavelength. Band labels follow <a href="https://imagine.gsfc.nasa.gov/science/toolbox/spectrum_chart.html">NASA’s approximate ranges</a>.</p><h3>Credits</h3><p>Fictional names and symbols adapted from <a href="https://fandomium.fandom.com/wiki/Periodic_table">Fandomium contributors</a> under <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a>. See the <a href="https://github.com/achzoozoo191999toogoogoo-ship-it/privchem#drawing-library">drawing library sources</a>.</p><p><a href="./vendor/rdkit/LICENSE.txt">RDKit license</a> · <a href="./vendor/lato/LICENSE">Lato font license</a></p></article>';
+  main.innerHTML=back+'<article class="note"><h2>About PrivChem</h2><p>PrivChem is a catalog of fictional molecular structures. Each generated record has a fictional ID (FID), a molecular formula, a name and a SMILES string that describes its structure.</p><h3>What’s in the catalog?</h3><p>The original 2,000,000 generated records use OpenClatura names checked with OPSIN. The next 8,314,648 include 8,315 salts across 33 metals, 8,315 molecules containing deuterium and 2,494 containing tritium. Their systematic names come from structure templates. OPSIN checks covered all metal and isotope entries plus a sample of the other structures.</p>'+(ROBLOX_COUNT?'<h3>Roblox records</h3><p>The December 15, 2026 snapshot includes <a href="#search/Roblox">'+fmt(ROBLOX_COUNT)+' game submissions</a>. Original drawings and community titles accompany their calculated names. Some original numbers had already been assigned on this site. Search by FID with either number to find the record.</p>':'')+'<h3>How to interpret a record</h3><p>The batches were screened for matching connectivity in December 2026 <a href="https://ftp.ncbi.nlm.nih.gov/pubchem/Compound/Extras/">PubChem snapshots</a>. A fictional entry makes no claim of experimental stability, novelty or safety. Molecular weights and descriptors are calculated locally using <a href="https://www.rdkit.org/">RDKit</a>. Formulas count all hydrogen isotopes together. SMILES and isotope labels distinguish them.</p><h3>Your records</h3><p>Bookmarks and created structures are stored in this browser. Export a backup from Saved before clearing your site data. The local naming calculator uses Octet Draw, OPSIN and RDKit alongside PrivChem rules for selected cages, metal complexes and fictional names. The calculator checks the structure independently of your title. Only the creating browser profile can edit a local compound. Everyone who uses that profile shares its access. An optional name lookup sends a structure’s InChIKey to PubChem. Catalog searches and rendering run locally.</p><h3>Drawing library</h3><p>In <a href="#create/draw">Create → Draw</a>, use the Anti-elements filter to browse antihydrogen through antigalileum. The library includes fictional elements, named isotopes and particles. Some symbols are specific to PrivChem. Choose <a href="#create/rays">Particles → Rays &amp; light</a> to place cosmic rays, fictional Planck rays or light with a chosen wavelength. Band labels follow <a href="https://imagine.gsfc.nasa.gov/science/toolbox/spectrum_chart.html">NASA’s approximate ranges</a>.</p><h3>Credits</h3><p>Octet Draw by Sam Ellis and OPSIN by Daniel Lowe. <a href="./vendor/naming/Octet-Draw-Apache-2.0.txt">Apache 2.0</a> · <a href="./vendor/naming/OPSIN-js-NOTICES.txt">OPSIN notices</a></p><p>Fictional names and symbols adapted from <a href="https://fandomium.fandom.com/wiki/Periodic_table">Fandomium contributors</a> under <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a>. See the <a href="https://github.com/achzoozoo191999toogoogoo-ship-it/privchem#drawing-library">drawing library sources</a>.</p><p><a href="./vendor/rdkit/LICENSE.txt">RDKit license</a> · <a href="./vendor/lato/LICENSE">Lato font license</a></p></article>';
   return;
  }
  if(area==='create'){
   const {renderCreate}=await import('./create.js');
   if(v!==version)return;
   main.innerHTML=back+'<div class="heading"><h2>Create compound</h2></div><div id="editor"></div>';
-  const local=q.startsWith('local/')?Number(q.slice(6)):null;
-  const initial=local?mine.find(x=>x.local===local):/^\d+$/.test(q)?await get(q,{signal}):undefined;
+  const editing=q.startsWith('local/');
+  const initial=editing?mine.find(x=>x.local===Number(q.slice(6))):/^\d+$/.test(q)?await get(q,{signal}):undefined;
   if(v!==version)return;
+  if(editing&&!canEdit(initial)){
+   main.innerHTML=back+'<h2>Editing unavailable</h2><p>Only the browser profile that created this record can edit it.</p>';return;
+  }
+  if(initial&&!editing)main.querySelector('h2').textContent='Create a private copy';
   cleanup=renderCreate($('#editor'),{initial,onSave:r=>{
-   const item={...r,local:local||Date.now(),source:'Local record'};
-   const updated=[item,...mine.filter(x=>x.local!==item.local)];
-   write('created',updated);mine=updated;updateSaved();navigate('saved');
+   saveLocal(r,editing?initial:undefined);
+   mine=createdRecords();updateSaved();navigate('saved');
    tell('Saved in this browser');
   }});
-  if(q==='draw'||q==='rays'||q==='iupac')main.querySelector('[data-mode="'+(q==='rays'?'draw':q)+'"]').click();
-  if(q==='rays')main.querySelector('[data-palette="rays"]').click();
+  if(q==='iupac')main.querySelector('[data-mode="iupac"]').click();
+  if(['draw','particles','rays'].includes(q))main.querySelector('[data-mode="draw"]').click();
+  if(q==='particles'||q==='rays')main.querySelector('[data-palette="particles"]').click();
+  if(q==='rays')main.querySelector('.spectrum-link').click();
   return;
  }
  const isSaved=area==='saved',searching=area==='search'&&q;
@@ -171,7 +179,7 @@ async function render(path){
  }
  if(searching){
   const term=q.toLowerCase();
-  append(mine.filter(x=>[x.name,x.formula,x.smiles,x.systematicName,x.particleComposition,x.drawingLabels,...(x.aliases||[])].some(s=>s?.toLowerCase().includes(term))));
+  append(mine.filter(x=>[x.name,x.formula,x.smiles,x.systematicName,x.componentName,x.particleComposition,x.drawingLabels,...(x.aliases||[])].some(s=>s?.toLowerCase().includes(term))));
   const w=newWorker();
   const advance=()=>{load();message('Searching the catalog…');w.postMessage({});};
   w.onmessage=({data})=>{
@@ -186,6 +194,8 @@ async function render(path){
   w.onerror=()=>message('Search could not start. Please reload this page.');
   message('Searching the catalog…');w.postMessage({query:q});return;
  }
+ // Local records precede the paged, read-only public catalog exactly once.
+ if(area==='explore')append(mine);
  let before=null;
  const more=async()=>{
   load();message('Loading compounds…');
@@ -209,5 +219,10 @@ async function route(){
  catch(error){if(error.name!=='AbortError')main.innerHTML=back+'<p>Could not open this view. '+esc(error.message)+'</p>';}
 }
 addEventListener('hashchange',route);
-addEventListener('pageshow',e=>{if(e.persisted){saved=new Set(read('saved',[]));mine=read('created',[]);if(context==='saved')render('saved');else updateSaved();}});
+function refreshLocal(){
+ saved=new Set(read('saved',[]));mine=createdRecords();
+ if(context==='saved'||context==='explore')render(context);else updateSaved();
+}
+addEventListener('pageshow',e=>{if(e.persisted)refreshLocal();});
+addEventListener('storage',e=>{if(e.key==='privchem.created'||e.key==='privchem.saved')refreshLocal();});
 route();

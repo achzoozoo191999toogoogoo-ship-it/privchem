@@ -1,6 +1,8 @@
 import { get } from './catalog.js';
 import { draw, identifiers } from './molecule.js';
 import { drawDiagram } from './roblox-diagram.js';
+import {calculateName,noName} from './naming.js';
+import {createdRecords,canEdit,storeName} from './local-records.js';
 import { $, icon, esc, formula, toID, routeID, read, write, tell, download, mast } from './common.js';
 
 const root=$('#main'), params=new URLSearchParams(location.search);
@@ -13,6 +15,7 @@ const row=(label,value)=>value==null||value===''?'':'<tr><th scope="row">'+esc(l
 const colors={pubchem:'PubChem',orthonym:'Orthonym',openclatura:'OpenClatura',fullerene:'PrivChem fullerene nomenclature',components:'PrivChem component names'};
 function naming(r){
  if(r.systematicName)return {name:r.systematicName,source:colors[r.systematicNameSource]||r.systematicNameSource||'PrivChem',cid:r.pubchemNameCid};
+ if(r.componentName)return {name:r.componentName,source:r.componentNameSource,custom:true};
  if(r.local||r.robloxFid)return {};
  return {name:r.name,source:r.source==='OPSIN'?'PrivChem metal salt, checked with OPSIN':r.source==='OpenClatura'?'OpenClatura, checked with OPSIN':'PrivChem structure template'};
 }
@@ -26,12 +29,12 @@ function item(slug,title,value,source){
  return section(4,slug,title)+'<div class="value"><span>'+esc(value)+'</span><button title="Copy" aria-label="Copy '+esc(title)+'" data-copy>'+icon('copy')+'</button></div><p class="source">'+esc(source)+'</p>';
 }
 function nameHTML(data){
- return data.name?item('IUPAC-Name','2.1.1 IUPAC Name',data.name,data.source)+(data.cid?'<a class="source-link" rel="noreferrer" href="https://pubchem.ncbi.nlm.nih.gov/compound/'+Number(data.cid)+'">PubChem CID '+Number(data.cid)+'</a>':''):
- section(4,'IUPAC-Name','2.1.1 IUPAC Name')+'<p>No systematic name is recorded for this structure.</p>';
+ return data.name?item('IUPAC-Name',data.custom?'2.1.1 PrivChem Name':'2.1.1 IUPAC Name',data.name,data.source)+(data.cid?'<a class="source-link" rel="noreferrer" href="https://pubchem.ncbi.nlm.nih.gov/compound/'+Number(data.cid)+'">PubChem CID '+Number(data.cid)+'</a>':''):
+ section(4,'IUPAC-Name','2.1.1 IUPAC Name')+'<p>'+esc(data.message||noName)+'</p>';
 }
 function updateName(data){
  $('#name-details').innerHTML=nameHTML(data);
- $('#name-value').textContent=data.name||'No systematic name recorded';
+ $('#name-value').textContent=data.name||'Name unavailable';
  $('#name-credit').textContent=data.source||'';
 }
 function propertyRows(info,r){
@@ -59,20 +62,20 @@ async function display(r){
  const game=!!r.robloxFid;
  const chemical=!!r.smiles;
  const desc=game?(r.chemistrySource==='drawing'?'A saved structure from the PrivChem drawing editor.':'A community submission from PrivChem on Roblox.'):r.local?'A compound created and stored in this browser.':'A fictional compound from the PrivChem catalog. Its connectivity was screened against the '+esc(r.snapshot)+' PubChem snapshot.';
- const menu=sections.map(([s,t])=>'<a href="'+link(s)+'">'+esc(t)+'</a>'+(s==='Names-and-Identifiers'?'<a class="sub" href="'+link('IUPAC-Name')+'">2.1.1 IUPAC Name</a>':'')).join('');
+ const menu=sections.map(([s,t])=>'<a href="'+link(s)+'">'+esc(t)+'</a>'+(s==='Names-and-Identifiers'?'<a class="sub" href="'+link('IUPAC-Name')+'">2.1.1 '+(name.custom?'PrivChem':'IUPAC')+' Name</a>':'')).join('');
  root.innerHTML='<article id="Title-and-Summary"><div class="kind">'+esc((r.recordType||'Compound').toUpperCase())+'</div><h1 id="molecule-name">'+esc(title)+'</h1>'+
  '<table class="summary"><tbody>'+
  row(r.local?'Local ID':'FID',esc(r.local||r.fid))+
  row('Structure','<div class="thumbs"><a href="'+link('Structure-2D')+'"><canvas id="thumb"></canvas>2D</a>'+(chemical?'<a class="model" href="'+link('Structure-3D')+'"><canvas id="model-thumb"></canvas>3D</a>':'')+'</div>')+
  row(r.diagram&&r.unknownMass&&!chemical?'Drawn Atoms':'Molecular Formula',formula(r.formula))+
  row('Drawing Labels',esc(r.drawingLabels))+
- row('Systematic IUPAC Name','<a id="name-value" href="'+link('IUPAC-Name')+'"></a><small id="name-credit"></small>')+
+ row(name.custom?'PrivChem Name':'Systematic IUPAC Name','<a id="name-value" href="'+link('IUPAC-Name')+'"></a><small id="name-credit"></small>')+
  (game&&title!==name.name?row('Roblox Title',esc(title)):'')+row('Other Names',aliases.slice(0,4).map(esc).join('<br>'))+
  row('Molecular Weight','<span id="weight">Calculating…</span>')+
  row('Particle Composition',esc(r.particleComposition))+
  row('Date Created',esc(created))+
  row('Description',desc)+'</tbody></table>'+
- '<div class="actions">'+(local?'':'<button class="secondary savebtn" id="save"></button>')+(chemical||local&&r.diagram?'<a class="secondary" href="./#create/'+(r.local?'local/'+r.local:r.fid)+'">'+icon('draw')+(r.local?'Edit compound':'Open in Create')+'</a>':'')+
+ '<div class="actions">'+(local?'':'<button class="secondary savebtn" id="save"></button>')+((local?canEdit(r):chemical)?'<a class="secondary" href="./#create/'+(r.local?'local/'+r.local:r.fid)+'">'+icon('draw')+(r.local?'Edit compound':'Create a copy')+'</a>':'')+
  '<a class="secondary" href="./#explore">Browse compounds</a></div>'+
  section(2,...sections[1])+section(3,'Structure-2D','1.1 2D Structure')+
  '<div class="figure planar"><canvas id="structure"></canvas></div><div class="zoom"><button id="out" title="Zoom out" aria-label="Zoom out">−</button><button id="reset" title="Fit structure">Fit</button><button id="in" title="Zoom in" aria-label="Zoom in">+</button></div><p class="source" id="diagram-note"></p>'+
@@ -101,7 +104,7 @@ async function display(r){
  citation.querySelector('button:last-child').onclick=()=>citation.close();
  root.addEventListener('click',e=>{const b=e.target.closest('[data-copy]');if(b)copy(b.previousElementSibling.textContent,b.previousElementSibling);});
  let info,ids={};
- $('#export').onclick=()=>download({...r,...ids,...(name.name?{systematicName:name.name,systematicNameSource:name.source}:{}),calculated:info},'privchem-'+(r.local||r.fid)+'.json');
+ $('#export').onclick=()=>download({...r,...ids,...(name.name&&!name.custom?{systematicName:name.name,systematicNameSource:name.source}:{}),calculated:info},'privchem-'+(r.local||r.fid)+'.json');
  if(!local){
   const saved=new Set(read('saved',[]));
   function set(){const yes=saved.has(r.fid);$('#save').innerHTML=icon('bookmark')+(yes?'Saved':'Save');$('#save').classList.toggle('active',yes);$('#save').setAttribute('aria-pressed',String(yes));$('#saved-count').textContent=saved.size+read('created',[]).length||'';}
@@ -115,10 +118,7 @@ async function display(r){
    const hit=await lookupName(r.smiles);
    if(!hit){msg.textContent='No exact match with a systematic name was found.';return;}
    Object.assign(name,hit);updateName(name);$('#provenance').textContent=name.source;$('#online').remove();
-   if(local){
-    const mine=read('created',[]),item=mine.find(m=>m.local===r.local&&m.smiles===r.smiles);
-    if(item){Object.assign(item,{systematicName:hit.name,systematicNameSource:hit.source,pubchemNameCid:hit.cid});write('created',mine);}
-   }
+   if(local&&canEdit(r))storeName(r,{systematicName:hit.name,systematicNameSource:hit.source,pubchemNameCid:hit.cid});
   }catch{msg.textContent='The name lookup failed. Try again later.';}finally{b.disabled=false;}
  };
  const anchors=[...document.querySelectorAll('.toc nav a')];
@@ -184,8 +184,18 @@ async function display(r){
 }
 async function load(){
  mast();root.textContent='Loading compound…';
- const record=local?read('created',[]).find(m=>m.local===id):await get(id);
+ const record=local?createdRecords().find(m=>m.local===id):await get(id);
  if(!record){root.innerHTML='<div><h1>Record unavailable</h1><p>'+esc(local?'This record is available only in the browser where it was saved.':'No public record exists for this FID.')+'</p><a href="./#explore">Browse compounds</a></div>';return;}
+ if(local&&!record.systematicName&&!record.componentName){
+  root.textContent='Calculating the name from the saved structure…';
+  try{
+   const fields=await calculateName(record);
+   if(fields.systematicName||fields.componentName){
+    Object.assign(record,fields);
+    if(canEdit(record))storeName(record,fields);
+   }
+  }catch{/* A failed calculation must never prevent viewing a record. */}
+ }
  await display(record);
 }
 load().catch(error=>{root.innerHTML='<div><h1>Could not load compound</h1><p>'+esc(error.message)+'</p><a href="./#explore">Browse compounds</a></div>';});
