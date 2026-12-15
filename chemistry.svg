@@ -1,15 +1,15 @@
 <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1600" height="540" viewBox="0 0 1600 540">
   <defs>
     <linearGradient id="base" x2="1" y2=".2">
-      <stop stop-color="#873108"/>
-      <stop offset=".42" stop-color="#942e04"/>
-      <stop offset=".68" stop-color="#70300d"/>
-      <stop offset="1" stop-color="#291309"/>
+      <stop stop-color="#601e00"/>
+      <stop offset=".42" stop-color="#762500"/>
+      <stop offset=".68" stop-color="#672000"/>
+      <stop offset="1" stop-color="#300f00"/>
     </linearGradient>
     <radialGradient id="light">
-      <stop stop-color="#ffd997" stop-opacity=".78"/>
-      <stop offset=".27" stop-color="#ff992d" stop-opacity=".39"/>
-      <stop offset=".61" stop-color="#ff6017" stop-opacity=".14"/>
+      <stop stop-color="#ff945e" stop-opacity=".7"/>
+      <stop offset=".27" stop-color="#ff5000" stop-opacity=".49"/>
+      <stop offset=".61" stop-color="#ff5000" stop-opacity=".18"/>
       <stop offset="1" stop-color="#e4480d" stop-opacity="0"/>
     </radialGradient>
     <linearGradient id="shade" x2="0" y2="1">
@@ -18,9 +18,9 @@
       <stop offset="1" stop-color="#160a08" stop-opacity=".55"/>
     </linearGradient>
     <linearGradient id="veil">
-      <stop stop-color="#853208" stop-opacity=".85"/>
-      <stop offset=".4" stop-color="#8e3008" stop-opacity=".6"/>
-      <stop offset=".7" stop-color="#712608" stop-opacity=".11"/>
+      <stop stop-color="#601e00" stop-opacity=".93"/>
+      <stop offset=".4" stop-color="#682000" stop-opacity=".76"/>
+      <stop offset=".7" stop-color="#6a2100" stop-opacity=".2"/>
       <stop offset="1" stop-color="#391501" stop-opacity="0"/>
     </linearGradient>
     <linearGradient id="film" x2="0" y2="1">

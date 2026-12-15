@@ -1,8 +1,8 @@
 @font-face{font-family:Lato;src:url(./vendor/lato/files/lato-latin-400-normal.woff2);font-weight:400;font-display:swap}
 @font-face{font-family:Lato;src:url(./vendor/lato/files/lato-latin-700-normal.woff2);font-weight:700;font-display:swap}
 @font-face{font-family:Lato;src:url(./vendor/lato/files/lato-latin-900-normal.woff2);font-weight:900;font-display:swap}
-:root{--ink:#242c36;--gray:#4b5663;--link:#aa4200;--accent:#f58120;--pale:#fff0df;--soft:#f3f4f6;--line:#d6d9dc;--bg:white;font:16px/1.45 Lato,"Segoe UI",Arial,sans-serif;color:var(--ink);background:var(--bg)}
-:root.dark{--ink:#eef0f3;--gray:#e2e5e8;--link:#ffae68;--accent:#ff8837;--pale:#492e1e;--soft:#30353c;--line:#50555c;--bg:#20242b}
+:root{--ink:#242c36;--gray:#4b5663;--orange:#ff5000;--accent:var(--orange);--band:#982f00;--hero:#601e00;--action:#c53e00;--link:var(--action);--pale:#ffede5;--soft:#f3f4f6;--line:#d6d9dc;--bg:white;font:16px/1.45 Lato,"Segoe UI",Arial,sans-serif;color:var(--ink);background:var(--bg)}
+:root.dark{--ink:#eef0f3;--gray:#e2e5e8;--link:#ff9b6e;--pale:#492415;--soft:#30353c;--line:#50555c;--bg:#20242b}
 *{box-sizing:border-box}
 body,h1,h2,h3,h4,p{margin:0}
 body{display:flex;min-height:100vh;flex-direction:column}
@@ -18,7 +18,7 @@ button:disabled{opacity:.58}
 canvas{background:white}
 .wrap{width:90%;max-width:1480px;margin:0 auto}
 .body{padding:2rem 0 5rem;flex:1;min-width:0}
-.band{background:#b04800;color:white;border-bottom:4px solid #ef801b}
+.band{background:var(--band);color:white;border-bottom:4px solid var(--orange)}
 .band .wrap{height:72px;display:flex;align-items:center}
 .band a{display:flex;align-items:center;gap:10px;color:white;font-size:21px;font-weight:700;line-height:1.07}
 .band a:hover,.brand:hover{text-decoration:none}
@@ -37,7 +37,7 @@ canvas{background:white}
 #lookup:focus-within,#pin form:focus-within{outline:2px solid var(--accent)}
 #q,#pin input{flex:1;min-width:0;border:0;outline:0;padding:0 .7em;color:#242c36;height:100%;background:white}
 #lookup button,#lookup a,#lookup label{height:100%;width:38px;position:relative;display:flex;flex-direction:column;gap:1px;align-items:center;justify-content:center;font-size:12px;color:inherit;cursor:pointer}
-#lookup button:hover,#lookup a:hover,#lookup label:hover,#lookup label:focus-within{background:#fff1e5;text-decoration:none;color:#ad4100}
+#lookup button:hover,#lookup a:hover,#lookup label:hover,#lookup label:focus-within{background:#ffede5;text-decoration:none;color:var(--action)}
 #lookup button svg{width:23px;height:23px}
 #lookup span{display:none}
 #file{position:absolute;width:100%;height:100%;inset:0;opacity:0;cursor:pointer}
@@ -50,10 +50,10 @@ canvas{background:white}
 .menu{position:absolute;top:calc(100% + 6px);background:var(--bg);color:var(--ink);z-index:3;border:1px solid var(--line);font-size:16px;box-shadow:0 6px 24px #0002}
 .menu a{padding:9px 16px}
 .menu a:hover{background:var(--pale)}
-#mast.home{background:#873108 url('./chemistry.svg') center right/cover no-repeat;color:white;border:0}
+#mast.home{background:var(--hero) url('./chemistry.svg') center right/cover no-repeat;color:white;border:0}
 .home .bar{flex-wrap:wrap;gap:0;padding:24px 0 43px}
-.home .brand{font-size:50px;color:white}
-.home .hex{stroke:currentColor}
+.home .bar .brand{font-size:50px;color:white}
+.home .bar .hex{stroke:currentColor}
 .home nav{margin-left:clamp(30px,5vw,95px);gap:clamp(24px,4vw,70px);font-size:20px}
 .home #theme svg{width:40px;height:40px}
 .home .quick{flex-basis:100%;padding:0}
@@ -63,8 +63,8 @@ canvas{background:white}
 .home #q{font-size:24px}
 .home #lookup a,.home #lookup label{width:54px}
 .home #lookup span{display:block}
-.home #lookup button{width:74px;background:#bf4a00;color:white;margin-left:8px}
-.home #lookup button:hover{background:#963900}
+.home #lookup button{width:74px;background:var(--orange);color:white;margin-left:8px}
+.home #lookup button:hover{background:var(--action)}
 .home #lookup button svg{width:52px;height:52px}
 .examples{display:flex;align-items:baseline;gap:5px 23px;margin-top:12px;flex-wrap:wrap;font-size:14px}
 .examples a{color:white;text-decoration:underline;text-underline-offset:2px}
@@ -98,7 +98,7 @@ h2{color:var(--gray);font-size:32px;font-weight:400;line-height:1.25;overflow-wr
 .select svg{position:absolute;right:10px;pointer-events:none}
 select{border:0;appearance:none;background:var(--soft);padding:6px 30px 6px 12px}
 .smallbtn:hover,.secondary:hover,.view button:hover,.view [aria-pressed=true]{background:var(--pale);color:var(--link);text-decoration:none}
-.primary{background:#b04800;color:white;border-color:#b04800}
+.primary{background:var(--action);color:white;border-color:var(--action)}
 #cards{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(min(100%,286px),1fr))}
 .card{border:1px solid var(--line);padding:14px 16px;position:relative;display:flex;flex-direction:column;min-width:0}
 .card:hover{border-color:var(--accent)}
@@ -134,7 +134,7 @@ footer .brand{margin-right:auto}
  .bar nav{margin-left:auto}
  .quick{flex-basis:100%;padding:0}
  .home nav{font-size:18px;gap:24px;margin-left:auto}
- .home .brand{font-size:40px}
+ .home .bar .brand{font-size:40px}
  .intro{font-size:18px;grid-template-columns:minmax(0,1fr) 27%}
  .resources{margin-left:0}
  .resources .pic{width:60px;height:60px}
@@ -142,7 +142,7 @@ footer .brand{margin-right:auto}
  .resources h3{font-size:21px}
 }
 @media(max-width:800px){
- .home .brand{font-size:34px}
+ .home .bar .brand{font-size:34px}
  .home nav,.bar nav{gap:15px;font-size:16px}
  .band .wrap{height:53px}
  .band a{font-size:16px}
@@ -155,7 +155,7 @@ footer .brand{margin-right:auto}
  .intro aside{display:grid;grid-template-columns:1fr 1fr;gap:20px}
  .intro aside a+a{margin:0}
  .list .card{grid-template-columns:140px 1fr;column-gap:15px}
- #mast.home{background-image:linear-gradient(#61220055,#61220088),url('./chemistry.svg')}
+ #mast.home{background-image:linear-gradient(#4b160064,#4b160099),url('./chemistry.svg')}
 }
 @media(max-width:640px){
  .wrap{width:92%}.body{padding:24px 0 44px}

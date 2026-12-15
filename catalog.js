@@ -11,6 +11,9 @@ const GENERATED_LAST = manifest.expansionFirst + manifest.expansionCount - 1;
 const ROBLOX_CHUNK = 128;
 const positions = new Map(roblox.ids.map((id,i) => [id,i]));
 export const ROBLOX_COUNT = roblox.ids.length;
+// A few old numbers now identify two records. Direct URLs always use the
+// current ID. Search can also find the submission under its previous number.
+export const previousFidMatch = fid => roblox.remap[Number(fid)];
 export const FIRST = Math.min(GENERATED_FIRST, roblox.ids[0] ?? GENERATED_FIRST);
 export const LAST = Math.max(GENERATED_LAST, roblox.ids.at(-1) ?? GENERATED_LAST);
 export const COUNT = manifest.originalCount + manifest.expansionCount + ROBLOX_COUNT;
@@ -194,9 +197,11 @@ export async function* search(query, opts = {}) {
   const id = q.match(/^(roblox\s+)?(?:fid[\s:#-]*)?(\d+|\d{1,3}(?:,\d{3})+)$/);
   if (id) {
     let fid = Number(id[2].replaceAll(',',''));
-    if (id[1] && fid > ORIGINAL_LAST && fid < LEGACY) fid = roblox.remap[fid];
-    const item = await get(fid, {signal});
-    yield {records:item ? [item] : [], scanned:COUNT};
+    const previous = previousFidMatch(fid);
+    if (id[1] && fid > ORIGINAL_LAST && fid < LEGACY) fid = previous;
+    const keys = previous && !id[1] ? [fid,previous] : [fid];
+    const results = await Promise.all(keys.map(key=>get(key,{signal})));
+    yield {records:results.filter(Boolean), scanned:COUNT};
     return;
   }
   const filter = specialMatcher(q,raw);

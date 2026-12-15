@@ -1,4 +1,4 @@
-import { ROBLOX_COUNT } from './catalog.js';
+import { ROBLOX_COUNT, previousFidMatch } from './catalog.js';
 const paths={
  draw:'<path d="M12 2 21 7v10l-9 5-9-5V7Z"/>',
  file:'<path fill="currentColor" d="M12 3l7 7h-5v7h-4v-7H5Z"/><path d="M5 21h14"/>',
@@ -45,7 +45,8 @@ function submit(q){
  if(!q){location.href='./#explore';return;}
  track(q);
  const fid=q.match(/^(?:fid[\s:#-]*)?(\d[\d,]*)$/i);
- location.href=fid?'./compound/?fid='+fid[1].replaceAll(',',''):'./#search/'+encodeURIComponent(q);
+ const number=fid?.[1].replaceAll(',','');
+ location.href=number&&!previousFidMatch(number)?'./compound/?fid='+number:'./#search/'+encodeURIComponent(q);
 }
 function theme(){
  document.documentElement.classList.toggle('dark',read('dark',false));

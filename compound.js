@@ -61,8 +61,7 @@ async function display(r){
  const menu=sections.map(([s,t])=>'<a href="'+link(s)+'">'+esc(t)+'</a>'+(s==='Names-and-Identifiers'?'<a class="sub" href="'+link('IUPAC-Name')+'">2.1.1 IUPAC Name</a>':'')).join('');
  root.innerHTML='<article id="Title-and-Summary"><div class="kind">'+esc((r.recordType||'Compound').toUpperCase())+'</div><h1 id="molecule-name">'+esc(title)+'</h1>'+
  '<table class="summary"><tbody>'+
- row(r.local?'Local ID':'PrivChem FID',esc(r.local||r.fid))+
- (game&&r.fid!==r.robloxFid?row('Original Roblox FID',r.robloxFid):'')+
+ row(r.local?'Local ID':'FID',esc(r.local||r.fid))+
  row('Structure','<div class="thumbs"><a href="'+link('Structure-2D')+'"><canvas id="thumb"></canvas>2D</a>'+(chemical?'<a class="model" href="'+link('Structure-3D')+'"><canvas id="model-thumb"></canvas>3D</a>':'')+'</div>')+
  row('Molecular Formula',formula(r.formula))+
  row('Systematic IUPAC Name','<a id="name-value" href="'+link('IUPAC-Name')+'"></a><small id="name-credit"></small>')+
@@ -83,7 +82,7 @@ async function display(r){
  (aliases.length?section(3,'Other-Names','2.3 Other Names')+'<p>'+aliases.map(esc).join('<br>')+'</p>':'')+
  section(2,...sections[3])+section(3,'Computed-Properties',chemical?'3.1 Computed Properties':'3.1 Recorded Properties')+
  '<div id="properties"></div>'+section(2,...sections[4])+'<table class="data"><tbody>'+row('Source',esc(origin(r)))+row('Record type',esc(r.recordType||'Compound'))+
- row('Roblox FID',r.robloxFid)+row('Original catalog FID',r.legacy)+row('Revision',r.revision)+row('Connectivity screening',esc(r.snapshot))+row('Name source','<span id="provenance">'+esc(name.source||'No systematic name recorded')+'</span>')+
+ row('Previous number',game&&r.robloxFid!==r.fid?r.robloxFid:r.legacy)+row('Revision',r.revision)+row('Connectivity screening',esc(r.snapshot))+row('Name source','<span id="provenance">'+esc(name.source||'No systematic name recorded')+'</span>')+
  '</tbody></table><p class="source">Fictional records do not establish experimental stability or safety.</p></article>'+
  '<aside class="toc"><div class="toolbar"><button class="secondary" id="cite">'+icon('quote')+' Cite</button><button class="secondary" id="export">'+icon('export')+' Download</button></div>'+
  '<div class="toc-title">Contents</div><nav>'+menu+'</nav></aside>'+
