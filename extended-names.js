@@ -2,7 +2,7 @@
 // A supported -anyl prefix represents a single terminal atom bonded to carbon.
 // Use an absent halogen as a reversible label while naming the parent structure.
 // No proxy atom, formula or molecular weight is returned to the caller.
-import {elements,isotopes} from './data/elements.js';
+import {elements,isotopes} from './data/elements.js?v=isotopes1';
 
 const byNumber=new Map(elements.map(e=>[e.number,e]));
 const bySymbol=new Map(elements.filter(e=>e.number<=118).map(e=>[e.symbol,e]));

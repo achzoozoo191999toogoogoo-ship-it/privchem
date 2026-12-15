@@ -324,13 +324,10 @@ export const elements = [
   {number:319, name:"freium", symbol:"Fi"},
   {number:320, name:"phocaeum", symbol:"Pc"},
   {number:321, name:"circium", symbol:"Cz"},
-  {number:1434, name:"integralium", symbol:"Ig"},
-  {number:1742, name:"aeschinon", symbol:"Az"},
-  {number:4271, name:"icebombium", symbol:"Ib"},
-  {number:7652, name:"geigeron", symbol:"Gg"},
 ];
 
-// Includes fictional designations. A null mass indicates an unspecified isotope.
+// Includes fictional designations. The former four-digit atomic numbers
+// are now mass numbers. The randomly selected parents stay fixed across visits.
 export const isotopes = [
   {number:1, mass:1, name:"protium"},
   {number:1, mass:2, name:"deuterium"},
@@ -353,5 +350,18 @@ export const isotopes = [
   {number:118, mass:279, name:"starduston"},
   {number:118, mass:289, name:"efimeron"},
   {number:118, mass:301, name:"oberon"},
-  {number:251, mass:null, name:"waterclosetium"},
+  {number:251, mass:312, name:"waterclosetium"},
+  {number:248, mass:1434, name:"integralium",formerSymbol:"Ig"},
+  {number:181, mass:1742, name:"aeschinon",formerSymbol:"Az"},
+  {number:241, mass:4271, name:"icebombium",formerSymbol:"Ib"},
+  {number:135, mass:7652, name:"geigeron",formerSymbol:"Gg"},
 ];
+
+const former=new Map(isotopes.filter(i=>i.formerSymbol).map(i=>[i.mass,i]));
+export function upgradeIsotope(atom){
+  const iso=former.get(atom.element)||
+    (atom.element===251&&atom.isotopeName==='waterclosetium'&&!atom.isotope&&isotopes.find(i=>i.name==='waterclosetium'));
+  if(!iso)return atom;
+  const parent=elements.find(e=>e.number===iso.number);
+  return {...atom,element:iso.number,symbol:parent.symbol,isotope:iso.mass,isotopeName:iso.name};
+}

@@ -1,6 +1,8 @@
 import { elements, isotopes } from './data/elements.js';
 import particles,{antiElements,rays} from './data/particles.js';
 import {photonAt,photonCategory,photons,units} from './data/photons.js';
+import fragments from './data/fragments.js';
+import {draw} from './molecule.js';
 
 const byNumber=new Map(elements.map(e=>[e.number,e]));
 const bySymbol=new Map(elements.filter(e=>e.number<=118).map(e=>[e.symbol,e]));
@@ -18,12 +20,12 @@ const particleList=[...particles].sort((a,b)=>a.name.localeCompare(b.name));
 const rayFilter='Rays & light';
 const isotopeList=isotopes.map(i=>{
  const e=byNumber.get(i.number);
- return {...e,...i,category:i.number===1?'Hydrogen':'Other elements',aliases:i.mass?[e.name+'-'+i.mass,e.symbol+'-'+i.mass,i.mass+e.symbol]:[e.name]};
+ return {...e,...i,category:i.number===1?'Hydrogen':i.number>118?'Fictional elements':'Other elements',aliases:[e.name+'-'+i.mass,e.symbol+'-'+i.mass,i.mass+e.symbol,i.formerSymbol]};
 });
-export function speciesPicker(pane,choose){
+export function speciesPicker(pane,choose,insert){
  const box=pane.querySelector('.species');
  box.innerHTML=
- '<div class="species-tabs" role="group" aria-label="Drawing library"><button data-palette="elements">Elements</button><button data-palette="particles">Particles</button><button data-palette="isotopes">Isotopes</button></div>'+
+ '<div class="species-tabs" role="group" aria-label="Drawing library"><button data-palette="elements">Elements</button><button data-palette="components">Components</button><button data-palette="particles">Particles</button><button data-palette="isotopes">Isotopes</button></div>'+
  '<div class="species-find"><input id="species-query" type="search" autocomplete="off" spellcheck="false" aria-label="Search drawing library"><select aria-label="Filter drawing library"></select></div>'+
  '<div class="species-list" role="group" aria-label="Drawing choices"></div>'+
  '<div class="species-line"><output aria-live="polite"></output><button type="button" class="spectrum-link" hidden>Rays &amp; light</button></div>'+
@@ -35,8 +37,14 @@ export function speciesPicker(pane,choose){
  const link=find('.spectrum-link'),controls=find('.photon-controls'),length=find('#photon-length'),unit=controls.querySelector('select');
  for(const u of Object.keys(units))unit.add(new Option(u,u));
  const validLength=()=>length.valueAsNumber>0||(!length.required&&!length.value&&!length.validity.badInput);
- const pools={elements:elementList,particles:particleList,isotopes:isotopeList};
- const prompts={elements:'Name, symbol or atomic number',particles:'Name, symbol or alias',isotopes:'Isotope name or element-mass'};
+ const pools={elements:elementList,particles:particleList,isotopes:isotopeList,components:fragments};
+ const prompts={elements:'Name, symbol or atomic number',particles:'Name, symbol or alias',isotopes:'Isotope name or element-mass',components:'Name, group or SMILES'};
+ const thumbnails=new IntersectionObserver(entries=>{
+  for(const {target,isIntersecting} of entries)if(isIntersecting){
+   thumbnails.unobserve(target);
+   draw(target,target.dataset.smiles,{width:70,height:52,lineWidth:1.6,padding:.05}).catch(()=>{target.hidden=true;});
+  }
+ },{root:list,rootMargin:'60px'});
  const rayNote=find('.ray-note');
  let active='elements',selected=elementList.find(e=>e.number===6),selectedMode=active;
  const mass=pane.querySelector('[aria-label="Isotope mass number"]');
@@ -61,6 +69,7 @@ export function speciesPicker(pane,choose){
   choose();
  }
  function pick(entry){
+  if(entry.smiles){insert(entry);return;}
   selected=entry;selectedMode=entry.id?'particles':active;
   controls.hidden=!!entry.fixed||(entry.id!=='photon'&&!entry.wavelength);
   rayNote.hidden=!entry.description;
@@ -74,6 +83,7 @@ export function speciesPicker(pane,choose){
   for(const b of list.querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.entry===entry));
  }
  function render(){
+  thumbnails.disconnect();
   const term=norm(q.value), stripped=compact(term);
   const scored=[];
   const showAnti=filter.value==='Anti-elements'||(active==='elements'&&!filter.value&&stripped.startsWith('anti')&&(stripped==='anti'||!'antimony'.startsWith(stripped)));
@@ -83,7 +93,7 @@ export function speciesPicker(pane,choose){
   link.textContent=showRays?'All particles':rayFilter;
   for(const entry of pool){
    if(filter.value&&!showRays&&filter.value!==entry.category)continue;
-   const aliases=[entry.name,entry.symbol,...entry.aliases||[]];
+   const aliases=[entry.name,entry.symbol,entry.smiles,entry.iupac,...entry.aliases||[]].filter(Boolean);
    if(entry.wavelength)aliases.push('wavelength','wavelengths','photons');
    if(entry.number)aliases.push(String(entry.number),'#'+entry.number,'element '+entry.number);
    if(entry.mass)aliases.push(String(entry.mass));
@@ -105,6 +115,13 @@ export function speciesPicker(pane,choose){
   for(const {entry} of scored){
    const b=document.createElement('button'),symbol=document.createElement('strong'),label=document.createElement('span'),extra=document.createElement('small');
    b.className='species-item';b.type='button';b.entry=entry;
+   if(active==='components'){
+    const image=document.createElement('canvas');
+    image.dataset.smiles=entry.smiles;image.setAttribute('aria-hidden','true');
+    label.textContent=entry.name;extra.textContent=entry.category;
+    b.classList.add('fragment-item');b.title='Add '+entry.name+' · '+entry.smiles;
+    b.append(image,label,extra);frag.append(b);thumbnails.observe(image);continue;
+   }
    b.setAttribute('aria-pressed',String(entry===selected));
    symbol.textContent=(active==='isotopes'?massLabel(entry.mass,true):'')+entry.symbol;
    label.textContent=entry.name;extra.textContent=describe(entry,active);
@@ -135,5 +152,5 @@ export function speciesPicker(pane,choose){
  q.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();const first=list.querySelector('button');if(first)pick(first.entry);}};
  mass.oninput=()=>{if(!mass.value||mass.validity.valid)update();};
  tab(active);
- return {current,valid:()=>!controls.hidden?validLength():mass.disabled||mass.checkValidity()};
+ return {current,valid:()=>!controls.hidden?validLength():mass.disabled||mass.checkValidity(),dispose:()=>thumbnails.disconnect()};
 }

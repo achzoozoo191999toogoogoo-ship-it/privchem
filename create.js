@@ -1,6 +1,8 @@
 import {draw,preload} from './molecule.js';
 import {calculateName,parseName,noName} from './naming.js';
 import {smilesFor} from './sketch-smiles.js';
+import {checkSketch} from './structure-check.js';
+import fragments from './data/fragments.js';
 
 import { speciesPicker, symbolFor } from './species.js';
 import { drawDiagram } from './roblox-diagram.js';
@@ -8,7 +10,7 @@ import { drawingRecord, restoreSketch, chargeLabel } from './drawing-record.js';
 const colors = {N:'#1653bd', O:'#d23a32', S:'#a37600', P:'#bd5208', Cl:'#077a60', F:'#077a60', Br:'#aa3530'};
 
 
-function sketchFor(rd,smiles) {
+export function sketchFor(rd,smiles) {
   if(/[@/\\]/.test(smiles)) throw Error('Keep editing this structure as SMILES to preserve its stereochemistry.');
   const mol=rd.get_mol(smiles);
   try {
@@ -36,7 +38,7 @@ function sketchFor(rd,smiles) {
 
 function sketchEditor(pane,changed) {
   const canvas=pane.querySelector('canvas'), ctx=canvas.getContext('2d');
-  const picker=speciesPicker(pane,()=>select('atom'));
+  const picker=speciesPicker(pane,()=>select('atom'),insert);
   const undo=pane.querySelector('[data-tool="undo"]');
   const empty=pane.querySelector('.cr-draw-help');
   let tool='1', sketch={atoms:[],bonds:[]}, zoom=1, down=null, hover=null;
@@ -113,10 +115,46 @@ function sketchEditor(pane,changed) {
   }
   const notice=pane.querySelector('.cr-tip');
   const tip=notice.textContent;
+  const quick=pane.querySelector('.cr-fragments');
+  for(const name of ['benzene','cyclopropane','cyclobutane','cyclopentane','cyclohexane']){
+    const entry=fragments.find(f=>f.name.toLowerCase()===name);
+    if(!entry)continue;
+    const b=document.createElement('button');
+    b.type='button';b.dataset.fragment=name;b.title='Add '+name;
+    const n=name==='benzene'?6:['cyclopropane','cyclobutane','cyclopentane','cyclohexane'].indexOf(name)+3;
+    const points=Array.from({length:n},(_,k)=>[10+8*Math.sin(2*Math.PI*k/n),10-8*Math.cos(2*Math.PI*k/n)].join(',')).join(' ');
+    b.innerHTML='<svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><polygon points="'+points+'"/>'+(name==='benzene'?'<circle cx="10" cy="10" r="4"/>':'')+'</svg>';
+    b.append(name);b.onclick=()=>insert(entry);quick.append(b);
+  }
+  // Add a disconnected component in open space. Keep every existing position
+  // intact. The new atoms can be connected, moved or removed like hand-drawn ones.
+  async function insert(entry){
+    try{
+      const rd=await preload();
+      if(!canvas.isConnected||canvas.closest('[inert]'))return;
+      const part=sketchFor(rd,entry.smiles);
+      const offset=sketch.atoms.length;
+      if(offset){
+        const bounds=atoms=>atoms.reduce((b,a)=>({
+          l:Math.min(b.l,a.x),r:Math.max(b.r,a.x),t:Math.min(b.t,a.y),b:Math.max(b.b,a.y)
+        }),{l:Infinity,r:-Infinity,t:Infinity,b:-Infinity});
+        const a=bounds(sketch.atoms),b=bounds(part.atoms);
+        const spots=[[a.r+65-b.l,0],[a.l-65-b.r,0],[0,a.b+65-b.t],[0,a.t-65-b.b]];
+        const size=([x,y])=>Math.max(Math.abs(b.l+x-260)/235,Math.abs(b.r+x-260)/235,
+          Math.abs(b.t+y-155)/131,Math.abs(b.b+y-155)/131);
+        const [x,y]=spots.sort((p,q)=>size(p)-size(q))[0];
+        for(const atom of part.atoms){atom.x+=x;atom.y+=y;}
+      }
+      const next={atoms:sketch.atoms.concat(part.atoms),
+        bonds:sketch.bonds.concat(part.bonds.map(b=>({...b,a:b.a+offset,b:b.b+offset})))};
+      fit(next);commit(next);select('1');
+      notice.textContent='Added '+entry.name+'. Drag between atoms to join components, or use Undo to remove it.';
+    }catch(error){notice.textContent=error.message||'Could not place this component.';}
+  }
   pane.onclick=e=>{
     const cmd=e.target.closest('[data-tool]')?.dataset.tool;
     if(!cmd) return;
-    if(cmd==='undo') {if(history.length) {sketch=history.pop();paint();changed();}}
+    if(cmd==='undo') {if(history.length) {sketch=history.pop();fit(sketch);paint();notice.textContent=tip;changed();}}
     else if(cmd==='clear') {if(sketch.atoms.length) commit({atoms:[],bonds:[]});}
     else if(cmd==='in'||cmd==='out') {zoom=Math.min(4,Math.max(.05,zoom*(cmd==='in'?1.25:.8)));paint();}
     else select(cmd);
@@ -185,6 +223,7 @@ function sketchEditor(pane,changed) {
   };
   select(tool);paint();
   return {
+    dispose:picker.dispose,
     read(){return drawingRecord(sketch);},
     get empty(){return !sketch.atoms.length;},
     restore(diagram){sketch=restoreSketch(diagram);fit(sketch);paint();},
@@ -206,7 +245,7 @@ function sketchEditor(pane,changed) {
   }
 }
 
-export function renderCreate(container,{onSave,initial}={}) {
+export function renderCreate(container,{onSave,initial,updating=false}={}) {
   container.innerHTML=`
     <div class="creator">
       <div class="cr-tabs" role="group" aria-label="Input method">
@@ -225,6 +264,7 @@ export function renderCreate(container,{onSave,initial}={}) {
           </div>
           <div data-pane="draw" hidden>
             <div class="species"></div>
+            <div class="cr-tools cr-fragments" role="group" aria-label="Quick components"></div>
             <div class="cr-tools cr-active">
               <button data-tool="atom">Atom</button><strong class="species-current">C  carbon · #6</strong>
               <input aria-label="Isotope mass number" type="number" min="1" step="1" placeholder="Mass">
@@ -247,8 +287,9 @@ export function renderCreate(container,{onSave,initial}={}) {
           <div class="cr-message" role="status"></div>
           <div class="cr-footer">
             <label>Record title <span>(optional)</span><input type="text" placeholder="Defaults to the formula" autocomplete="off"></label>
-            <p>Saved compounds appear in Compounds and Saved in this browser profile.</p>
-            <button class="cr-primary" data-action="save" disabled>Save compound</button>
+            <p>${updating?'Your changes will be public under the same FID.':'Publish your title and structure for everyone to see under a permanent FID. Only your account can edit it. Drafts stay in this browser.'}</p>
+            <button class="cr-primary" data-action="publish" disabled>${updating?'Update FID '+initial.fid:'Publish to PrivChem'}</button>
+            <button data-action="save" ${updating?'hidden':''} disabled>Save draft</button>
           </div>
         </section>
         <section class="cr-box cr-preview">
@@ -271,6 +312,7 @@ export function renderCreate(container,{onSave,initial}={}) {
   const find=s=>root.querySelector(s);
   const smiles=find('[data-pane="smiles"] textarea'), iupac=find('[data-pane="iupac"] textarea');
   const title=find('.cr-footer input'),message=find('.cr-message'),save=find('[data-action="save"]');
+  const publish=find('[data-action="publish"]');
   const preview=find('.cr-view canvas'), result=find('.cr-results'),empty=find('.cr-empty');
   let active=true, mode='smiles', version=0, timer, props, saving=false;
   const editor=sketchEditor(find('[data-pane="draw"]'),()=>{if(mode==='draw') schedule();});
@@ -281,7 +323,7 @@ export function renderCreate(container,{onSave,initial}={}) {
     version++;
     clearTimeout(timer);
     props=null;
-    preview.hidden=result.hidden=save.disabled=true;
+    preview.hidden=result.hidden=publish.disabled=save.disabled=true;
     empty.hidden=false;
     notify();
     return version;
@@ -319,6 +361,7 @@ export function renderCreate(container,{onSave,initial}={}) {
       } else if(mode==='draw') {
         if(editor.empty) return;
         drawing=editor.read();
+        checkSketch(drawing);
         value='';
         if(!drawing.fictional&&drawing.atoms.length){
           const rd=await preload();
@@ -361,12 +404,12 @@ export function renderCreate(container,{onSave,initial}={}) {
       try{Object.assign(record,await calculateName(record));}catch{failed=true;}
       if(!current())return;
       const calculated=record.systematicName||record.componentName;
-      find('.cr-name strong').textContent=record.componentName?record.componentNameSource:'Systematic IUPAC name';
+      find('.cr-name strong').textContent='IUPAC name';
       find('.cr-name div').textContent=calculated||(failed?'The local calculator could not finish. Reopen the saved compound to retry.':noName);
-      find('.cr-name small').textContent=record.systematicNameSource||'';
+      find('.cr-name small').textContent=record.systematicNameSource||record.componentNameSource||'';
       const suggested=diagramOnly||drawing?.atoms.length===1&&record.drawingLabels?drawing.title:record.formula;
       props={...record,defaultName:calculated||suggested};
-      save.disabled=saving;
+      publish.disabled=save.disabled=saving;
       find('[data-action="smiles"]').hidden=mode==='smiles'||diagramOnly;
       find('[data-action="sketch"]').hidden=mode==='draw';
       title.placeholder='Defaults to '+props.defaultName;
@@ -392,18 +435,19 @@ export function renderCreate(container,{onSave,initial}={}) {
         editor.load(rd,parsed.smiles);switchMode('draw');
       } catch(err) {notify(err.message||'Use SMILES to preserve this structure.',true);}
     }
-    if(action==='save') {
-      saving=save.disabled=true;
+    if(action==='publish'||(action==='save'&&!updating)) {
+      root.inert=saving=publish.disabled=save.disabled=true;
+      notify(action==='publish'?(updating?'Updating compound…':'Publishing compound…'):'Saving draft…');
       const {defaultName,...fields}=props;
-      try {await onSave({...fields,name:title.value.trim()||defaultName});}
+      try {await onSave({...fields,name:title.value.trim()||defaultName},action);}
       catch(err){if(active) notify(err.message||'Could not save this compound in this browser.',true);}
-      finally {saving=false;save.disabled=!props;}
+      finally {root.inert=saving=false;publish.disabled=save.disabled=!props;}
     }
   };
   smiles.oninput=iupac.oninput=schedule;
-  if(initial?.diagram&&initial.local){
+  if(initial?.diagram&&(initial.local||initial.published)){
     editor.restore(initial.diagram);
     switchMode('draw');
   }else switchMode('smiles');
-  return ()=>{active=false;reset();root.onclick=null;};
+  return ()=>{active=false;editor.dispose();reset();root.onclick=null;};
 }

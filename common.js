@@ -1,3 +1,4 @@
+import {mountAccount} from './account.js';
 import { ROBLOX_COUNT, previousFidMatch } from './catalog.js';
 const paths={
  draw:'<path d="M12 2 21 7v10l-9 5-9-5V7Z"/>',
@@ -60,11 +61,12 @@ export function mast({home=false,query='',compound=''}={}){
  '<label title="Load a list of FIDs" for="file">'+icon('file',20)+'<span>ID File</span><input id="file" type="file" accept=".txt,.csv,.tsv" aria-label="Open ID file"></label>'+
  '<button aria-label="Submit search">'+icon('search',44)+'</button></form>'+
  (home?'<div class="examples">Try '+(ROBLOX_COUNT?'<a href="./#search/hectenyl%20coa">Hectenyl-CoA</a>':'')+'<a href="./#search/deuterium">deuterium</a><a href="./compound/?fid=2969">FID:2969</a><a href="./#search/benzamide">benzamide</a><a href="./#search/platinum">platinum</a><a href="./#search/tritium">tritium</a><a href="./#search/C12H17">C12H17</a><a href="./#search/OC%28%3DO%29">OC(=O)</a></div>':'')+
- '<div class="tools"><details><summary>Advanced Search '+icon('down')+'</summary><div class="menu"><a href="./#explore">All compounds</a>'+(ROBLOX_COUNT?'<a href="./#search/Roblox">Roblox submissions</a>':'')+'<a href="./#search/Metal%20salts">Metal salts</a><a href="./#search/Heavy%20metals">Heavy metals</a><a href="./#search/Isotopes">Isotopes</a><a href="./#create/iupac">Import IUPAC name</a></div></details><a href="./#history">Search History '+icon('history')+'</a><a href="./#help">'+(home?'How to Search':'Help')+' '+icon('help')+'</a></div>';
- host.innerHTML='<div class="band"><div class="wrap"><a href="./">'+icon('draw',29)+'<span>PrivChem <small>Fictional Chemical Database</small></span></a></div></div>'+
+ '<div class="tools"><details><summary>Advanced Search '+icon('down')+'</summary><div class="menu"><a href="./#explore">All compounds</a><a href="./#community">Community submissions</a><a href="./#mine">My publications</a>'+(ROBLOX_COUNT?'<a href="./#search/Roblox">Roblox submissions</a>':'')+'<a href="./#search/Metal%20salts">Metal salts</a><a href="./#search/Heavy%20metals">Heavy metals</a><a href="./#search/Isotopes">Isotopes</a><a href="./#create/iupac">Import IUPAC name</a></div></details><a href="./#history">Search History '+icon('history')+'</a><a href="./#help">'+(home?'How to Search':'Help')+' '+icon('help')+'</a></div>';
+ host.innerHTML='<div class="band"><div class="wrap"><a href="./">'+icon('draw',29)+'<span>PrivChem <small>Fictional Chemical Database</small></span></a><div id="account-slot"></div></div></div>'+
  '<div class="wrap bar">'+brand+'<nav aria-label="Main"><a href="./#about">About</a><a href="./#explore">Compounds</a><a href="./#create">Create</a><a href="./#saved">Saved<span id="saved-count"></span></a><button id="theme" aria-label="Toggle light and dark theme" title="Theme">'+icon('sun',31)+'</button></nav><div class="quick">'+(home?'<h1>Quickly find chemical information</h1>':'')+search+'</div></div>'+
  '<div id="pin" hidden><div class="wrap">'+brand+(compound?'<span class="pin-title">'+esc(compound)+' (Compound)</span>':'<form>'+icon('search',23)+'<input type="search" aria-label="Quick search"></form>')+'<button>'+icon('top',20)+'Top</button></div></div>';
- $('#saved-count').textContent=read('saved',[]).length+read('created',[]).length||'';
+ mountAccount();
+ $('#saved-count').textContent=read('saved',[]).length+read('created',[]).filter(r=>!r.publishedFid).length||'';
  $('#theme').onclick=()=>{try{write('dark',!read('dark',false));theme();}catch{tell('Site storage is disabled.');}};
  $('#lookup').onsubmit=e=>{e.preventDefault();submit($('#q').value);};
  const pinned=$('#pin form');

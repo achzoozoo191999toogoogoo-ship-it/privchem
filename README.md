@@ -2,11 +2,13 @@
 
 [Open the compound explorer](https://achzoozoo191999toogoogoo-ship-it.github.io/privchem/)
 
-PrivChem is a static GitHub Pages site for exploring 10,317,794 fictional chemical records. Search by FID, name fragment, molecular formula, or SMILES. The generated collections include 8,315 salts across 33 metals, 8,315 deuterium labels and 2,494 tritium labels.
+PrivChem combines 10,317,794 archived fictional chemical records with public community submissions. Search by FID, name fragment, molecular formula, or SMILES. The generated collections include 8,315 salts across 33 metals, 8,315 deuterium labels and 2,494 tritium labels.
 
 ## Hosting and ownership
 
-The site is deployed from the root of the main branch. No API key, environment variables, database server, or build service is needed. Source, compact data files, font, and molecule viewer are in this repository. The GitHub repository owner controls updates and Pages settings.
+GitHub Pages serves the root of the main branch. Supabase handles authentication and community submissions. The archived data, fonts, local naming tools and molecule viewer are in this repository.
+
+The public browser configuration in `supabase-config.js` points to the live database, including when previewing a clone. For a new deployment, run [the schema](database/privchem-setup.sql) **once on an empty project**, replace the browser URL and publishable key, and set the [Auth site URL and redirect allowlist](https://supabase.com/docs/guides/auth/redirect-urls) to the deployment root including its trailing slash. Keep all secret keys on the server. Configure [SMTP](https://supabase.com/docs/guides/auth/auth-smtp) for public email signups or enable [GitHub sign-in](https://supabase.com/docs/guides/auth/social-login/auth-github) in Supabase.
 
 To preview a clone, run `python -m http.server 8080 --bind 127.0.0.1` in the root and open [localhost](http://127.0.0.1:8080/). Use a modern browser with WebAssembly and DecompressionStream support. ES modules and workers require HTTP.
 
@@ -31,13 +33,15 @@ The browser retrieves compressed data chunks as needed. FID lookups and special 
 
 ## Drawing library
 
+[Components](https://achzoozoo191999toogoogoo-ship-it.github.io/privchem/#create/components) contains 517 editable structures in 14 categories. Click a template to add it to the canvas. Drag a bond to connect atoms. Undo removes the last change. Search by name, alias, category or SMILES. The editor rejects common valence errors. It cannot predict physical stability.
+
 Open [Create → Draw](https://achzoozoo191999toogoogoo-ship-it.github.io/privchem/#create/draw) and choose Elements, Particles or Isotopes. Filter Elements or Particles by **Anti-elements** to browse antihydrogen through antigalileum in order. Anti-elements use overbars and behave as free particles in the drawing.
 
 Choose [Particles → Rays & light](https://achzoozoo191999toogoogoo-ship-it.github.io/privchem/#create/rays) and select a preset. You can change the wavelength for radio waves, microwaves, infrared rays, visible light, ultraviolet rays, X-rays and gamma rays. The labels use [NASA’s approximate ranges](https://imagine.gsfc.nasa.gov/science/toolbox/spectrum_chart.html). Visible color presets are examples. Saved drawings preserve the wavelength value and unit.
 
 The cosmic ray (CR) represents an unspecified [high-energy particle from space](https://science.nasa.gov/universe/glossary/). Its charge depends on the particle. The Planck ray (γₚ) is a fictional PrivChem photon with a fixed wavelength of one [Planck length](https://physics.nist.gov/cuu/pdf/RevModPhys.97.025002.pdf#page=45).
 
-The [element and isotope list](data/elements.js) identifies atoms by number so duplicate game symbols remain distinct. Numbers 293–310 have numeric labels. Waterclosetium has no assigned mass number. The [particle list](data/particles.js) includes real, hypothetical and fictional entries, some with drawing-specific symbols. PrivChem preserves the drawing when a chemical format cannot represent its components.
+The [element and isotope list](data/elements.js) identifies atoms by number so duplicate game symbols remain distinct. Numbers 293–310 have numeric labels. Waterclosetium is proserpinium-312. The four former four-digit elements are fictional isotopes, with their former numbers retained as mass numbers. The [particle list](data/particles.js) includes real, hypothetical and fictional entries, some with drawing-specific symbols. PrivChem preserves the drawing when a chemical format cannot represent its components.
 
 Fictional names and symbols adapt the game configuration and the [Fandomium periodic table](https://fandomium.fandom.com/wiki/Periodic_table) by Fandomium contributors under [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). Particle names include entries from the Wikipedia lists of [quasiparticles](https://en.wikipedia.org/wiki/List_of_quasiparticles) and [hypothetical particles](https://en.wikipedia.org/wiki/List_of_hypothetical_particles).
 
@@ -45,7 +49,7 @@ Fictional names and symbols adapt the game configuration and the [Fandomium peri
 
 All three Create modes calculate the name from the structure before enabling Save. Opening an older unnamed local record retries the calculation. A separate worker runs [Octet Draw](https://github.com/SamChemMan/Octet-Draw) to generate candidate names. PrivChem reads those names back with OPSIN and compares the canonical isomeric SMILES with RDKit. PrivChem also checks exact cage structures and applies rules for selected coordination compounds. Use the arrow tool to draw coordinate bonds in the donor-to-metal direction.
 
-The local calculator covers a subset of structures. It can give different valid names from PubChem. PrivChem marks fictional names and semicolon-separated component labels separately. For example, `tennessanylacetic acid` is the PrivChem convention for `[Ts]CC(=O)O`. An unrecognized graph may have no calculated name. Its user title is never treated as a verified name.
+The calculator matches the component library by canonical structure and also tries structure-derived names for chains and rings. It cannot guarantee a preferred IUPAC name for every structure. The source line distinguishes PrivChem conventions, such as `tennessanylacetic acid` for `[Ts]CC(=O)O`. The fallback uses [composition](https://iupac.qmul.ac.uk/BriefGuide/inorganic.html) or a labeled inventory when the structure cannot be named. Composition alone cannot distinguish isomers. The calculator never substitutes the user title for a calculated name.
 
 The [browser naming libraries](vendor/naming/) are from [Reactio Draw at d87adeb](https://github.com/Paivel/reactio-draw/tree/d87adebb16531bb541b7dfdb8a1ad5ff8a1f3c17/names), including the Octet Draw naming bundle © 2026 Sam Ellis, [Apache 2.0](vendor/naming/Octet-Draw-Apache-2.0.txt), and OPSIN 2.8.0 © 2017 Daniel Lowe and contributors, compiled with TeaVM ([notices](vendor/naming/OPSIN-js-NOTICES.txt)). The OPSIN resource file is gzip-compressed for distribution.
 
@@ -53,6 +57,6 @@ The [browser naming libraries](vendor/naming/) are from [Reactio Draw at d87adeb
 
 Each catalog record has a dedicated [compound page](https://achzoozoo191999toogoogoo-ship-it.github.io/privchem/compound/?fid=2969) with links to individual sections. Names are attributed to their source. The 3D view estimates geometry in the browser for visualization and is unsuitable for quantitative measurements.
 
-Local creations appear first in Compounds and Saved. Only the creating browser profile can edit them through the site. Public records are read-only and can be copied to a new local record. This static site has no user accounts or server-side identity checks. People sharing one browser profile share access to its storage. Older local records are assigned to their existing profile. Export them from Saved before clearing storage.
+Choose **Save draft** to keep a creation in this browser. People sharing a browser profile share access to local data. Export from Saved before clearing storage. Open a draft under Saved or use Create and choose **Publish to PrivChem** to share the title, names and structure permanently. Public records are unverified. The database assigns FIDs starting at 10317796. Each publication uses a stable retry key. Only its publisher can edit it, and updates retain the FID. See **Saved → My publications** on any signed-in device. The public view omits emails, account IDs and retry keys. Archived records remain read-only.
 
-Search history, name imports and automatic name calculations stay in this browser. Choosing “Look up IUPAC name” shares the calculated InChIKey with PubChem and checks the returned structure locally. The site bundles [RDKit.js](vendor/rdkit/LICENSE.txt) and [Lato](vendor/lato/LICENSE). PrivChem is an independent project inspired by [PubChem](https://pubchem.ncbi.nlm.nih.gov/).
+Searches send the query to Supabase to find community submissions. The search history, name imports and automatic name calculations stay in this browser. Choosing “Look up IUPAC name” shares the calculated InChIKey with PubChem and checks the returned structure locally. The site bundles [Supabase Auth](vendor/supabase/LICENSE.txt), [RDKit.js](vendor/rdkit/LICENSE.txt) and [Lato](vendor/lato/LICENSE). PrivChem is an independent project inspired by [PubChem](https://pubchem.ncbi.nlm.nih.gov/).

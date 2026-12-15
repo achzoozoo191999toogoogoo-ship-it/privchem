@@ -22,6 +22,8 @@
 .creator code{display:block;overflow-wrap:anywhere;background:#f5f6f7;padding:12px;border-radius:2px;margin:9px 0 14px;font-size:14px;user-select:all}
 .creator .cr-footer{border-top:1px solid var(--cr-line);margin-top:24px;padding-top:20px}
 .creator .cr-footer button{width:100%}
+.creator .cr-footer button+button{margin-top:8px}
+.creator .cr-footer button[hidden]{display:none}
 .creator .cr-message:not(:empty){margin-top:14px}
 .creator .cr-error{color:#b42338}
 .creator .cr-name{margin:8px 0 16px;overflow-wrap:anywhere}
@@ -55,6 +57,17 @@
 .species{margin:-5px 0 8px}
 .species-tabs{display:flex;border-bottom:1px solid var(--cr-line)}
 .creator .species-tabs button{flex:1;border:0;border-bottom:3px solid transparent;padding:6px 4px;color:#475563;font-size:15px}
+.creator .cr-fragments{margin:3px 0 10px}
+.creator .cr-fragments button{display:inline-flex;align-items:center;gap:4px;font-size:12px;padding:5px 6px}
+.cr-fragments svg{color:var(--cr-primary)}
+.creator .species-item.fragment-item{grid-template-columns:52px minmax(0,1fr);min-height:60px;gap:0 5px}
+.fragment-item canvas{grid-row:1/3;width:52px;height:39px}
+.creator .fragment-item span{font-size:13px}
+@media(max-width:550px){
+ .creator .species-tabs{display:grid;grid-template-columns:1fr 1fr}
+ .creator .species-item.fragment-item{grid-template-columns:38px minmax(0,1fr)}
+ .fragment-item canvas{width:38px;height:28px}
+}
 .ray-note{font-size:14px;line-height:1.4;padding:5px 9px;border-left:3px solid var(--orange);background:#fff4ed}
 .creator .species-tabs [aria-pressed=true]{border-color:var(--orange);color:var(--action);background:#fff2ec}
 .species-find,.species-line,.cr-active{display:flex;align-items:center;gap:6px}
