@@ -1,6 +1,8 @@
 import {draw,preload} from './molecule.js';
 
-const symbols = 'H He Li Be B C N O F Ne Na Mg Al Si P S Cl Ar K Ca Sc Ti V Cr Mn Fe Co Ni Cu Zn Ga Ge As Se Br Kr Rb Sr Y Zr Nb Mo Tc Ru Rh Pd Ag Cd In Sn Sb Te I Xe Cs Ba La Ce Pr Nd Pm Sm Eu Gd Tb Dy Ho Er Tm Yb Lu Hf Ta W Re Os Ir Pt Au Hg Tl Pb Bi Po At Rn Fr Ra Ac Th Pa U Np Pu Am Cm Bk Cf Es Fm Md No Lr Rf Db Sg Bh Hs Mt Ds Rg Cn Nh Fl Mc Lv Ts Og'.split(' ');
+import { speciesPicker, symbolFor } from './species.js';
+import { drawDiagram } from './roblox-diagram.js';
+import { drawingRecord, restoreSketch, chargeLabel } from './drawing-record.js';
 const colors = {N:'#1653bd', O:'#d23a32', S:'#a37600', P:'#bd5208', Cl:'#077a60', F:'#077a60', Br:'#aa3530'};
 
 // Molfile exchange lets RDKit handle implicit hydrogens, aromaticity and ring closures.
@@ -60,10 +62,7 @@ function sketchFor(rd,smiles) {
 
 function sketchEditor(pane,changed) {
   const canvas=pane.querySelector('canvas'), ctx=canvas.getContext('2d');
-  const el=pane.querySelector('select');
-  for(const symbol of symbols) el.add(new Option(symbol,symbol));
-  el.value='C';
-  const mass=pane.querySelector('input');
+  const picker=speciesPicker(pane,()=>select('atom'));
   const undo=pane.querySelector('[data-tool="undo"]');
   const empty=pane.querySelector('.cr-draw-help');
   let tool='1', sketch={atoms:[],bonds:[]}, zoom=1, down=null, hover=null;
@@ -102,13 +101,14 @@ function sketchEditor(pane,changed) {
       }
     }
     for(const b of sketch.bonds) line(sketch.atoms[b.a],sketch.atoms[b.b],b.order,'#193b58');
-    if(down && hover && +tool) line(down,hover,+tool,'#145cc5');
-    ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='600 16px Inter, sans-serif';
-    for(const {x,y,symbol,mass,charge,rad} of sketch.atoms) {
-      const label=(mass||'')+symbol+(charge?(Math.abs(charge)>1?Math.abs(charge):'')+(charge>0?'+':'−'):'')+(rad?'·':'');
+    if(down && hover && +tool) line(down,hover,+tool,'#ff5000');
+    ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='600 16px Lato, "Segoe UI Symbol", sans-serif';
+    for(const v of sketch.atoms) {
+      const {x,y,symbol,charge,rad}=v;
+      const label=symbolFor(v)+(charge?(Math.abs(charge)>1?Math.abs(charge):'')+(charge>0?'+':'−'):'')+(rad?'·':'');
       const w=ctx.measureText(label).width+5;
       ctx.fillStyle='#fff';ctx.fillRect(x-w/2,y-11,w,22);
-      ctx.fillStyle=colors[symbol]||'#10385f';ctx.fillText(label,x,y+1);
+      ctx.fillStyle=v.kind?'#9c3900':v.element>118?'#00736e':colors[symbol]||'#10385f';ctx.fillText(label,x,y+1);
     }
   }
   function commit(next) {
@@ -118,9 +118,11 @@ function sketchEditor(pane,changed) {
   function select(next) {
     tool=next;
     pane.querySelectorAll('[data-tool]').forEach(b=>b.classList.toggle('cr-selected',b.dataset.tool===next));
+    if(next!=='atom')empty.textContent=+next?'Drag to draw a carbon bond':'Select an atom or particle';
+    else empty.textContent='Tap to place '+pane.querySelector('.species-current').textContent.split(' · ')[0];
   }
-  el.onchange=()=>{mass.value='';select('atom');};
-  mass.oninput=()=>select('atom');
+  const notice=pane.querySelector('.cr-tip');
+  const tip=notice.textContent;
   pane.onclick=e=>{
     const cmd=e.target.closest('[data-tool]')?.dataset.tool;
     if(!cmd) return;
@@ -142,7 +144,7 @@ function sketchEditor(pane,changed) {
     const next=structuredClone(sketch);
     const {atoms,bonds}=next;
     let i=near(p), j=near(q), k=edge(p);
-    const element=()=>({symbol:el.value,mass:Math.min(1000,Math.max(0,Math.trunc(Number(mass.value)||0)))});
+    notice.textContent=tip;
     if(tool==='erase') {
       if(i>=0) {
         atoms.splice(i,1);
@@ -150,12 +152,22 @@ function sketchEditor(pane,changed) {
       } else if(k>=0) bonds.splice(k,1);
       else return;
     } else if(tool==='atom') {
-      if(i>=0) Object.assign(atoms[i],element());
-      else atoms.push({...p,...element()});
+      if(!picker.valid())return;
+      const vertex=picker.current();
+      if(i>=0){
+        if(vertex.kind&&bonds.some(b=>b.a===i||b.b===i)){
+          notice.textContent='Place a free particle on an empty spot or erase the bonds first.';return;
+        }
+        const {x,y,charge,rad}=atoms[i];
+        atoms[i]=vertex.kind?{x,y,...vertex}:{x,y,charge,rad,...vertex};
+      }else atoms.push({...p,...vertex});
     } else if(tool==='move') {
       if(i<0 || (j>=0 && j!==i)) return;
       Object.assign(atoms[i],q);
     } else if(+tool) {
+      if(atoms[i]?.kind||atoms[j]?.kind){
+        notice.textContent='Particles stay free. Choose two atoms to connect.';return;
+      }
       if(i<0 && k>=0 && distance(p,q)<12/zoom) bonds[k].order=+tool;
       else {
         if(i<0) i=atoms.push({...p,symbol:'C'})-1;
@@ -172,6 +184,7 @@ function sketchEditor(pane,changed) {
         else bonds.push({a:i,b:j,order:+tool});
       }
     } else if(i>=0) {
+      if(atoms[i].kind){notice.textContent='Charge and radical tools apply to atoms.';return;}
       if(tool==='rad') atoms[i].rad=!atoms[i].rad;
       else atoms[i].charge=(atoms[i].charge||0)+(tool==='plus'?1:-1);
     } else return;
@@ -179,14 +192,19 @@ function sketchEditor(pane,changed) {
   };
   select(tool);paint();
   return {
-    read(rd){return smilesFor(rd,sketch);},
+    read(){return drawingRecord(sketch);},
     get empty(){return !sketch.atoms.length;},
+    restore(diagram){sketch=restoreSketch(diagram);fit(sketch);paint();},
     load(rd,s) {
       const next=sketchFor(rd,s);
-      zoom=Math.min(1,...next.atoms.map(a=>Math.min(235/Math.abs(a.x-260),131/Math.abs(a.y-155))));
+      fit(next);
       commit(next);
     }
   };
+  function fit(next){
+    zoom=1;
+    for(const a of next.atoms)zoom=Math.min(zoom,235/Math.abs(a.x-260),131/Math.abs(a.y-155));
+  }
 }
 
 export function renderCreate(container,{onSave,initial}={}) {
@@ -207,9 +225,12 @@ export function renderCreate(container,{onSave,initial}={}) {
             <button class="cr-primary" data-action="import">Import name</button>
           </div>
           <div data-pane="draw" hidden>
+            <div class="species"></div>
+            <div class="cr-tools cr-active">
+              <button data-tool="atom">Atom</button><strong class="species-current">C  carbon · #6</strong>
+              <input aria-label="Isotope mass number" type="number" min="1" step="1" placeholder="Mass">
+            </div>
             <div class="cr-tools">
-              <select aria-label="Element"></select><input aria-label="Isotope mass number" type="number" min="1" max="1000" placeholder="Mass">
-              <button data-tool="atom">Atom</button>
               <button data-tool="1" title="Single bond">Single</button><button data-tool="2">Double</button><button data-tool="3">Triple</button>
               <button data-tool="plus" aria-label="Increase charge">+</button><button data-tool="minus" aria-label="Decrease charge">−</button>
               <button data-tool="rad" title="Radical" aria-label="Toggle radical">•</button>
@@ -221,7 +242,7 @@ export function renderCreate(container,{onSave,initial}={}) {
               <canvas aria-label="Draw molecular bonds and atoms"></canvas>
               <div class="cr-draw-help">Drag to draw a carbon bond</div>
             </div>
-            <p>Drag between atoms to connect them. Pick an element, then tap an atom to replace it. For D or T, select H and set mass to 2 or 3.</p>
+            <p class="cr-tip" role="status">Select a symbol and tap to place it. Use a bond tool to connect atoms. Particles stay free.</p>
           </div>
           <div class="cr-message" role="status"></div>
           <div class="cr-footer">
@@ -271,6 +292,7 @@ export function renderCreate(container,{onSave,initial}={}) {
     root.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode===next)));
     root.querySelectorAll('[data-pane]').forEach(p=>p.hidden=p.dataset.pane!==next);
     schedule();
+    if(next==='draw'&&root.getBoundingClientRect().top>100)root.scrollIntoView({block:'start'});
   }
   function schedule() {
     reset();
@@ -280,7 +302,7 @@ export function renderCreate(container,{onSave,initial}={}) {
     const token=reset();
     const current=()=>active && token===version;
     try {
-      let value=smiles.value.trim();
+      let value=smiles.value.trim(),drawing;
       if(mode==='iupac') {
         const name=iupac.value.trim();
         if(!name) throw Error('Enter an IUPAC name to import.');
@@ -298,28 +320,46 @@ export function renderCreate(container,{onSave,initial}={}) {
         } finally {clearTimeout(timeout);}
       } else if(mode==='draw') {
         if(editor.empty) return;
-        const rd=await preload();
-        if(!current()) return;
-        value=editor.read(rd);
+        drawing=editor.read();
+        value='';
+        if(!drawing.fictional&&drawing.atoms.length){
+          const rd=await preload();
+          if(!current())return;
+          value=smilesFor(rd,drawing);
+        }
       }
-      if(!value) throw Error('Enter a structure to preview.');
+      if(!value&&!drawing) throw Error('Enter a structure to preview.');
       if(!current()) return;
       notify('Calculating properties…');
       const tmp=document.createElement('canvas');
       const frame=find('.cr-view');
-      const parsed=await draw(tmp,value,{width:frame.clientWidth,height:frame.clientHeight});
+      const parsed=value?await draw(tmp,value,{width:frame.clientWidth,height:frame.clientHeight}):{};
       if(!current()) return;
-      props=parsed;
-      preview.width=tmp.width;preview.height=tmp.height;
-      preview.getContext('2d').drawImage(tmp,0,0);
+      const record=drawing?.record||{smiles:parsed.smiles,formula:parsed.formula};
+      const diagramOnly=!!(drawing&&(drawing.fictional||record.particleCount));
+      if(parsed.formula){
+        record.formula=parsed.formula;
+        if(!diagramOnly)record.smiles=parsed.smiles;
+      }
+      props={...record,defaultName:diagramOnly||drawing?.atoms.length===1&&record.drawingLabels?drawing.title:record.formula};
       preview.hidden=result.hidden=false;empty.hidden=true;
+      if(diagramOnly)drawDiagram(preview,record.diagram,drawing.title);
+      else{
+        preview.width=tmp.width;preview.height=tmp.height;
+        preview.getContext('2d').drawImage(tmp,0,0);
+        preview.setAttribute('aria-label','Structure preview');
+      }
       save.disabled=saving;
-      const output=[parsed.formula,parsed.weight.toFixed(3)+' g/mol',parsed.charge>0?'+'+parsed.charge:parsed.charge];
+      const weight=!diagramOnly&&!record.unknownMass&&Number.isFinite(parsed.weight)?parsed.weight.toFixed(3)+' g/mol':'Unavailable';
+      const output=[record.formula||'—',weight,chargeLabel(drawing?record.chargeThirds:parsed.charge*3)];
+      find('.cr-results dt').textContent=drawing?.fictional?'Drawn atoms':'Formula';
       result.querySelectorAll('dd').forEach((el,i)=>el.textContent=output[i]);
-      find('.cr-results code').textContent=parsed.smiles;
-      find('[data-action="smiles"]').hidden=mode==='smiles';
+      find('.cr-results .cr-heading').textContent=diagramOnly?'Drawing components':'Canonical SMILES';
+      find('.cr-results code').textContent=diagramOnly?[record.drawingLabels,record.particleComposition].filter(Boolean).join('; '):parsed.smiles;
+      find('[data-action="smiles"]').hidden=mode==='smiles'||diagramOnly;
       find('[data-action="sketch"]').hidden=mode==='draw';
-      notify();
+      title.placeholder='Defaults to '+props.defaultName;
+      notify(diagramOnly?'This drawing will keep its original symbols and positions.':record.drawingLabels||'');
     } catch(err) {
       if(current()) notify(err.name==='AbortError'?'The name lookup timed out. Please retry.':err.message||'Unable to read the drawing. Check the bonds.',true);
     }
@@ -343,12 +383,16 @@ export function renderCreate(container,{onSave,initial}={}) {
     }
     if(action==='save') {
       saving=save.disabled=true;
-      try {await onSave({name:title.value.trim()||props.formula,smiles:props.smiles,formula:props.formula});}
+      const {defaultName,...fields}=props;
+      try {await onSave({...fields,name:title.value.trim()||defaultName});}
       catch(err){if(active) notify(err.message||'Could not save this compound in this browser.',true);}
       finally {saving=false;save.disabled=!props;}
     }
   };
   smiles.oninput=iupac.oninput=schedule;
-  switchMode('smiles');
+  if(initial?.diagram&&initial.local){
+    editor.restore(initial.diagram);
+    switchMode('draw');
+  }else switchMode('smiles');
   return ()=>{active=false;reset();root.onclick=null;};
 }

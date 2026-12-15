@@ -1,7 +1,6 @@
 import { FIRST, COUNT, ROBLOX_COUNT, randomFid, page, get } from './catalog.js';
 import { draw } from './molecule.js';
 import { drawDiagram } from './roblox-diagram.js';
-import { renderCreate } from './create.js';
 import { $, icon, esc, fmt, formula, toID, routeID, read, write, tell, download, mast } from './common.js';
 const main=$('#main');
 let saved=new Set(read('saved',[])),mine=read('created',[]),view=read('view','list');
@@ -63,7 +62,7 @@ async function paint(canvas){
  try{
   const info=await draw(canvas,r.smiles,{lineWidth:1.55,padding:.075,label:r.name});
   const weight=canvas.closest('article')?.querySelector('.weight');
-  if(weight&&Number.isFinite(info.weight))weight.textContent=info.weight.toFixed(2)+' g/mol';
+  if(weight&&!r.unknownMass&&Number.isFinite(info.weight))weight.textContent=info.weight.toFixed(2)+' g/mol';
  }catch{if(drawDiagram(canvas,r.diagram,r.name))return;canvas.parentElement&&(canvas.parentElement.innerHTML='<span class="fallback">Structure unavailable</span>');}
 }
 const observer=new IntersectionObserver(entries=>{
@@ -106,10 +105,12 @@ async function render(path){
   main.innerHTML=back+'<article class="note"><h2>How to Search</h2><p>Enter a full or partial chemical name, a formula, or a case-sensitive SMILES fragment. Use a number or <a href="./compound/?fid=2969">FID:2969</a> to open one compound. Enter a collection such as <a href="#search/Metal%20salts">metal salts</a> or <a href="#search/Isotopes">isotopes</a> to browse it.</p>'+(ROBLOX_COUNT?'<p>Search <a href="#search/Roblox">Roblox</a> for game submissions. Search by FID using the current or previous number. If two records match, both appear in the results.</p>':'')+'<p>Use ID File to load several FIDs from a text file separated by commas, spaces or new lines. The list stays in this tab. Rare text searches can read the entire compressed catalog. Open a different page to stop a search.</p><p>On each record, use Names and Identifiers to check how the systematic name was determined. Draw opens the sketcher in Create.</p></article>';return;
  }
  if(area==='about'){
-  main.innerHTML=back+'<article class="note"><h2>About PrivChem</h2><p>PrivChem is a catalog of fictional molecular structures. Each generated record has a fictional ID (FID), a molecular formula, a name and a SMILES string that describes its structure.</p><h3>What’s in the catalog?</h3><p>The original 2,000,000 generated records use OpenClatura names checked with OPSIN. The next 8,314,648 include 8,315 salts across 33 metals, 8,315 molecules containing deuterium and 2,494 containing tritium. Their systematic names come from structure templates. OPSIN checks covered all metal and isotope entries plus a sample of the other structures.</p>'+(ROBLOX_COUNT?'<h3>Roblox records</h3><p>The December 15, 2026 snapshot includes <a href="#search/Roblox">'+fmt(ROBLOX_COUNT)+' game submissions</a>. Original drawings and community titles accompany their calculated names. Some original numbers had already been assigned on this site. Search by FID with either number to find the record.</p>':'')+'<h3>How to interpret a record</h3><p>The batches were screened for matching connectivity in December 2026 <a href="https://ftp.ncbi.nlm.nih.gov/pubchem/Compound/Extras/">PubChem snapshots</a>. A fictional entry makes no claim of experimental stability, novelty or safety. Molecular weights and descriptors are calculated locally using <a href="https://www.rdkit.org/">RDKit</a>. Formulas count all hydrogen isotopes together. SMILES and isotope labels distinguish them.</p><h3>Your records</h3><p>Bookmarks and created structures are stored in this browser. Export a backup from Saved before clearing your site data. Importing an IUPAC name sends the name to the <a href="https://www.ebi.ac.uk/opsin/">OPSIN</a> service. An optional name lookup sends a structure’s InChIKey to PubChem. Catalog searches and rendering run locally.</p><h3>Credits</h3><p><a href="./vendor/rdkit/LICENSE.txt">RDKit license</a> · <a href="./vendor/lato/LICENSE">Lato font license</a></p></article>';
+  main.innerHTML=back+'<article class="note"><h2>About PrivChem</h2><p>PrivChem is a catalog of fictional molecular structures. Each generated record has a fictional ID (FID), a molecular formula, a name and a SMILES string that describes its structure.</p><h3>What’s in the catalog?</h3><p>The original 2,000,000 generated records use OpenClatura names checked with OPSIN. The next 8,314,648 include 8,315 salts across 33 metals, 8,315 molecules containing deuterium and 2,494 containing tritium. Their systematic names come from structure templates. OPSIN checks covered all metal and isotope entries plus a sample of the other structures.</p>'+(ROBLOX_COUNT?'<h3>Roblox records</h3><p>The December 15, 2026 snapshot includes <a href="#search/Roblox">'+fmt(ROBLOX_COUNT)+' game submissions</a>. Original drawings and community titles accompany their calculated names. Some original numbers had already been assigned on this site. Search by FID with either number to find the record.</p>':'')+'<h3>How to interpret a record</h3><p>The batches were screened for matching connectivity in December 2026 <a href="https://ftp.ncbi.nlm.nih.gov/pubchem/Compound/Extras/">PubChem snapshots</a>. A fictional entry makes no claim of experimental stability, novelty or safety. Molecular weights and descriptors are calculated locally using <a href="https://www.rdkit.org/">RDKit</a>. Formulas count all hydrogen isotopes together. SMILES and isotope labels distinguish them.</p><h3>Your records</h3><p>Bookmarks and created structures are stored in this browser. Export a backup from Saved before clearing your site data. Importing an IUPAC name sends the name to the <a href="https://www.ebi.ac.uk/opsin/">OPSIN</a> service. An optional name lookup sends a structure’s InChIKey to PubChem. Catalog searches and rendering run locally.</p><h3>Drawing library</h3><p>In <a href="#create/draw">Create → Draw</a>, use the Anti-elements filter to browse antihydrogen through antigalileum. The library includes fictional elements, named isotopes and particles. Some symbols are specific to PrivChem. Custom particles stay in this browser.</p><h3>Credits</h3><p>Fictional names and symbols adapted from <a href="https://fandomium.fandom.com/wiki/Periodic_table">Fandomium contributors</a> under <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a>. See the <a href="https://github.com/achzoozoo191999toogoogoo-ship-it/privchem#drawing-library">drawing library sources</a>.</p><p><a href="./vendor/rdkit/LICENSE.txt">RDKit license</a> · <a href="./vendor/lato/LICENSE">Lato font license</a></p></article>';
   return;
  }
  if(area==='create'){
+  const {renderCreate}=await import('./create.js');
+  if(v!==version)return;
   main.innerHTML=back+'<div class="heading"><h2>Create compound</h2></div><div id="editor"></div>';
   const local=q.startsWith('local/')?Number(q.slice(6)):null;
   const initial=local?mine.find(x=>x.local===local):/^\d+$/.test(q)?await get(q,{signal}):undefined;
@@ -169,7 +170,7 @@ async function render(path){
  }
  if(searching){
   const term=q.toLowerCase();
-  append(mine.filter(x=>[x.name,x.formula,x.smiles,x.systematicName].some(s=>s?.toLowerCase().includes(term))));
+  append(mine.filter(x=>[x.name,x.formula,x.smiles,x.systematicName,x.particleComposition,x.drawingLabels,...(x.aliases||[])].some(s=>s?.toLowerCase().includes(term))));
   const w=newWorker();
   const advance=()=>{load();message('Searching the catalog…');w.postMessage({});};
   w.onmessage=({data})=>{

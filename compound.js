@@ -37,7 +37,8 @@ function updateName(data){
 function propertyRows(info,r){
  if(!info){
   const n=r.diagram?.atoms?.length,b=r.diagram?.bonds?.length;
-  return row('Drawn atoms',n)+row('Bonds',b)+row('Free particles',esc(r.particleComposition))+row('Recorded charge',r.chargeKnown===false?null:r.charge);
+  const charge=r.chargeKnown===false?'Unspecified':r.chargeThirds%3?r.chargeThirds+'/3':r.charge;
+  return row('Drawn atoms',n)+row('Bonds',b)+row('Free particles',esc(r.particleComposition))+row('Recorded charge',charge);
  }
  const pairs=[
  ['Molecular Weight',info.weight,'g/mol',3],['Exact Mass',info.exactMass,'Da',6],['Formal Charge',info.charge],
@@ -63,14 +64,15 @@ async function display(r){
  '<table class="summary"><tbody>'+
  row(r.local?'Local ID':'FID',esc(r.local||r.fid))+
  row('Structure','<div class="thumbs"><a href="'+link('Structure-2D')+'"><canvas id="thumb"></canvas>2D</a>'+(chemical?'<a class="model" href="'+link('Structure-3D')+'"><canvas id="model-thumb"></canvas>3D</a>':'')+'</div>')+
- row('Molecular Formula',formula(r.formula))+
+ row(r.diagram&&r.unknownMass&&!chemical?'Drawn Atoms':'Molecular Formula',formula(r.formula))+
+ row('Drawing Labels',esc(r.drawingLabels))+
  row('Systematic IUPAC Name','<a id="name-value" href="'+link('IUPAC-Name')+'"></a><small id="name-credit"></small>')+
  (game&&title!==name.name?row('Roblox Title',esc(title)):'')+row('Other Names',aliases.slice(0,4).map(esc).join('<br>'))+
  row('Molecular Weight','<span id="weight">Calculating…</span>')+
  row('Particle Composition',esc(r.particleComposition))+
  row('Date Created',esc(created))+
  row('Description',desc)+'</tbody></table>'+
- '<div class="actions">'+(local?'':'<button class="secondary savebtn" id="save"></button>')+(chemical?'<a class="secondary" href="./#create/'+(r.local?'local/'+r.local:r.fid)+'">'+icon('draw')+(local?'Edit compound':'Open in Create')+'</a>':'')+
+ '<div class="actions">'+(local?'':'<button class="secondary savebtn" id="save"></button>')+(chemical||local&&r.diagram?'<a class="secondary" href="./#create/'+(r.local?'local/'+r.local:r.fid)+'">'+icon('draw')+(r.local?'Edit compound':'Open in Create')+'</a>':'')+
  '<a class="secondary" href="./#explore">Browse compounds</a></div>'+
  section(2,...sections[1])+section(3,'Structure-2D','1.1 2D Structure')+
  '<div class="figure planar"><canvas id="structure"></canvas></div><div class="zoom"><button id="out" title="Zoom out" aria-label="Zoom out">−</button><button id="reset" title="Fit structure">Fit</button><button id="in" title="Zoom in" aria-label="Zoom in">+</button></div><p class="source" id="diagram-note"></p>'+
@@ -135,10 +137,10 @@ async function display(r){
   $('#diagram-note').textContent=r.derived?'2D depiction from drawing connectivity with inferred hydrogens.':'2D depiction calculated from SMILES by RDKit.';
  }catch{
   if(!drawDiagram(large,r.diagram,title)){large.replaceWith('No structure on file');thumb.parentElement.replaceWith('No structure on file');}
-  else{drawDiagram(thumb,r.diagram,title);$('#diagram-note').textContent='Drawing as saved in PrivChem on Roblox.';}
+  else{drawDiagram(thumb,r.diagram,title);$('#diagram-note').textContent=local?'Original drawing saved in this browser.':'Drawing as saved in PrivChem on Roblox.';}
  }
- if(r.diagram&&info&&game&&r.chemistrySource==='drawing'){
-  const box=document.createElement('details');box.innerHTML='<summary>Original Roblox drawing</summary><div class="figure"><canvas></canvas></div>';
+ if(r.diagram&&info&&r.chemistrySource==='drawing'){
+  const box=document.createElement('details');box.innerHTML='<summary>Original drawing</summary><div class="figure"><canvas></canvas></div>';
   $('#diagram-note').after(box);
   box.ontoggle=()=>{if(box.open)drawDiagram(box.querySelector('canvas'),r.diagram,title);};
  }
@@ -152,8 +154,9 @@ async function display(r){
    small.getContext('2d').drawImage(model,(240-width)/2,(240-height)/2,width,height);
   }).catch(()=>document.querySelectorAll('.model').forEach(el=>el.hidden=true));
  }else document.querySelectorAll('.model').forEach(el=>el.hidden=true);
+ if(r.unknownMass&&info){delete info.weight;delete info.exactMass;}
  $('#weight').parentElement.parentElement.hidden=!Number.isFinite(info?.weight);
- if(info)$('#weight').innerHTML=info.weight.toFixed(3)+' g/mol<small>Computed by RDKit</small>';
+ if(Number.isFinite(info?.weight))$('#weight').innerHTML=info.weight.toFixed(3)+' g/mol<small>Computed by RDKit</small>';
  const props=propertyRows(info,r);
  $('#properties').innerHTML=props?'<table class="data"><tbody>'+props+'</tbody></table>'+(info?'<p class="source">Calculated locally by RDKit'+(r.derived?' using inferred hydrogens':'')+'.</p>':''):'No computed molecular properties are available for this record.';
  $('#identifiers').innerHTML=item('InChI','2.1.2 InChI',ids.inchi||r.inchi,ids.inchi?'Calculated by RDKit':origin(r))+

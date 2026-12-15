@@ -4,9 +4,9 @@ const colors = {H:'#38425a', C:ink, N:'#1f52d4', O:'#d92333', F:'#008a70',
   P:'#ed630a', S:'#c78505', Cl:'#088742', Br:'#b3381a', I:'#7d2eb0'};
 const digits = (n, glyphs = '⁰¹²³⁴⁵⁶⁷⁸⁹') => String(n).replace(/\d/g, d => glyphs[d]);
 
-function atomText({symbol, isotope, charge, radical, hydrogens, degree}) {
+function atomText({symbol, isotope, isotopeName, charge, radical, hydrogens, degree}) {
   if (symbol === 'C' && degree && !isotope && !charge && !radical) return '';
-  let text = (isotope ? digits(isotope) : '') + (symbol || '?');
+  let text = (isotope ? digits(isotope) : isotopeName ? '⁽?⁾' : '') + (symbol || '?');
   if (hydrogens) text += 'H' + (hydrogens > 1 ? digits(hydrogens, '₀₁₂₃₄₅₆₇₈₉') : '');
   if (charge) text += (Math.abs(charge) > 1 ? digits(Math.abs(charge)) : '') + (charge > 0 ? '⁺' : '⁻');
   return text + (radical ? '·' : '');

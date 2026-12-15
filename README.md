@@ -29,6 +29,14 @@ The batches were screened by InChIKey connectivity against [PubChem reference da
 
 The browser retrieves compressed data chunks as needed. FID lookups and special collections have dedicated fast paths. A rare substring search may download up to the full catalog, about 127 MB. Navigating away stops the search. The compact records and their dictionary in `data/manifest.js` belong together. Back up the complete repository before changing either. The optional exporter in `tools/export.py` reads the original offline databases, which are not needed to run the site.
 
+## Drawing library
+
+Open [Create → Draw](https://achzoozoo191999toogoogoo-ship-it.github.io/privchem/#create/draw) and choose Elements, Particles or Isotopes. Filter Elements or Particles by **Anti-elements** to browse antihydrogen through antigalileum in order. Anti-elements use overbars and behave as free particles in the drawing. Choose **+ Custom particle** to add a name and symbol in this browser.
+
+The [element and isotope list](data/elements.js) identifies atoms by number so duplicate game symbols remain distinct. Numbers 293–310 have numeric labels. Waterclosetium has no assigned mass number. The [particle list](data/particles.js) includes real, hypothetical and fictional entries, some with drawing-specific symbols. PrivChem preserves the drawing when a chemical format cannot represent its components.
+
+Fictional names and symbols adapt the game configuration and the [Fandomium periodic table](https://fandomium.fandom.com/wiki/Periodic_table) by Fandomium contributors under [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). Particle names include entries from the Wikipedia lists of [quasiparticles](https://en.wikipedia.org/wiki/List_of_quasiparticles) and [hypothetical particles](https://en.wikipedia.org/wiki/List_of_hypothetical_particles).
+
 ## Privacy and software
 
 Each catalog record has a dedicated [compound page](https://achzoozoo191999toogoogoo-ship-it.github.io/privchem/compound/?fid=2969) with links to individual sections. Names are attributed to their source. The 3D view estimates geometry in the browser for visualization and is unsuitable for quantitative measurements.
