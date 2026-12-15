@@ -7,8 +7,19 @@
 <title>PrivChem</title>
 <link rel="icon" href="./mark.svg">
 <link rel="stylesheet" href="./site.css">
-<link rel="stylesheet" href="./create.css">
+<link rel="stylesheet" href="./create.css?v=rays1">
 <link rel="modulepreload" href="./catalog.js">
+<script type="importmap">
+{"imports":{
+  "./create.js":"./create.js?v=rays1",
+  "./species.js":"./species.js?v=rays1",
+  "./drawing-record.js":"./drawing-record.js?v=rays1",
+  "./roblox-diagram.js":"./roblox-diagram.js?v=rays1",
+  "./data/elements.js":"./data/elements.js?v=rays1",
+  "./data/particles.js":"./data/particles.js?v=rays1",
+  "./data/photons.js":"./data/photons.js?v=rays1"
+}}
+</script>
 </head>
 <body>
 <header id="mast"></header>
@@ -16,5 +27,5 @@
 <footer id="footer"></footer>
 <div id="toast" role="status" hidden></div>
 <noscript>Enable JavaScript to browse the molecular structures.</noscript>
-<script type="module" src="./app.js"></script>
+<script type="module" src="./app.js?v=rays1"></script>
 </body></html>

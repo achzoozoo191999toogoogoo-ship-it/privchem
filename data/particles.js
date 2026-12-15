@@ -20,9 +20,20 @@ export const antiElements=elements.filter(e=>e.number<=120).map(({number,name,sy
   aliases:['anti '+symbol,'anti element '+number,name,symbol]
 }));
 
+// CR is a group label. Its particle type and charge are unspecified.
+// PrivChem uses one Planck length for its fictional Planck ray.
+const cosmicRay={id:'cosmic-ray',name:'cosmic ray',symbol:'CR',category:'Cosmic rays',
+  aliases:['cosmic rays','cosmic radiation','cosmic ray particle','primary cosmic ray','cosmicray'],
+  description:'High-energy particle from space. Its type and charge are unspecified.'};
+const planckRay={id:'planck-ray',name:'planck ray',symbol:'γₚ',category:'Fictional photon',
+  aliases:['planck rays','planck photon','planck length','planck radiation','planck scale photon'],
+  chargeThirds:0,wavelength:{value:1,unit:'ℓₚ'},fixed:true,
+  description:'Fictional photon with a wavelength of one Planck length (about 1.62 × 10⁻³⁵ m).'};
+export const rays=[cosmicRay,planckRay,...photons];
+
 export default [
   ...antiElements,
-  ...photons,
+  ...rays,
   {"id":"thooft-polyakov-monopole","name":"'t hooft–polyakov monopole","symbol":"Mᴛ","category":"Hypothetical particle","aliases":["'t Hooft–Polyakov monopoles","'t hooft-polyakov monopole","'t hooft-polyakov monopoles","t hooft-polyakov monopole","thooft polyakov monopole"]},
   {"id":"750-gev-diphoton","name":"750 gev diphoton","symbol":"γγ","category":"Historical or proposed interpretation"},
   {"id":"abelian-anyon","name":"abelian anyon","symbol":"Aᴀ","category":"Quasiparticle or collective excitation"},

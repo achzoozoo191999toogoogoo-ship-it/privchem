@@ -33,7 +33,9 @@ The browser retrieves compressed data chunks as needed. FID lookups and special 
 
 Open [Create → Draw](https://achzoozoo191999toogoogoo-ship-it.github.io/privchem/#create/draw) and choose Elements, Particles or Isotopes. Filter Elements or Particles by **Anti-elements** to browse antihydrogen through antigalileum in order. Anti-elements use overbars and behave as free particles in the drawing.
 
-Under **Particles → Photon wavelengths**, select a preset and adjust its vacuum wavelength if needed. Each preset is a photon (γ). Radio, microwave, infrared, visible, ultraviolet, X-ray and gamma-ray labels use [NASA’s approximate ranges](https://imagine.gsfc.nasa.gov/science/toolbox/spectrum_chart.html). Visible color presets are examples. Saved drawings preserve the wavelength value and unit.
+Open [Rays & photons](https://achzoozoo191999toogoogoo-ship-it.github.io/privchem/#create/rays) or find the same entries under Particles. Select a photon (γ) and adjust its vacuum wavelength. Radio, microwave, infrared, visible, ultraviolet, X-ray and gamma-ray labels use [NASA’s approximate ranges](https://imagine.gsfc.nasa.gov/science/toolbox/spectrum_chart.html). Visible color presets are examples. Saved drawings preserve the wavelength value and unit.
+
+The cosmic ray (CR) represents an unspecified [high-energy particle from space](https://science.nasa.gov/universe/glossary/). Its charge depends on the particle. The Planck ray (γₚ) is a fictional PrivChem photon with a fixed wavelength of one [Planck length](https://physics.nist.gov/cuu/pdf/RevModPhys.97.025002.pdf#page=45).
 
 The [element and isotope list](data/elements.js) identifies atoms by number so duplicate game symbols remain distinct. Numbers 293–310 have numeric labels. Waterclosetium has no assigned mass number. The [particle list](data/particles.js) includes real, hypothetical and fictional entries, some with drawing-specific symbols. PrivChem preserves the drawing when a chemical format cannot represent its components.
 

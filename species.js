@@ -1,5 +1,5 @@
 import { elements, isotopes } from './data/elements.js';
-import particles,{antiElements} from './data/particles.js';
+import particles,{antiElements,rays} from './data/particles.js';
 import {photonAt,photonCategory,photons,units} from './data/photons.js';
 
 const byNumber=new Map(elements.map(e=>[e.number,e]));
@@ -22,28 +22,30 @@ const isotopeList=isotopes.map(i=>{
 export function speciesPicker(pane,choose){
  const box=pane.querySelector('.species');
  box.innerHTML=
- '<div class="species-tabs" role="group" aria-label="Drawing library"><button data-palette="elements">Elements</button><button data-palette="particles">Particles</button><button data-palette="isotopes">Isotopes</button></div>'+
+ '<div class="species-tabs" role="group" aria-label="Drawing library"><button data-palette="elements">Elements</button><button data-palette="particles">Particles</button><button data-palette="isotopes">Isotopes</button><button data-palette="rays">Rays &amp; photons</button></div>'+
  '<div class="species-find"><input id="species-query" type="search" autocomplete="off" spellcheck="false" aria-label="Search drawing library"><select aria-label="Filter drawing library"></select></div>'+
  '<div class="species-list" role="group" aria-label="Drawing choices"></div>'+
  '<div class="species-line"><output aria-live="polite"></output><button type="button" class="spectrum-link" hidden>Photon wavelengths</button></div>'+
  '<div class="photon-controls" hidden><label for="photon-length">Wavelength</label>'+
  '<input id="photon-length" type="number" step="any" placeholder="Optional">'+
- '<select aria-label="Wavelength unit"></select></div>';
+ '<select aria-label="Wavelength unit"></select></div>'+
+ '<div class="ray-note" role="status" hidden></div>';
  const find=s=>box.querySelector(s),q=find('input'),filter=find('select'),list=find('.species-list'),summary=find('output');
  const link=find('.spectrum-link'),controls=find('.photon-controls'),length=find('#photon-length'),unit=controls.querySelector('select');
  for(const u of Object.keys(units))unit.add(new Option(u,u));
  const validLength=()=>length.valueAsNumber>0||(!length.required&&!length.value&&!length.validity.badInput);
- const pools={elements:elementList,particles:particleList,isotopes:isotopeList};
- const prompts={elements:'Name, symbol or atomic number',particles:'Name, symbol or alias',isotopes:'Isotope name or element-mass'};
+ const pools={elements:elementList,particles:particleList,isotopes:isotopeList,rays};
+ const prompts={elements:'Name, symbol or atomic number',particles:'Name, symbol or alias',isotopes:'Isotope name or element-mass',rays:'Search rays and photons'};
+ const rayNote=find('.ray-note');
  let active='elements',selected=elementList.find(e=>e.number===6),selectedMode=active;
  const mass=pane.querySelector('[aria-label="Isotope mass number"]');
  const note=pane.querySelector('.species-current');
- const describe=(v,mode)=>v.wavelength?v.wavelength.value+' '+v.wavelength.unit:v.id&&v.number?'Anti · #'+v.number:mode==='particles'?v.category:mode==='elements'?'#'+v.number:
+ const describe=(v,mode)=>v.fixed?'Fictional · 1 ℓₚ':v.wavelength?v.wavelength.value+' '+v.wavelength.unit:v.id&&v.number?'Anti · #'+v.number:v.id?v.category:mode==='elements'?'#'+v.number:
   byNumber.get(v.number).name+(v.mass?'-'+v.mass:' · unspecified mass');
  function current(){
   const s=selected;
   if(!controls.hidden&&validLength()&&length.value)return photonAt(length.valueAsNumber,unit.value);
-  if(selectedMode==='particles')return {kind:s.id,name:s.name,symbol:s.symbol,category:s.category,chargeThirds:s.chargeThirds};
+  if(selectedMode==='particles')return {kind:s.id,name:s.name,symbol:s.symbol,category:s.category,chargeThirds:s.chargeThirds,wavelength:s.wavelength};
   const n=Number(mass.value)||0;
   const label=selectedMode==='isotopes'&&s.mass==null?s.name:n?isotopeName(s.number,n):undefined;
   return {symbol:s.symbol,element:s.number,mass:n,isotopeName:label};
@@ -52,18 +54,20 @@ export function speciesPicker(pane,choose){
   const v=current();
   const title=v.name||v.isotopeName||byNumber.get(v.element).name;
   note.textContent=!controls.hidden&&!validLength()?'Enter a positive wavelength':symbolFor(v)+'  '+title+(v.wavelength?'':v.kind?' · free particle':' · #'+v.element);
-  mass.hidden=!controls.hidden;
+  mass.hidden=!!v.kind;
   mass.disabled=!!v.kind;
   pane.querySelector('[data-tool="atom"]').textContent=v.kind?'Particle':'Atom';
   choose();
  }
  function pick(entry){
   selected=entry;selectedMode=entry.id?'particles':active;
-  controls.hidden=entry.id!=='photon'&&!entry.wavelength;
+  controls.hidden=!!entry.fixed||(entry.id!=='photon'&&!entry.wavelength);
+  rayNote.hidden=!entry.description;
+  rayNote.textContent=entry.description||'';
   length.required=!!entry.wavelength;
   length.placeholder=entry.wavelength?'Required':'Optional';
   length.value=entry.wavelength?.value??'';
-  unit.value=entry.wavelength?.unit||'nm';
+  unit.value=controls.hidden?'nm':entry.wavelength?.unit||'nm';
   mass.value=entry.mass||'';
   update();
   for(const b of list.querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.entry===entry));
@@ -106,12 +110,12 @@ export function speciesPicker(pane,choose){
   }
   if(!scored.length){const msg=document.createElement('p');msg.textContent='No matches in '+active+'.';frag.append(msg);}
   list.replaceChildren(frag);list.scrollTop=0;
-  summary.textContent=scored.length+' of '+pool.length+' '+(showAnti?'anti-elements':active);
+  summary.textContent=scored.length+' of '+pool.length+' '+(showAnti?'anti-elements':active==='rays'?'rays and photons':active);
  }
  function tab(name){
   active=name;q.value='';q.placeholder=prompts[name];
   for(const b of box.querySelectorAll('[data-palette]'))b.setAttribute('aria-pressed',String(b.dataset.palette===active));
-  filter.replaceChildren(new Option('All '+name,''));
+  filter.replaceChildren(new Option(name==='rays'?'All types':'All '+name,''));
   for(const c of [...new Set(pools[name].map(v=>v.category))].sort())filter.add(new Option(c,c));
   if(name==='elements')filter.add(new Option('Anti-elements','Anti-elements'));
   render();

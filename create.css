@@ -52,6 +52,8 @@
 .species{margin:-5px 0 8px}
 .species-tabs{display:flex;border-bottom:1px solid var(--cr-line)}
 .creator .species-tabs button{flex:1;border:0;border-bottom:3px solid transparent;padding:6px 4px;color:#475563;font-size:15px}
+.creator .species-tabs [data-palette=rays]{flex:1.35}
+.ray-note{font-size:14px;line-height:1.4;padding:5px 9px;border-left:3px solid var(--orange);background:#fff4ed}
 .creator .species-tabs [aria-pressed=true]{border-color:var(--orange);color:var(--action);background:#fff2ec}
 .species-find,.species-line,.cr-active{display:flex;align-items:center;gap:6px}
 .species-find{margin:9px 0 7px}
@@ -81,6 +83,7 @@
  .creator .cr-preview{position:sticky;top:74px}
 }
 @media(max-width:550px){
+ .species-tabs{display:grid;grid-template-columns:1fr 1fr}
  .species-list{grid-template-columns:repeat(2,minmax(0,1fr))}
  .creator .species-item{column-gap:3px;font-size:13px;padding:4px}
  .species-item strong{font-size:16px}
