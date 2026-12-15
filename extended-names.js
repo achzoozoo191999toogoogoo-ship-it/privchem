@@ -2,7 +2,7 @@
 // A supported -anyl prefix represents a single terminal atom bonded to carbon.
 // Use an absent halogen as a reversible label while naming the parent structure.
 // No proxy atom, formula or molecular weight is returned to the caller.
-import {elements,isotopes} from './data/elements.js?v=isotopes1';
+import {elements,isotopes} from './data/elements.js?v=isotopes2';
 
 const byNumber=new Map(elements.map(e=>[e.number,e]));
 const bySymbol=new Map(elements.filter(e=>e.number<=118).map(e=>[e.symbol,e]));
@@ -15,6 +15,7 @@ function register(element,iso){
   const base=stem(name);
   const entry={...element,name,mass:iso?.mass||0,isotopeName:iso?.name,prefix:base+'anyl'};
   names.set(name,entry);
+  for(const alias of iso?.aliases||[])names.set(alias,entry);
   if(iso?.mass)names.set(element.name+'-'+iso.mass,entry);
   if(!iso||iso.mass)byIdentity.set(key(entry.number,entry.mass),entry);
   // RDKit rejects the single-bond model for radon, so keep it standalone.

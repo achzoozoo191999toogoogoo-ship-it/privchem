@@ -20,7 +20,7 @@ const particleList=[...particles].sort((a,b)=>a.name.localeCompare(b.name));
 const rayFilter='Rays & light';
 const isotopeList=isotopes.map(i=>{
  const e=byNumber.get(i.number);
- return {...e,...i,category:i.number===1?'Hydrogen':i.number>118?'Fictional elements':'Other elements',aliases:[e.name+'-'+i.mass,e.symbol+'-'+i.mass,i.mass+e.symbol,i.formerSymbol]};
+ return {...e,...i,category:i.number===1?'Hydrogen':i.number>118?'Fictional elements':'Other elements',aliases:[e.name+'-'+i.mass,e.symbol+'-'+i.mass,i.mass+e.symbol,i.formerSymbol,...i.aliases||[]]};
 });
 export function speciesPicker(pane,choose,insert){
  const box=pane.querySelector('.species');

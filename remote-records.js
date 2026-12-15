@@ -123,8 +123,9 @@ async function mapRow(row,own=false){
     try{drawing=await cleanDrawing(row.diagram);}
     catch{drawing={diagramInvalid:true};}
   }
+  const migrated=drawing.diagram?.atoms.some((a,i)=>a.element!==row.diagram.atoms[i].element);
   const record={...drawing,fid,revision,published:true,canEdit:own||row.can_edit===true,
-    name:text(row.title),formula:text(row.formula)||drawing.formula||'',smiles:text(row.smiles),
+    name:text(row.title),formula:migrated?drawing.formula:text(row.formula)||drawing.formula||'',smiles:text(row.smiles),
     source:'Community submission',createdAt:epoch(row.created_at),updatedAt:epoch(row.updated_at)};
   if(text(row.systematic_name))Object.assign(record,{systematicName:text(row.systematic_name),systematicNameSource:record.source});
   if(text(row.component_name))Object.assign(record,{componentName:text(row.component_name),componentNameSource:record.source});

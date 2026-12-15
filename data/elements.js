@@ -327,7 +327,7 @@ export const elements = [
 ];
 
 // Includes fictional designations. The former four-digit atomic numbers
-// are now mass numbers. The randomly selected parents stay fixed across visits.
+// are now mass numbers. Former parents are only used to migrate older drawings.
 export const isotopes = [
   {number:1, mass:1, name:"protium"},
   {number:1, mass:2, name:"deuterium"},
@@ -350,16 +350,18 @@ export const isotopes = [
   {number:118, mass:279, name:"starduston"},
   {number:118, mass:289, name:"efimeron"},
   {number:118, mass:301, name:"oberon"},
+  {number:118, mass:1742, name:"aeschinon",aliases:["asechinon"],formerSymbol:"Az",formerParent:181},
+  {number:118, mass:7652, name:"geigeron",formerSymbol:"Gg",formerParent:135},
   {number:251, mass:312, name:"waterclosetium"},
   {number:248, mass:1434, name:"integralium",formerSymbol:"Ig"},
-  {number:181, mass:1742, name:"aeschinon",formerSymbol:"Az"},
   {number:241, mass:4271, name:"icebombium",formerSymbol:"Ib"},
-  {number:135, mass:7652, name:"geigeron",formerSymbol:"Gg"},
 ];
 
 const former=new Map(isotopes.filter(i=>i.formerSymbol).map(i=>[i.mass,i]));
 export function upgradeIsotope(atom){
+  const prior=former.get(atom.isotope);
   const iso=former.get(atom.element)||
+    (prior?.formerParent&&prior.formerParent===atom.element&&prior)||
     (atom.element===251&&atom.isotopeName==='waterclosetium'&&!atom.isotope&&isotopes.find(i=>i.name==='waterclosetium'));
   if(!iso)return atom;
   const parent=elements.find(e=>e.number===iso.number);
