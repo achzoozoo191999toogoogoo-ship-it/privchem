@@ -181,7 +181,8 @@ function gameMatcher(q, raw) {
   const key = nameKey(q);
   const nameMatches = name => name && (name.toLowerCase().includes(q) || (key && nameKey(name).includes(key)));
   return r => matches(r,q,raw) || nameMatches(r.name) || nameMatches(r.systematicName)
-    || r.aliases?.some(nameMatches) || r.inchiKey?.toLowerCase().includes(q) || r.inchi?.includes(raw);
+    || r.aliases?.some(nameMatches) || r.particleNames?.some(nameMatches)
+    || r.inchiKey?.toLowerCase().includes(q) || r.inchi?.includes(raw);
 }
 
 export async function* search(query, opts = {}) {

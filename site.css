@@ -117,6 +117,7 @@ select{border:0;appearance:none;background:var(--soft);padding:6px 30px 6px 12px
 .list .structure canvas{height:125px}
 .list .cardtext{display:block}
 .list .foot,.alias{margin-top:11px}
+.game-id{color:var(--gray);font-size:14px;margin-top:4px}
 .load,.history{display:grid;gap:12px;justify-items:center;margin:22px 0}
 .history{justify-items:start;overflow-wrap:anywhere}
 .empty{padding:24px;grid-column:1/-1}

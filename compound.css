@@ -29,6 +29,10 @@ article :is(h2,h3,h4) a{color:inherit;font-size:19px}
 .figure{display:grid;place-items:center;padding:8px;border:1px solid var(--line)}
 .figure canvas{width:100%;height:clamp(285px,43vw,510px);display:block;min-width:0}
 #model{height:clamp(285px,39vw,480px)}
+.figure.planar{display:block;overflow:auto}
+.zoom{display:flex;justify-content:end;gap:4px;margin-top:6px}
+.zoom button{min-width:36px;min-height:32px;border:1px solid var(--line);background:var(--soft)}
+.zoom button:hover{background:var(--pale)}
 #diagram-note+details{margin-top:15px}
 .value{display:flex;gap:12px;justify-content:space-between;align-items:flex-start;padding:2px 4px}
 .value button{color:var(--gray);flex-shrink:0}

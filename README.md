@@ -2,7 +2,7 @@
 
 [Open the compound explorer](https://achzoozoo191999toogoogoo-ship-it.github.io/privchem/)
 
-PrivChem is a static GitHub Pages site for exploring 10,314,648 fictional chemical structures. Search by FID, name fragment, molecular formula, or SMILES. The special collections include 8,315 salts across 33 metals, 8,315 deuterium labels and 2,494 tritium labels.
+PrivChem is a static GitHub Pages site for exploring 10,317,794 fictional chemical records. Search by FID, name fragment, molecular formula, or SMILES. The generated collections include 8,315 salts across 33 metals, 8,315 deuterium labels and 2,494 tritium labels.
 
 ## Hosting and ownership
 
@@ -14,10 +14,14 @@ To preview a clone, run `python -m http.server 8080 --bind 127.0.0.1` in the roo
 
 | Batch | FIDs | Count |
 | --- | --- | ---: |
+| Early Roblox submissions | 1–2,968 except 2,821 | 2,967 |
 | Original | 2,969–2,002,968 | 2,000,000 |
 | Expansion | 2,002,969–10,317,616 | 8,314,648 |
+| Later Roblox submissions | 10,317,617–10,317,795 | 179 |
 
-The original trillion-based FIDs can also be looked up. The expansion uses its own sequential web IDs. Player accounts and community records in Roblox DataStore were not copied to this public site.
+The original trillion-based FIDs can also be looked up. The [Roblox collection](https://achzoozoo191999toogoogoo-ship-it.github.io/privchem/#search/Roblox) is a one-time snapshot of 3,146 public game submissions on December 15, 2026. FID 2,821 was empty. Game FIDs 2,002,969–2,003,147 overlapped existing web records. Search “Roblox FID 2003147” to see the original game record. The two million shared records use the same verified catalog on both platforms. Accounts, creator IDs, private settings and free-text descriptions are excluded.
+
+Roblox records preserve the submitted title, archived structure and available calculated name separately. Some names use the game's component conventions for fictional particles. Missing names were supplemented where OPSIN reproduced the structure or its standard InChIKey. A diagram can have a graph-matching name without being chemically valid. FIDs 3 and 4 retain the original drawings without a verified systematic name. The Roblox files use 128 rows per gzip chunk with a separate compact search index.
 
 The first batch uses OpenClatura with OPSIN checks. The expansion uses 56 parent structures with named substituent positions and explicit salt records. Individual OPSIN checks covered each salt, every D/T record and a sample of the other entries. Templates may give alternative systematic names. The catalog makes no claim that a structure has been made, is stable, is safe, or remains absent from PubChem.
 
