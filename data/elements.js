@@ -324,10 +324,13 @@ export const elements = [
   {number:319, name:"freium", symbol:"Fi"},
   {number:320, name:"phocaeum", symbol:"Pc"},
   {number:321, name:"circium", symbol:"Cz"},
+  {number:322, name:"antarticium", symbol:"Aq"},
+  {number:323, name:"finlandium", symbol:"Fd"},
+  {number:324, name:"swissium", symbol:"Sw"},
+  {number:325, name:"perserverantium", symbol:"Pv"},
 ];
 
-// Includes fictional designations. The former four-digit atomic numbers
-// are now mass numbers. Former parents are only used to migrate older drawings.
+// Keep legacy element numbers separate from the current isotope masses.
 export const isotopes = [
   {number:1, mass:1, name:"protium"},
   {number:1, mass:2, name:"deuterium"},
@@ -348,20 +351,23 @@ export const isotopes = [
   {number:117, mass:225, name:"ultimine"},
   {number:117, mass:257, name:"ghiorsonine"},
   {number:118, mass:279, name:"starduston"},
+  {number:118, mass:285, name:"geigeron",formerSymbol:"Gg",formerNumber:7652,formerParent:135},
   {number:118, mass:289, name:"efimeron"},
   {number:118, mass:301, name:"oberon"},
-  {number:118, mass:1742, name:"aeschinon",aliases:["asechinon"],formerSymbol:"Az",formerParent:181},
-  {number:118, mass:7652, name:"geigeron",formerSymbol:"Gg",formerParent:135},
+  {number:118, mass:306, name:"aeschinon",aliases:["asechinon"],formerSymbol:"Az",formerNumber:1742,formerParent:181},
   {number:251, mass:312, name:"waterclosetium"},
   {number:248, mass:1434, name:"integralium",formerSymbol:"Ig"},
   {number:241, mass:4271, name:"icebombium",formerSymbol:"Ib"},
 ];
 
-const former=new Map(isotopes.filter(i=>i.formerSymbol).map(i=>[i.mass,i]));
+const former=new Map(isotopes.filter(i=>i.formerSymbol).map(i=>[i.formerNumber??i.mass,i]));
+export function upgradeSmiles(s){
+  return typeof s==='string'?s.replace(/\[(7652|1742)Og(?=[^a-z])/g,(_,n)=>'['+former.get(+n).mass+'Og'):s;
+}
 export function upgradeIsotope(atom){
   const prior=former.get(atom.isotope);
   const iso=former.get(atom.element)||
-    (prior?.formerParent&&prior.formerParent===atom.element&&prior)||
+    (prior?.formerParent&&(prior.formerParent===atom.element||prior.number===atom.element)&&prior)||
     (atom.element===251&&atom.isotopeName==='waterclosetium'&&!atom.isotope&&isotopes.find(i=>i.name==='waterclosetium'));
   if(!iso)return atom;
   const parent=elements.find(e=>e.number===iso.number);

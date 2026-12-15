@@ -1,4 +1,6 @@
 import {supabaseUrl,publishableKey,session} from './account.js';
+import {upgradeSmiles} from './data/elements.js';
+import {normalizeNames} from './name-spelling.js';
 
 // Public reads go through the redacted view. The authenticated table has
 // owner-only RLS. Never select or accept creator IDs, draft IDs or credentials.
@@ -125,10 +127,11 @@ async function mapRow(row,own=false){
   }
   const migrated=drawing.diagram?.atoms.some((a,i)=>a.element!==row.diagram.atoms[i].element);
   const record={...drawing,fid,revision,published:true,canEdit:own||row.can_edit===true,
-    name:text(row.title),formula:migrated?drawing.formula:text(row.formula)||drawing.formula||'',smiles:text(row.smiles),
+    name:text(row.title),formula:migrated?drawing.formula:text(row.formula)||drawing.formula||'',smiles:upgradeSmiles(text(row.smiles)),
     source:'Community submission',createdAt:epoch(row.created_at),updatedAt:epoch(row.updated_at)};
   if(text(row.systematic_name))Object.assign(record,{systematicName:text(row.systematic_name),systematicNameSource:record.source});
   if(text(row.component_name))Object.assign(record,{componentName:text(row.component_name),componentNameSource:record.source});
+  normalizeNames(record);
   return record;
 }
 
@@ -155,7 +158,8 @@ function search(params,query){
   if(id&&integer(Number(id[1]))){params.fid='eq.'+Number(id[1]);return;}
   // imatch avoids ILIKE's * / % / _ wildcard translation. Quote for the
   // regex engine first, then for PostgREST's comma-separated OR syntax.
-  const literal=value.replace(/[.*+?^$()|[\]{}\\]/g,'\\$&');
+  const literal=value.replace(/[.*+?^$()|[\]{}\\]/g,'\\$&')
+    .replace(/alumini?um/gi,'alumini?um').replace(/ca?esium/gi,'ca?esium');
   const pattern='"'+literal.replace(/["\\]/g,'\\$&')+'"';
   const terms=['title','systematic_name','component_name','formula','smiles'].map(c=>c+'.imatch.'+pattern);
   if(/^\d+$/.test(value)&&integer(Number(value)))terms.push('fid.eq.'+Number(value));

@@ -1,7 +1,7 @@
 // Final fallback. See IUPAC Brief Guide to Inorganic Nomenclature, section 1.
 // Compositional names do not specify connectivity or stereochemistry. For
 // fictional elements, use the drawn inventory without inventing hydrogens.
-import {elements} from './data/elements.js?v=isotopes2';
+import {elements} from './data/elements.js?v=isotopes3';
 const atoms=new Map(elements.map(e=>[e.number,e]));
 const names=new Map(elements.map(e=>[e.symbol,e.number]).reverse());
 const prefix='- - di tri tetra penta hexa hepta octa nona deca undeca dodeca trideca tetradeca pentadeca hexadeca heptadeca octadeca nonadeca icosa henicosa docosa tricosa tetracosa pentacosa hexacosa heptacosa octacosa nonacosa triaconta'.split(' ');

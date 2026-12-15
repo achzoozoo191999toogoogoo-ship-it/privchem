@@ -2,6 +2,7 @@ import { FIRST, COUNT, ROBLOX_COUNT, randomFid, page } from './catalog.js';
 import {get,publish} from './publishing.js';
 import {listPublic,countPublic} from './remote-records.js';
 import {session,requireLogin} from './account.js';
+import {iupacSpelling} from './name-spelling.js';
 import { draw } from './molecule.js';
 import { drawDiagram } from './roblox-diagram.js';
 import {createdRecords,canEdit,saveLocal} from './local-records.js';
@@ -45,7 +46,7 @@ function toggle(id){
 }
 function newWorker(){
  worker?.terminate();
- worker=new Worker(new URL('./search-worker.js',import.meta.url),{type:'module'});
+ worker=new Worker(new URL('./search-worker.js?v=names6',import.meta.url),{type:'module'});
  return worker;
 }
 function navigate(hash){
@@ -232,8 +233,8 @@ async function render(path){
  };
  async function archive(){
  if(searching){
-  const term=q.toLowerCase();
-  append(mine.filter(x=>[x.name,x.formula,x.smiles,x.systematicName,x.componentName,x.particleComposition,x.drawingLabels,...(x.aliases||[])].some(s=>s?.toLowerCase().includes(term))));
+  const term=iupacSpelling(q.toLowerCase());
+  append(mine.filter(x=>[x.name,x.formula,x.smiles,x.systematicName,x.componentName,x.particleComposition,x.drawingLabels,...(x.aliases||[])].some(s=>s&&iupacSpelling(s.toLowerCase()).includes(term))));
   const w=newWorker();
   const advance=()=>{load();message('Searching the catalog…');w.postMessage({});};
   w.onmessage=({data})=>{

@@ -1,4 +1,5 @@
 import {preload} from './molecule.js';
+import {iupacSpelling} from './name-spelling.js';
 
 // A standard InChIKey can conflate tautomers. Check the isomeric graph too.
 function identify(rd, smiles) {
@@ -43,7 +44,7 @@ export async function lookupName(smiles, {signal} = {}) {
         typeof row.IUPACName !== 'string' || !row.IUPACName.trim()) continue;
     const result = identify(rd, row.SMILES);
     if (result?.canonical === input.canonical && result.key === input.key) {
-      return {name: row.IUPACName.trim(), source: 'PubChem', cid: row.CID};
+      return {name: iupacSpelling(row.IUPACName.trim()), source: 'PubChem', cid: row.CID};
     }
   }
   return null;

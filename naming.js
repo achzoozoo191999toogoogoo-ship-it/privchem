@@ -1,4 +1,5 @@
 // Shared by all input modes and the saved-record repair path.
+import {normalizeNames,iupacSpelling} from './name-spelling.js';
 let worker,sequence=0;
 const pending=new Map();
 function stop(error){
@@ -8,7 +9,7 @@ function stop(error){
 }
 function request(data){
   if(!worker){
-    worker=new Worker(new URL('./naming-worker.js?v=names5',import.meta.url));
+    worker=new Worker(new URL('./naming-worker.js?v=names6',import.meta.url));
     worker.onerror=()=>stop(Error('Local naming engine could not start.'));
     worker.onmessage=({data:{id,result,error}})=>{
       const job=pending.get(id);
@@ -24,6 +25,10 @@ function request(data){
     worker.postMessage({...data,id});
   });
 }
-export const parseName=input=>request({input});
-export const calculateName=({smiles,diagram,structureSmiles})=>request({smiles:smiles||structureSmiles,diagram});
+export const parseName=input=>request({input:iupacSpelling(input)});
+export async function calculateName({smiles,diagram,structureSmiles}){
+  const hit=await request({smiles:smiles||structureSmiles,diagram});
+  if(hit)normalizeNames(hit);
+  return hit;
+}
 export const noName='This structure is outside the local naming rules. Its drawing and identifiers are still available.';

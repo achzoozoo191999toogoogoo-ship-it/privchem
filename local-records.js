@@ -1,4 +1,5 @@
-import {elements,upgradeIsotope} from './data/elements.js';
+import {elements,upgradeIsotope,upgradeSmiles} from './data/elements.js';
+import {normalizeNames} from './name-spelling.js';
 import {drawingRecord,restoreSketch} from './drawing-record.js';
 import {photonAt,photonCategory,units} from './data/photons.js';
 
@@ -70,6 +71,13 @@ function load(){
     if(!local(r))continue;
     if(r.creatorId==null){r.creatorId=owner||=profile();changed=true;}
     if(r.creatorId===owner&&!r.submissionKey){r.submissionKey=crypto.randomUUID();changed=true;}
+    if(r.creatorId===owner){
+      for(const key of ['smiles','structureSmiles']){
+        const value=upgradeSmiles(r[key]);
+        if(value!==r[key]){r[key]=value;changed=true;}
+      }
+      if(normalizeNames(r))changed=true;
+    }
     if(r.creatorId===owner&&updateIsotopes(r))changed=true;
     if(r.creatorId===owner&&updateLabels(r))changed=true;
   }

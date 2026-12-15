@@ -3,6 +3,7 @@ import particles,{antiElements,rays} from './data/particles.js';
 import {photonAt,photonCategory,photons,units} from './data/photons.js';
 import fragments from './data/fragments.js';
 import {draw} from './molecule.js';
+import {iupacSpelling} from './name-spelling.js';
 
 const byNumber=new Map(elements.map(e=>[e.number,e]));
 const bySymbol=new Map(elements.filter(e=>e.number<=118).map(e=>[e.symbol,e]));
@@ -84,7 +85,7 @@ export function speciesPicker(pane,choose,insert){
  }
  function render(){
   thumbnails.disconnect();
-  const term=norm(q.value), stripped=compact(term);
+  const term=iupacSpelling(norm(q.value)), stripped=compact(term);
   const scored=[];
   const showAnti=filter.value==='Anti-elements'||(active==='elements'&&!filter.value&&stripped.startsWith('anti')&&(stripped==='anti'||!'antimony'.startsWith(stripped)));
   const showRays=filter.value===rayFilter;

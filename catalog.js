@@ -2,6 +2,7 @@
 // window into rows, never materialize millions of decoded molecules at once.
 import manifest from './data/manifest.js';
 import roblox from './data/roblox.js';
+import {iupacSpelling,normalizeNames} from './name-spelling.js';
 
 // The generated range is dense. Public game records can have gaps below it
 // and remapped IDs above it, so their positions come from the export index.
@@ -65,13 +66,13 @@ async function rowsFor(chunk, signal) {
 function unpack(row, fid, compact) {
   if (!compact) {
     const [legacy,formula,smiles,name] = row.split('|');
-    return {fid, formula, smiles, name, family:'Organic compound',
+    return {fid, formula, smiles, name:iupacSpelling(name), family:'Organic compound',
       legacy:LEGACY + Number(legacy), snapshot:manifest.originalSnapshot, source:'OpenClatura'};
   }
   const snapshot = manifest.expansionSnapshot;
   if (row[0] === '!') {
     const [formula,smiles,name] = row.slice(1).split('|');
-    return {fid, formula, smiles, name, family:'Metal salt', metal:smiles.match(symbol)?.[1],
+    return {fid, formula, smiles, name:iupacSpelling(name), family:'Metal salt', metal:smiles.match(symbol)?.[1],
       snapshot, source:'OPSIN'};
   }
   const parent = parents[ids[row.charCodeAt(0)]];
@@ -99,6 +100,7 @@ function gameRecord(row, index) {
   const item = JSON.parse(row);
   if (item.fid !== roblox.ids[index]) throw new Error('Mismatched Roblox record at row ' + index);
   item.source = 'Roblox';
+  normalizeNames(item);
   return item;
 }
 
@@ -167,8 +169,7 @@ function specialMatcher(q, raw) {
   if (/^metals?$|^metal salts?$/.test(q)) return r => !!r.metal;
   if (/^heavy metals?$/.test(q)) return r => heavy.has(r.metal);
   if (metalNames.has(q)) {
-    const name = q.replace('aluminium','aluminum').replace('caesium','cesium');
-    return r => r.metal && r.name.toLowerCase().startsWith(name);
+    return r => r.metal && r.name.toLowerCase().startsWith(q);
   }
   if (/^\[[A-Z][a-z]?\+\d?\]$/.test(raw)) return r => r.metal && r.smiles.includes(raw);
   return null;
@@ -190,7 +191,7 @@ function gameMatcher(q, raw) {
 
 export async function* search(query, opts = {}) {
   const {signal} = opts;
-  const raw = String(query ?? '').trim(), q = raw.toLowerCase();
+  const raw = String(query ?? '').trim(), q = iupacSpelling(raw.toLowerCase());
   const size = Math.max(1, Math.min(512, Number(opts.batchSize) || 24));
   let scanned = 0, records = [];
   check(signal);
@@ -245,13 +246,17 @@ export async function* search(query, opts = {}) {
     yield {records, scanned:COUNT};
     return;
   }
+  const archivedQuery=q.replaceAll('aluminium','aluminum').replaceAll('caesium','cesium');
   for (const chunk of files) {
     const rows = await rowsFor(chunk, signal);
     for (let i = 0; i < rows.length; i++) {
       if (!(i % 1024)) check(signal);
       scanned++;
       const row = rows[i];
-      if (!chunk.compact && !row.toLowerCase().includes(q)) continue;
+      if (!chunk.compact) {
+        const lower=row.toLowerCase();
+        if (!lower.includes(q) && (q===archivedQuery || !lower.includes(archivedQuery))) continue;
+      }
       const item = unpack(row, chunk.end - i, chunk.compact);
       if (matches(item, q, raw)) records.push(item);
       if (records.length >= size) {
