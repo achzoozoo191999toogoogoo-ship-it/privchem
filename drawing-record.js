@@ -21,7 +21,9 @@ export function drawingRecord(sketch){
  sketch.atoms.forEach((v,index)=>{
   const point={id:index+1,x:(v.x-260)/52,y:(155-v.y)/52,symbol:v.symbol};
   if(v.kind){
-   diagram.particles.push({...point,kind:v.kind,name:v.name,category:v.category,chargeThirds:v.chargeThirds});
+   const particle={...point,kind:v.kind,name:v.name,category:v.category,chargeThirds:v.chargeThirds};
+   if(v.wavelength)particle.wavelength={...v.wavelength};
+   diagram.particles.push(particle);
    particleNames.push(v.name);aliases.add(v.name);aliases.add(v.symbol);
    thirds=thirds==null||v.chargeThirds==null?null:thirds+v.chargeThirds;
    return;
@@ -72,7 +74,7 @@ export function restoreSketch(diagram){
   atoms.push({...point(a),element:a.element,charge:a.charge||0,mass:a.isotope||0,isotopeName:a.isotopeName,rad:!!a.radical});
  }
  for(const p of diagram.particles||[]){
-  atoms.push({...point(p),kind:p.kind,name:p.name.toLowerCase(),category:p.category,chargeThirds:p.chargeThirds});
+  atoms.push({...point(p),kind:p.kind,name:p.wavelength?p.name:p.name.toLowerCase(),category:p.category,chargeThirds:p.chargeThirds,wavelength:p.wavelength});
  }
  for(const b of diagram.bonds||[]){
   if(!ids.has(b.a)||!ids.has(b.b)||![1,2,3].includes(b.order)||b.style&&!['single','double','triple'].includes(b.style)){

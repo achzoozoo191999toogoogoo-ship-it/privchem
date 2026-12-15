@@ -105,12 +105,17 @@ export function drawDiagram(canvas, diagram, label) {
     left = Math.min(left,v.x); right = Math.max(right,v.x);
     bottom = Math.min(bottom,v.y); top = Math.max(top,v.y);
     v.width = ctx.measureText(v.text).width;
+    if(v.wavelength){
+      v.caption=v.wavelength.value+' '+v.wavelength.unit;
+      v.width=Math.max(v.width,ctx.measureText(v.caption).width*.7);
+    }
     widest = Math.max(widest,v.width);
   }
   const typical = lengths.sort((a,b) => a-b)[Math.floor(lengths.length/2)] || 1;
   const labelLimit = width * (left === right ? .9 : .56);
+  const captions=points.some(v=>v.caption);
   const scale = Math.min(64/typical, Math.max(1,width - Math.min(widest,labelLimit) - 12)/(right-left),
-    Math.max(1,height - 34)/(top-bottom));
+    Math.max(1,height - (captions?60:34))/(top-bottom));
   const size = Math.max(6, Math.min(20, scale*typical*.36, labelLimit*20/widest));
   ctx.font = '500 ' + size + 'px Arial, sans-serif';
   ctx.textAlign = 'center';
@@ -120,13 +125,19 @@ export function drawDiagram(canvas, diagram, label) {
   ctx.lineCap = 'round';
   for (const v of points) {
     v.x = width/2 + (v.x-(left+right)/2)*scale;
-    v.y = height/2 - (v.y-(bottom+top)/2)*scale;
+    v.y = height/2 - (captions?6:0) - (v.y-(bottom+top)/2)*scale;
     v.width = Math.min(labelLimit, v.width*size/20);
   }
   for (const edge of bonds) if (!edge.hidden) drawBond(ctx, edge, size);
   for (const v of points) if (v.text) {
     ctx.fillStyle = v.color;
     ctx.fillText(v.text, v.x, v.y, labelLimit);
+    if(v.caption){
+      ctx.save();
+      ctx.font='500 '+size*.7+'px Arial, sans-serif';
+      ctx.fillText(v.caption,v.x,v.y+size,labelLimit);
+      ctx.restore();
+    }
   }
   canvas.setAttribute('role','img');
   canvas.setAttribute('aria-label',label || 'Roblox 2D chemical structure');

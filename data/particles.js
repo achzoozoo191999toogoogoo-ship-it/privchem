@@ -10,6 +10,7 @@
 // Symbols include informal drawing abbreviations, e.g. Sph and Eɢ. Identify by ID.
 // Charge in thirds of e, omitted when unspecified or model dependent.
 import {elements} from './elements.js';
+import {photons} from './photons.js';
 
 // Use the same ID and overbar convention as the original particle drawings.
 // The PrivChem anti-element series ends at galileum, atomic number 120.
@@ -21,6 +22,7 @@ export const antiElements=elements.filter(e=>e.number<=120).map(({number,name,sy
 
 export default [
   ...antiElements,
+  ...photons,
   {"id":"thooft-polyakov-monopole","name":"'t hooft–polyakov monopole","symbol":"Mᴛ","category":"Hypothetical particle","aliases":["'t Hooft–Polyakov monopoles","'t hooft-polyakov monopole","'t hooft-polyakov monopoles","t hooft-polyakov monopole","thooft polyakov monopole"]},
   {"id":"750-gev-diphoton","name":"750 gev diphoton","symbol":"γγ","category":"Historical or proposed interpretation"},
   {"id":"abelian-anyon","name":"abelian anyon","symbol":"Aᴀ","category":"Quasiparticle or collective excitation"},
@@ -407,7 +409,7 @@ export default [
   {"id":"phonon","name":"phonon","symbol":"Ph","category":"Quasiparticle or collective excitation"},
   {"id":"phonon-polariton","name":"phonon polariton","symbol":"PhP","category":"Quasiparticle or collective excitation"},
   {"id":"photino","name":"photino","symbol":"γ̃","category":"Hypothetical superpartner","chargeThirds":0},
-  {"id":"photon","name":"photon","symbol":"γ","category":"Boson","chargeThirds":0,"aliases":["gamma photon","photons","γ"]},
+  {"id":"photon","name":"photon","symbol":"γ","category":"Boson","chargeThirds":0,"aliases":["photons","γ"]},
   {"id":"pines-demon","name":"pines' demon","symbol":"PD","category":"Quasiparticle or collective excitation","aliases":["pines demon","pines's demon"]},
   {"id":"pion","name":"pion","symbol":"π","category":"Meson","aliases":["pi meson","pions"]},
   {"id":"pionic-hydrogen","name":"pionic hydrogen","symbol":"πH","category":"Bound state","chargeThirds":0},

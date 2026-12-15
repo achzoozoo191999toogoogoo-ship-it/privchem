@@ -109,6 +109,12 @@ function sketchEditor(pane,changed) {
       const w=ctx.measureText(label).width+5;
       ctx.fillStyle='#fff';ctx.fillRect(x-w/2,y-11,w,22);
       ctx.fillStyle=v.kind?'#9c3900':v.element>118?'#00736e':colors[symbol]||'#10385f';ctx.fillText(label,x,y+1);
+      if(v.wavelength){
+        ctx.save();
+        ctx.font='600 11px Lato, sans-serif';
+        ctx.fillText(v.wavelength.value+' '+v.wavelength.unit,x,y+17,76);
+        ctx.restore();
+      }
     }
   }
   function commit(next) {

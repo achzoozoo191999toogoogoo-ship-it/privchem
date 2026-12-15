@@ -1,5 +1,6 @@
 import { elements, isotopes } from './data/elements.js';
 import particles,{antiElements} from './data/particles.js';
+import {photonAt,photonCategory,photons,units} from './data/photons.js';
 
 const byNumber=new Map(elements.map(e=>[e.number,e]));
 const bySymbol=new Map(elements.filter(e=>e.number<=118).map(e=>[e.symbol,e]));
@@ -18,33 +19,30 @@ const isotopeList=isotopes.map(i=>{
  const e=byNumber.get(i.number);
  return {...e,...i,category:i.number===1?'Hydrogen':'Other elements',aliases:i.mass?[e.name+'-'+i.mass,e.symbol+'-'+i.mass,i.mass+e.symbol]:[e.name]};
 });
-const key='privchem.customParticles';
-function readCustom(){
- try{
-  const list=JSON.parse(localStorage.getItem(key)||'[]');
-  return list.filter(e=>e.id?.startsWith('custom-')&&typeof e.name==='string'&&typeof e.symbol==='string');
- }catch{return [];}
-}
 export function speciesPicker(pane,choose){
  const box=pane.querySelector('.species');
  box.innerHTML=
  '<div class="species-tabs" role="group" aria-label="Drawing library"><button data-palette="elements">Elements</button><button data-palette="particles">Particles</button><button data-palette="isotopes">Isotopes</button></div>'+
  '<div class="species-find"><input id="species-query" type="search" autocomplete="off" spellcheck="false" aria-label="Search drawing library"><select aria-label="Filter drawing library"></select></div>'+
  '<div class="species-list" role="group" aria-label="Drawing choices"></div>'+
- '<div class="species-line"><output aria-live="polite"></output><button type="button" class="new-particle" hidden>+ Custom particle</button></div>'+
- '<div class="species-custom" hidden><input placeholder="Particle name" aria-label="Particle name"><input placeholder="Symbol" aria-label="Particle symbol"><button>Add</button><p role="status"></p></div>';
+ '<div class="species-line"><output aria-live="polite"></output><button type="button" class="spectrum-link" hidden>Photon wavelengths</button></div>'+
+ '<div class="photon-controls" hidden><label for="photon-length">Wavelength</label>'+
+ '<input id="photon-length" type="number" step="any" placeholder="Optional">'+
+ '<select aria-label="Wavelength unit"></select></div>';
  const find=s=>box.querySelector(s),q=find('input'),filter=find('select'),list=find('.species-list'),summary=find('output');
- const customForm=find('.species-custom'), create=find('.new-particle');
- const customParticles=readCustom();
- const pools={elements:elementList,particles:[...customParticles,...particleList],isotopes:isotopeList};
+ const link=find('.spectrum-link'),controls=find('.photon-controls'),length=find('#photon-length'),unit=controls.querySelector('select');
+ for(const u of Object.keys(units))unit.add(new Option(u,u));
+ const validLength=()=>length.valueAsNumber>0||(!length.required&&!length.value&&!length.validity.badInput);
+ const pools={elements:elementList,particles:particleList,isotopes:isotopeList};
  const prompts={elements:'Name, symbol or atomic number',particles:'Name, symbol or alias',isotopes:'Isotope name or element-mass'};
  let active='elements',selected=elementList.find(e=>e.number===6),selectedMode=active;
  const mass=pane.querySelector('[aria-label="Isotope mass number"]');
  const note=pane.querySelector('.species-current');
- const describe=(v,mode)=>v.id&&v.number?'Anti · #'+v.number:mode==='particles'?v.category:mode==='elements'?'#'+v.number:
+ const describe=(v,mode)=>v.wavelength?v.wavelength.value+' '+v.wavelength.unit:v.id&&v.number?'Anti · #'+v.number:mode==='particles'?v.category:mode==='elements'?'#'+v.number:
   byNumber.get(v.number).name+(v.mass?'-'+v.mass:' · unspecified mass');
  function current(){
   const s=selected;
+  if(!controls.hidden&&validLength()&&length.value)return photonAt(length.valueAsNumber,unit.value);
   if(selectedMode==='particles')return {kind:s.id,name:s.name,symbol:s.symbol,category:s.category,chargeThirds:s.chargeThirds};
   const n=Number(mass.value)||0;
   const label=selectedMode==='isotopes'&&s.mass==null?s.name:n?isotopeName(s.number,n):undefined;
@@ -53,13 +51,19 @@ export function speciesPicker(pane,choose){
  function update(){
   const v=current();
   const title=v.name||v.isotopeName||byNumber.get(v.element).name;
-  note.textContent=symbolFor(v)+'  '+title+(v.kind?' · free particle':' · #'+v.element);
+  note.textContent=!controls.hidden&&!validLength()?'Enter a positive wavelength':symbolFor(v)+'  '+title+(v.wavelength?'':v.kind?' · free particle':' · #'+v.element);
+  mass.hidden=!controls.hidden;
   mass.disabled=!!v.kind;
   pane.querySelector('[data-tool="atom"]').textContent=v.kind?'Particle':'Atom';
   choose();
  }
  function pick(entry){
   selected=entry;selectedMode=entry.id?'particles':active;
+  controls.hidden=entry.id!=='photon'&&!entry.wavelength;
+  length.required=!!entry.wavelength;
+  length.placeholder=entry.wavelength?'Required':'Optional';
+  length.value=entry.wavelength?.value??'';
+  unit.value=entry.wavelength?.unit||'nm';
   mass.value=entry.mass||'';
   update();
   for(const b of list.querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.entry===entry));
@@ -68,10 +72,12 @@ export function speciesPicker(pane,choose){
   const term=norm(q.value), stripped=compact(term);
   const scored=[];
   const showAnti=filter.value==='Anti-elements'||(active==='elements'&&!filter.value&&stripped.startsWith('anti')&&(stripped==='anti'||!'antimony'.startsWith(stripped)));
-  const pool=showAnti?antiElements:pools[active];
+  const pool=showAnti?antiElements:filter.value===photonCategory?photons:pools[active];
+  link.hidden=active!=='particles'||filter.value===photonCategory;
   for(const entry of pool){
    if(filter.value&&filter.value!==entry.category)continue;
    const aliases=[entry.name,entry.symbol,...entry.aliases||[]];
+   if(entry.wavelength)aliases.push('wavelength','wavelengths','photons');
    if(entry.number)aliases.push(String(entry.number),'#'+entry.number,'element '+entry.number);
    if(entry.mass)aliases.push(String(entry.mass));
    if(active==='isotopes')aliases.push(byNumber.get(entry.number).name);
@@ -103,7 +109,7 @@ export function speciesPicker(pane,choose){
   summary.textContent=scored.length+' of '+pool.length+' '+(showAnti?'anti-elements':active);
  }
  function tab(name){
-  active=name;q.value='';q.placeholder=prompts[name];customForm.hidden=true;create.hidden=name!=='particles';
+  active=name;q.value='';q.placeholder=prompts[name];
   for(const b of box.querySelectorAll('[data-palette]'))b.setAttribute('aria-pressed',String(b.dataset.palette===active));
   filter.replaceChildren(new Option('All '+name,''));
   for(const c of [...new Set(pools[name].map(v=>v.category))].sort())filter.add(new Option(c,c));
@@ -116,23 +122,10 @@ export function speciesPicker(pane,choose){
   else if(b.entry)pick(b.entry);
  });
  q.oninput=filter.onchange=render;
+ link.onclick=()=>{q.value='';filter.value=photonCategory;render();};
+ length.oninput=unit.onchange=update;
  q.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();const first=list.querySelector('button');if(first)pick(first.entry);}};
  mass.oninput=()=>{if(!mass.value||mass.validity.valid)update();};
- create.onclick=()=>{customForm.hidden=!customForm.hidden;if(!customForm.hidden){customForm.querySelector('input').value=q.value;customForm.querySelector('input').focus();}};
- customForm.querySelector('button').onclick=()=>{
-  const [nameField,symbolField]=customForm.querySelectorAll('input');
-  const name=nameField.value.trim().toLowerCase(),symbol=symbolField.value.trim();
-  const warn=customForm.querySelector('p');
-  if(!name||!symbol){warn.textContent='Enter both a name and a symbol.';return;}
-  const existing=pools.particles.find(p=>p.name===name);
-  const added=existing||{id:'custom-'+crypto.randomUUID(),name,symbol,category:'Custom particles'};
-  if(!existing){
-   try{localStorage.setItem(key,JSON.stringify([added,...customParticles]));}
-   catch{warn.textContent='Could not save this particle in this browser.';return;}
-   customParticles.unshift(added);pools.particles.unshift(added);
-  }
-  tab('particles');q.value=name;symbolField.value='';warn.textContent='';render();pick(added);
- };
  tab(active);
- return {current,valid:()=>mass.disabled||mass.checkValidity()};
+ return {current,valid:()=>!controls.hidden?validLength():mass.disabled||mass.checkValidity()};
 }
