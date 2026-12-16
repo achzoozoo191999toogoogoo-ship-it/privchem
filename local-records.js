@@ -6,8 +6,10 @@ import {photonAt,photonCategory,units,fixedWavelength} from './data/photons.js';
 // Browser-profile ownership is a local editing guard, not authentication.
 // The creator ID is a random public label. No credentials go into a record.
 const listKey='privchem.created', profileKey='privchem.creatorId';
-const local=r=>Number.isSafeInteger(r?.local)&&r.local>0&&r.fid==null&&r.robloxFid==null;
+const local=r=>Number.isSafeInteger(r?.local)&&r.local>0&&r.fid==null&&!r.catalogEntry;
 const atomNames=new Map(elements.map(e=>[e.number,e.name]));
+const previousNames=new Map(elements.filter(e=>e.previousSymbol||e.previousName)
+  .map(e=>[e.number,e.previousName||'element '+e.number]));
 function profile(){
   let id=localStorage.getItem(profileKey);
   if(!id){
@@ -31,10 +33,11 @@ function updateIsotopes(r){
   try{({record,title}=drawingRecord(restoreSketch(diagram)));}catch{return false;}
   // Preserve custom draft titles. Older versions used either the raw
   // isotope formula or a list of element names as the default title.
-  const labels=original.map(a=>a.isotopeName||atomNames.get(a.element)+(a.isotope?'-'+a.isotope:''));
+  const labels=original.map(a=>a.isotopeName||(previousNames.get(a.element)||atomNames.get(a.element))+(a.isotope?'-'+a.isotope:''));
   const oldTitle=grouped([...new Set(labels),...r.diagram.particles?.map(p=>p.name)||[]],';');
   if(!r.name||r.name===oldTitle||r.name===r.formula)r.name=title;
-  for(const k of ['aliases','drawingLabels','formula','unknownMass'])r[k]=record[k];
+  for(const k of ['aliases','drawingLabels','unknownMass'])r[k]=record[k];
+  if(!r.smiles&&!r.structureSmiles)r.formula=record.formula;
   r.diagram=diagram;
   return true;
 }

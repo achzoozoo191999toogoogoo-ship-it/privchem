@@ -73,6 +73,7 @@ async function compute({smiles,diagram,input}){
  if(!input&&!smiles&&!diagram?.atoms?.length)return particles.length?asGame(particles.join(';'),parts):{};
  const {largeStructure,largeInfo}=await load('numbers.js');
  const {alkylDiagram,alkylName}=await load('fictional-alkyl.js');
+ const {parseIsotopeHydride,isotopeHydrideName}=await load('isotope-hydrides.js');
  if(input){
   const parsed=largeStructure(input)||alkylDiagram(input);
   if(parsed)return parsed;
@@ -115,23 +116,26 @@ async function compute({smiles,diagram,input}){
    }
    const large=largeStructure(name)||alkylDiagram(name);
    if(large)return large;
+   const hydride=parseIsotopeHydride(name,rd);
+   if(hydride)return hydride;
    const s=cages.cageSmiles(name)||coord.coordinationSmiles(rd,name)||readFragment(name)||heterocycleSmiles(rd,name);
    if(s)return {smiles:s};
    const game=extended.parseExtendedName(name,parse,rd);
    if(game)return game;
-   const parsed=parse(name);
+   const parsed=parse(extended.expandIsotopeNames(name));
    return parsed?{smiles:parsed}:null;
   };
   const {default:library,rays}=await load('data/particles.js');
   const {photonAt,units}=await load('data/photons.js');
   const norm=s=>s.trim().toLowerCase().replace(/[‐‑–−]/g,'-');
+  const aliasedParticles=[...rays,library.find(e=>e.id==='hookium')];
   const fragments=input.split(';').map(x=>x.trim());
   const free=[],structures=[];
   for(const term of fragments){
    if(!term)return null;
    const wave=term.match(/^(.+?)\s*\(([\d.]+(?:e[+-]?\d+)?)\s*([a-zµÅ]+)\)$/i);
    const key=norm(wave?wave[1]:term);
-   const matching=rays.filter(e=>e.aliases?.some(a=>norm(a)===key));
+   const matching=aliasedParticles.filter(e=>e.aliases?.some(a=>norm(a)===key));
    const p=library.find(e=>norm(e.name)===key)||(matching.length===1&&matching[0]);
    if(wave&&p&&(p.wavelength&&!p.fixed||p.id==='photon')){
     const value=Number(wave[2]),unit=wave[3];
@@ -183,7 +187,8 @@ async function compute({smiles,diagram,input}){
     asName(porphyrin,'PrivChem · porphyrin checked with OPSIN and RDKit');
   }
   const game=(!s&&alkylName(d))||extended.extendedName({smiles:s,diagram:d&&{...d,particles:[]}},rd,standard,
-   {parse,rawName:s=>withMol(rd,s,m=>octet.iupacName(toGraph(m,elements)))});
+   {parse,rawName:s=>withMol(rd,s,m=>octet.iupacName(toGraph(m,elements)))})||
+   isotopeHydrideName({smiles:s,diagram:d},rd);
   if(game)return asGame(game);
   const name=standard(s);
   if(name)return asName(name,verified);

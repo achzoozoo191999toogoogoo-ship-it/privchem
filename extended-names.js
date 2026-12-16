@@ -1,9 +1,10 @@
 // PrivChem extensions, not official substituent names or assumed valence states.
-// A supported -anyl prefix represents a single terminal atom bonded to carbon.
+// A supported -anyl prefix represents a single terminal atom. Verify each
+// substitution by reconstructing the original atom, position and bond.
 // Use an absent halogen as a reversible label while naming the parent structure.
 // No proxy atom, formula or molecular weight is returned to the caller.
-import {elements,isotopes} from './data/elements.js?v=isotopes4';
-import {modernName} from './modern-names.js';
+import {elements,isotopes} from './data/elements.js?v=isotopes5';
+import {modernName} from './modern-names.js?v=names9';
 
 const byNumber=new Map(elements.map(e=>[e.number,e]));
 const bySymbol=new Map(elements.filter(e=>e.number<=118).map(e=>[e.symbol,e]));
@@ -11,17 +12,32 @@ const names=new Map(),prefixes=new Map(),byIdentity=new Map();
 const labels=[['iodo',53],['bromo',35],['chloro',17],['fluoro',9]];
 const stem=name=>name.replace(/(?:ium|um|ine|on)$/,'');
 const key=(number,mass)=>number+':'+(mass||0);
+const nameKey=s=>s.normalize('NFKC').trim().toLowerCase().replace(/[‐‑–−]/g,'-');
 function register(element,iso){
   const name=iso?.name||element.name;
   const base=stem(name);
   const entry={...element,name,mass:iso?.mass||0,isotopeName:iso?.name,prefix:base+(element.number===1?'io':'anyl')};
-  names.set(name,entry);
-  for(const alias of iso?.aliases||[])names.set(alias,entry);
-  if(iso?.mass)names.set(element.name+'-'+iso.mass,entry);
+  names.set(nameKey(name),entry);
+  if(!iso)for(const alias of element.aliases||[])names.set(nameKey(alias),entry);
+  // Keep the old numbered placeholders searchable. Former symbols can
+  // now belong to different elements, so never infer identity from them.
+  if(!iso&&element.number>118)names.set('element '+element.number,entry);
+  if(iso){
+    // Always retain the element identity, even for a fictional isotope.
+    // ¹⁸⁹Sc, [189Sc], Sc-189 and scandium-189 refer to the same atom.
+    const code=iso.mass+element.symbol;
+    for(const alias of [element.name+'-'+iso.mass,element.symbol+'-'+iso.mass,
+        code,'['+code+']','^'+code,iso.formerSymbol,...iso.aliases||[]]){
+      if(alias)names.set(nameKey(alias),entry);
+    }
+  }
   if(!iso||iso.mass)byIdentity.set(key(entry.number,entry.mass),entry);
   // RDKit rejects the single-bond model for radon, so keep it standalone.
-  if(!name.includes(' ')&&(element.number===1||element.number>=85&&element.number!==86)){
+  if(!name.includes(' ')&&element.number!==86){
     prefixes.set(entry.prefix,entry);
+    for(const alias of (iso||element).aliases||[]){
+      if(/^[a-z]{4,}$/i.test(alias))prefixes.set(stem(nameKey(alias))+(element.number===1?'io':'anyl'),entry);
+    }
     // Preserve the two older PrivChem spelling aliases.
     if(!iso&&(element.number===117||element.number===118))prefixes.set(base+'io',entry);
   }
@@ -30,6 +46,16 @@ for(const e of elements)if(e.number>=85)register(e);
 for(const iso of isotopes)register(byNumber.get(iso.number),iso);
 const pattern=new RegExp([...prefixes.keys()].sort((a,b)=>b.length-a.length).join('|'),'gi');
 const token=e=>'['+(e.mass||'')+e.symbol+']';
+// OPSIN treats several historical names as ordinary elements, notably
+// columbium as niobium. Supply the isotope explicitly inside longer names.
+const expansions=new Map(isotopes.filter(i=>i.fictional).map(({number,mass,name})=>{
+  const e=byNumber.get(number);
+  return [name,'('+mass+e.symbol+')'+e.name];
+}));
+const embedded=new RegExp('(?:'+[...expansions.keys()].join('|')+')\\b','gi');
+export function expandIsotopeNames(input){
+  return input.replace(embedded,n=>expansions.get(n.toLowerCase()));
+}
 // H–H needs a separate rule: replacing both hydrogens by placeholders
 // would name an interhalogen instead of a hydrogen isotopologue.
 const hydrogenPairs=new Map();
@@ -45,7 +71,7 @@ const vertex=(e,id,x,y)=>({id,x,y,symbol:e.symbol,element:e.number,charge:0,isot
 function lookup(a){
   const n=a.element||bySymbol.get(a.symbol)?.number;
   if(a.isotopeName){
-    const named=names.get(a.isotopeName);
+    const named=names.get(nameKey(a.isotopeName));
     if(named?.number===n&&named.mass===(a.isotope||0))return named;
     return null;
   }
@@ -59,11 +85,12 @@ function withMol(rd,text,run){
     return run(m,JSON.parse(m.get_json()).molecules[0]);
   }finally{m?.delete();}
 }
-function terminal(graph,index,hydrogen){
+function terminal(graph,index,entry){
   const edges=graph.bonds.filter(b=>b.atoms.includes(index));
   if(edges.length!==1||(edges[0].bo||1)!==1)return false;
   const other=edges[0].atoms.find(i=>i!==index);
-  return hydrogen||(graph.atoms[other].z||6)===6;
+  const z=graph.atoms[other].z||6;
+  return entry.number===1||z===6||entry.isotopeName&&z!==1;
 }
 function bondList(graph){
   return graph.bonds.map(({atoms:[a,b],bo})=>({a:a+1,b:b+1,order:bo||1}));
@@ -71,7 +98,7 @@ function bondList(graph){
 
 export function parseExtendedName(input,parseStandard,rd){
   const text=input.trim().replace(/[‐‑–−]/g,'-');
-  const single=names.get(text.toLowerCase());
+  const single=names.get(nameKey(text));
   if(single)return single.number<=118?{smiles:token(single)}:
     {diagram:{atoms:[vertex(single,1,0,0)],bonds:[],particles:[]}};
   const pair=hydrogenPairs.get(text.toLowerCase());
@@ -102,7 +129,7 @@ export function parseExtendedName(input,parseStandard,rd){
     for(const [i,a] of g.atoms.entries()){
       const e=sub.get(a.z);
       if(!e)continue;
-      if(a.chg||a.isotope||a.impHs||a.nRad||!terminal(g,i,e.number===1))return null;
+      if(a.chg||a.isotope||a.impHs||a.nRad||!terminal(g,i,e))return null;
       seen.add(e);
       replacements.set(byNumber.get(a.z).symbol,e);
     }
@@ -151,7 +178,7 @@ function proxyBlock(atoms,bonds,marks){
 function fromDiagram({atoms,bonds,particles},rd,nameStandard){
   if(!atoms?.length||particles?.length||!bonds)return null;
   const taken=new Set(atoms.map(a=>a.element||bySymbol.get(a.symbol)?.number));
-  if(![...taken].some(n=>n>=85)&&!taken.has(1)&&atoms.length!==1)return null;
+  if(![...taken].some(n=>n>=85)&&!atoms.some(a=>a.isotope))return null;
   if(atoms.some(a=>a.radical)||bonds.some(b=>b.style&&!['single','double','triple'].includes(b.style)))return null;
   const available=labels.filter(([,z])=>!taken.has(z));
   const assigned=new Map(),marks=new Map();
@@ -167,7 +194,9 @@ function fromDiagram({atoms,bonds,particles},rd,nameStandard){
     const edges=bonds.filter(b=>b.a===a.id||b.b===a.id);
     if(edges.length!==1||(edges[0].order||1)!==1)return null;
     const other=atoms.find(v=>v.id===(edges[0].a===a.id?edges[0].b:edges[0].a));
-    if(!other||e.number!==1&&(other.element||bySymbol.get(other.symbol)?.number)!==6)return null;
+    if(!other)return null;
+    const otherZ=other.element||bySymbol.get(other.symbol)?.number;
+    if(e.number!==1&&otherZ!==6&&(!e.isotopeName||otherZ===1))return null;
     if(!assigned.has(e)){
       if(!available.length)return null;
       assigned.set(e,available.shift());
@@ -175,6 +204,13 @@ function fromDiagram({atoms,bonds,particles},rd,nameStandard){
     marks.set(i,assigned.get(e));
   }
   if(!marks.size)return null;
+  const ordinary=atoms.filter((_,i)=>!marks.has(i));
+  if(ordinary.length===1&&assigned.size===1){
+    const [entry]=assigned.keys(),parent=ordinary[0];
+    const root=({7:'azane',8:'oxidane',15:'phosphane',16:'sulfane',14:'silane'})[parent.element];
+    if(root&&entry.isotopeName&&entry.number!==1&&!parent.charge&&!parent.isotope&&marks.size<=4)
+      return ['','','di','tri','tetra'][marks.size]+entry.prefix+root;
+  }
   return withMol(rd,proxyBlock(atoms,bonds,marks),m=>{
     const s=m.get_smiles();
     if(s.includes('.'))return null;
@@ -229,9 +265,9 @@ export function extendedName({smiles,diagram},rd,nameStandard,tools={}){
   if(!smiles)return diagram?fromDiagram(diagram,rd,nameStandard):null;
   if(!smiles.includes('[')||/[.*>]/.test(smiles))return null;
   return withMol(rd,smiles,(mol,g)=>{
-    // RDKit infers unpaired electrons on isolated atoms and on a few of
-    // the heavy atom labels. Avoid dropping a radical on the parent.
-    if(g.atoms.some(a=>(a.nRad&&(a.z||6)<85&&g.atoms.length>1)||a.z>=85&&a.impHs))return null;
+    // RDKit can infer unpaired electrons on a terminal isotope (e.g. Be).
+    // Only registered labels are eligible. Reject radicals on the parent.
+    if(g.atoms.some(a=>a.nRad&&g.atoms.length>1&&!byIdentity.has(key(a.z||6,a.isotope))))return null;
     const atoms=g.atoms.map((a,i)=>({id:i+1,element:a.z||6,isotope:a.isotope,charge:a.chg,hydrogens:a.impHs}));
     const hydrogen=hydrogenName(mol,atoms,rd,tools);
     if(hydrogen)return hydrogen;

@@ -16,14 +16,14 @@ To preview a clone, run `python -m http.server 8080 --bind 127.0.0.1` in the roo
 
 | Batch | FIDs | Count |
 | --- | --- | ---: |
-| Early Roblox submissions | 1–2,968 except 2,821 | 2,967 |
+| Early submissions | 1–2,968 except 2,821 | 2,967 |
 | Original | 2,969–2,002,968 | 2,000,000 |
 | Expansion | 2,002,969–10,317,616 | 8,314,648 |
-| Later Roblox submissions | 10,317,617–10,317,795 | 179 |
+| Later submissions | 10,317,617–10,317,795 | 179 |
 
-The original trillion-based FIDs can also be looked up. The [Roblox collection](https://achzoozoo191999toogoogoo-ship-it.github.io/privchem/#search/Roblox) is a one-time snapshot of 3,146 public game submissions on December 15, 2026. FID 2,821 was empty. Game FIDs 2,002,969–2,003,147 overlapped existing web records. Search “FID 2003147” to see both matches. Each compound page uses its unique current FID. The two million shared records use the same verified catalog on both platforms. Accounts, creator IDs, private settings and free-text descriptions are excluded.
+The 3,146 submitted records are included in the total. FID 2,821 was empty. Some older numbers now refer to two records. Search “FID 2003147” to see both matches. Each page uses its current FID. Search also accepts the original trillion-based FIDs.
 
-Roblox records preserve the submitted title, archived structure and available calculated name separately. Some names use the game's component conventions for fictional particles. Missing names were supplemented where OPSIN reproduced the structure or its standard InChIKey. A diagram can have a graph-matching name without being chemically valid. FIDs 3 and 4 retain the original drawings without a verified systematic name. The Roblox files use 128 rows per gzip chunk with a separate compact search index.
+Submitted records preserve the title, structure and available calculated name separately. FIDs 3 and 4 retain the original drawings without a verified systematic name. The archive uses 128 rows per gzip chunk with a compact search index.
 
 The first batch uses OpenClatura with OPSIN checks. The expansion uses 56 parent structures with named substituent positions and explicit salt records. Individual OPSIN checks covered each salt, every D/T record and a sample of the other entries. Templates may give alternative systematic names. The catalog makes no claim that a structure has been made, is stable, is safe, or remains absent from PubChem.
 
@@ -33,21 +33,89 @@ The browser retrieves compressed data chunks as needed. FID lookups and special 
 
 ## Drawing library
 
-[Components](https://achzoozoo191999toogoogoo-ship-it.github.io/privchem/#create/components) contains 520 editable structures in 14 categories. Click a template to add it to the canvas. Drag a bond to connect atoms. Undo removes the last change. Search by name, alias, category or SMILES. The editor rejects common valence errors. It cannot predict physical stability.
+[Components](https://achzoozoo191999toogoogoo-ship-it.github.io/privchem/#create/components) contains 522 editable structures in 15 categories, including porphyrin and corrin. Click a template to add it to the canvas. Drag a bond to connect atoms. Clean layout repositions atoms while preserving bonds and labels. Undo restores the previous drawing. Search by name, alias, category or SMILES. The editor rejects common valence errors. It cannot predict physical stability.
 
-Open [Create → Draw](https://achzoozoo191999toogoogoo-ship-it.github.io/privchem/#create/draw) and choose Elements, Particles or Isotopes. Filter Elements or Particles by **Anti-elements** to browse antihydrogen through antigalileum in order. Anti-elements use overbars and behave as free particles in the drawing.
+Choose [All](https://achzoozoo191999toogoogoo-ship-it.github.io/privchem/#create/all) to search elements, components, particles and isotopes together. Rays and anti-elements appear once each. The Anti-elements filter lists antihydrogen through antigalileum. **Hookium** (Hₖ) represents [Hooke’s atom](https://rsc.anu.edu.au/~pgill/papers/091HookCorr.pdf) as a free particle. Find it by either name or by “harmonium”.
 
 Choose [Particles → Rays & light](https://achzoozoo191999toogoogoo-ship-it.github.io/privchem/#create/rays) and select a preset. You can change the wavelength for radio waves, microwaves, infrared light, visible light, ultraviolet light, X-rays and gamma rays. The labels use [NASA’s approximate ranges](https://imagine.gsfc.nasa.gov/science/toolbox/spectrum_chart.html). Visible color presets are examples. Saved drawings preserve the wavelength value and unit. Names include the wavelength only for custom values. The picker has 169 entries including historical, disproven, speculative and unofficial labels. The category and description explain their status.
 
 The cosmic ray (CR) represents an unspecified [high-energy particle from space](https://science.nasa.gov/universe/glossary/). Its charge depends on the particle. A full wave of the fictional Planck ray (γₚ) spans two Planck lengths. Its half-wave and a full wave of the ethereal ray (γₑ) each span one [Planck length](https://physics.nist.gov/cuu/pdf/RevModPhys.97.025002.pdf#page=45).
 
-The [element and isotope list](data/elements.js) identifies atoms by number so duplicate game symbols remain distinct. Numbers 293–310 have numeric labels. The fictional isotopes include integralium (ukrainium-311), icebombium (vaticanium-300), waterclosetium (proserpinium-312), aeschinon (oganesson-306) and geigeron (oganesson-285). Elements 322–325 are antarticium (Aq), finlandium (Fd), swissium (Sw) and perserverantium (Pv). Calculated names use aluminium and caesium. Searches also accept aluminum and cesium. The [particle list](data/particles.js) includes real, hypothetical and fictional entries, some with drawing-specific symbols. PrivChem preserves the drawing when a chemical format cannot represent its components.
+The [element and isotope list](data/elements.js) identifies atoms by number so entries with the same symbol remain distinct. The fictional isotopes include integralium (ukrainium-311), icebombium (vaticanium-300), waterclosetium (proserpinium-312), aeschinon (oganesson-306) and geigeron (oganesson-285). Elements 322–325 are antarticium (Aq), finlandium (Fd), swissium (Sw) and perserverantium (Pv). Calculated names use aluminium and caesium. Searches also accept aluminum and cesium. The [particle list](data/particles.js) includes real, hypothetical and fictional entries, some with drawing-specific symbols. PrivChem preserves the drawing when a chemical format cannot represent its components.
 
-Fictional names and symbols adapt the game configuration and the [Fandomium periodic table](https://fandomium.fandom.com/wiki/Periodic_table) by Fandomium contributors under [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). Particle names include entries from the Wikipedia lists of [quasiparticles](https://en.wikipedia.org/wiki/List_of_quasiparticles) and [hypothetical particles](https://en.wikipedia.org/wiki/List_of_hypothetical_particles).
+Fictional names and symbols adapt the original PrivChem configuration and the [Fandomium periodic table](https://fandomium.fandom.com/wiki/Periodic_table) by Fandomium contributors under [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). Particle names include entries from the Wikipedia lists of [quasiparticles](https://en.wikipedia.org/wiki/List_of_quasiparticles) and [hypothetical particles](https://en.wikipedia.org/wiki/List_of_hypothetical_particles).
+
+## PrivChem elements and isotopes
+
+PrivChem uses fictional names and symbols above element 118. The new scientist names follow the scientist category in [IUPAC’s guidance](https://iupac.org/recommendation/how-to-name-new-chemical-elements/). These choices are specific to this catalog. Element 235 is **austrium** (Ai). Its old spelling still works in search. Element 174 is **adamsium** (Ad), named for John Couch Adams, so **aldebaranium** can identify ytterbium-187. Saved drawings distinguish them by atomic number.
+
+| Number | Symbol | Name | Namesake |
+| ---: | --- | --- | --- |
+| 293 | Ut | massachusettium | — |
+| 294 | We | websterium | — |
+| 295 | Nf | norfolkium | — |
+| 296 | Ly | libyum | — |
+| 297 | Ju | junium | — |
+| 298 | Ve | vestium | — |
+| 299 | Ss | massalium | — |
+| 300 | Rc | herculium | — |
+| 301 | Ky | kekrymennium | — |
+| 302 | Nt | noetherium | Emmy Noether |
+| 303 | Wi | wignerium | Eugene Wigner |
+| 304 | Fo | fockium | Vladimir Fock |
+| 305 | Yk | yukawium | Hideki Yukawa |
+| 306 | Bg | betelgeusium | Betelgeuse |
+| 307 | Hh | herschelium | Caroline Herschel |
+| 308 | Lt | leavittium | Henrietta Swan Leavitt |
+| 309 | Py | paynium | Cecilia Payne-Gaposchkin |
+| 310 | Jn | janssenium | Pierre Janssen |
+
+### Named isotopes
+
+These labels and mass numbers are fictional catalog entries. The [IAEA nuclide data](https://www-nds.iaea.org/relnsd/vcharthtml/api_v0_guide.html) served as a reference for choosing unspecified masses. A mass number identifies an isotope and does not supply a measured atomic weight. Search the drawing library by name or by a label such as `119Nb`. PrivChem uses **protiolithium** for a single bond between hydrogen-1 and lithium.
+
+| Name | Parent and mass number | Label |
+| --- | --- | --- |
+| glucinium | beryllium-18 | 18Be |
+| muriatine | chlorine-55 | 55Cl |
+| gadenium | scandium-189 | 189Sc |
+| columbium | niobium-119 | 119Nb |
+| pelopium | niobium-120 | 120Nb |
+| masurium | technetium-125 | 125Tc |
+| danubium | technetium-126 | 126Tc |
+| melinum | cadmium-137 | 137Cd |
+| tyrium | neodymium-166 | 166Nd |
+| florentium | promethium-168 | 168Pm |
+| illinium | promethium-169 | 169Pm |
+| odinium | samarium-171 | 171Sm |
+| aldebaranium | ytterbium-187 | 187Yb |
+| spectrium | ytterbium-188 | 188Yb |
+| cassiopeium | lutetium-191 | 191Lu |
+| jargonium | hafnium-193 | 193Hf |
+| norwegium | hafnium-194 | 194Hf |
+| norium | hafnium-195 | 195Hf |
+| helvetine | astatine-232 | 232At |
+| alabamine | astatine-233 | 233At |
+| niton | radon-234 | 234Rn |
+| virginium | francium-236 | 236Fr |
+| masrium | radium-237 | 237Ra |
+| brevium | protactinium-242 | 242Pa |
+| meitnium | protactinium-243 | 243Pa |
+| klaprothium | uranium-258 | 258U |
+| ausonium | neptunium-247 | 247Np |
+| extremium | plutonium-250 | 250Pu |
+| esperium | plutonium-251 | 251Pu |
+| athenium | einsteinium-260 | 260Es |
+| centurium | fermium-239 | 239Fm |
+| phoenicium | fermium-262 | 262Fm |
+| joliotium | nobelium-265 | 265No |
+| kurchatovium | rutherfordium-270 | 270Rf |
+| hahnium | meitnerium-285 | 285Mt |
+| messalinium | meitnerium-286 | 286Mt |
 
 ## Local structure naming
 
-All three Create modes calculate the name from the structure before enabling Save. Opening an older draft, community record or game entry refreshes its calculated name from the saved structure. Recalculation preserves custom titles and writes back only to drafts owned by the current browser profile. Display conventions include butan-2-ol, deuterio and tritio groups, signed oxidation numbers such as platinum(+1), and methylgalileum for the fictional G–C structure. A separate worker runs [Octet Draw](https://github.com/SamChemMan/Octet-Draw) to generate candidate names. PrivChem reads those names back with OPSIN and compares the canonical isomeric SMILES with RDKit. PrivChem also checks exact cage structures and applies rules for selected coordination compounds. Use the arrow tool to draw coordinate bonds in the donor-to-metal direction.
+All three Create modes calculate the name from the structure before enabling Save. Opening an older draft, community record or archived submission refreshes its calculated name from the saved structure. Recalculation preserves custom titles and writes back only to drafts owned by the current browser profile. Display conventions include butan-2-ol, deuterio and tritio groups, signed oxidation numbers such as platinum(+1), and methylgalileum for the fictional G–C structure. A separate worker runs [Octet Draw](https://github.com/SamChemMan/Octet-Draw) to generate candidate names. PrivChem reads those names back with OPSIN and compares the canonical isomeric SMILES with RDKit. PrivChem also checks exact cage structures and applies rules for selected coordination compounds. Use the arrow tool to draw coordinate bonds in the donor-to-metal direction.
 
 The calculator matches the component library by canonical structure and also tries structure-derived names for chains and rings. It cannot guarantee a preferred IUPAC name for every structure. The source line distinguishes PrivChem conventions, such as `tennessanylacetic acid` for `[Ts]CC(=O)O`. When no name is available, [composition](https://iupac.qmul.ac.uk/BriefGuide/inorganic.html) appears separately from the systematic name. Composition alone cannot distinguish isomers. The calculator never substitutes the user title for a calculated name.
 
@@ -65,6 +133,6 @@ Each catalog record has a dedicated [compound page](https://achzoozoo191999toogo
 
 Choose **Save draft** to keep a creation in this browser. People sharing a browser profile share access to local data. Export from Saved before clearing storage. Open a draft under Saved or use Create and choose **Publish to PrivChem** to share the title, names and structure permanently. Public records are unverified. The database assigns FIDs starting at 10317796. Each publication uses a stable retry key. Only its publisher can edit it, and updates retain the FID. See **Saved → My publications** on any signed-in device. The public view omits emails, account IDs and retry keys. Archived records remain read-only.
 
-**Check for duplicates** compares structures in the browser. Publishing also runs this check. The browser downloads a formula index shard from [the generated archive](tools/index-formulas.py), checks the game archive and asks the public view for community candidates by formula or drawing type. Matching uses graph identity, including charge, isotopes and specified stereochemistry. For eligible structures the browser sends the standard InChIKey to PubChem and compares returned structures. Fictional elements, particle drawings and structures without a supported standard key use PrivChem alone. Matches and failed lookups stop publication. A private draft can still be saved. This browser check cannot guarantee uniqueness across simultaneous submissions or unreadable legacy drawings.
+**Publish to PrivChem** automatically checks for duplicate structures, including when publishing a saved draft. The browser downloads a formula index shard from [the generated archive](tools/index-formulas.py), checks the archived submissions and asks the public view for community candidates by formula or drawing type. Matching uses graph identity, including charge, isotopes and specified stereochemistry. For eligible structures the browser sends the standard InChIKey to PubChem and compares returned structures. Fictional elements, particle drawings and structures without a supported standard key use PrivChem alone. Matches and failed lookups stop publication. A private draft can still be saved. This browser check cannot guarantee uniqueness across simultaneous submissions or unreadable legacy drawings.
 
 Searches send the query to Supabase to find community submissions. The search history, name imports and automatic name calculations stay in this browser. Choosing “Look up IUPAC name” shares the calculated InChIKey with PubChem and checks the returned structure locally. The site bundles [Supabase Auth](vendor/supabase/LICENSE.txt), [RDKit.js](vendor/rdkit/LICENSE.txt) and [Lato](vendor/lato/LICENSE). PrivChem is an independent project inspired by [PubChem](https://pubchem.ncbi.nlm.nih.gov/).

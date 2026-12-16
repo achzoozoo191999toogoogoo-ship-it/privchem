@@ -7,9 +7,9 @@ import {checkSketch} from './structure-check.js';
 import fragments from './data/fragments.js';
 
 import { speciesPicker, symbolFor } from './species.js';
-import { drawDiagram } from './roblox-diagram.js';
+import { drawDiagram } from './diagram.js';
 import {defaultWavelength} from './data/photons.js';
-import {checkDuplicates,checkMessage} from './duplicate-check.js';
+import {checkMessage} from './duplicate-check.js';
 import { drawingRecord, restoreSketch, chargeLabel } from './drawing-record.js';
 const colors = {N:'#1653bd', O:'#d23a32', S:'#a37600', P:'#bd5208', Cl:'#077a60', F:'#077a60', Br:'#aa3530'};
 const nightColors = {N:'#8ab4ff', O:'#ff8078', S:'#ffdc70', P:'#ffab68', Cl:'#65e3b9', F:'#6ae5c0', Br:'#ff9478', I:'#d7adff'};
@@ -30,7 +30,8 @@ export function sketchFor(rd,smiles) {
         atoms.push({symbol:atom[1],x:Number(atom[2])*32,y:-Number(atom[3])*32,
           mass:Number(flags.match(/MASS=(\d+)/)?.[1]||0),charge:Number(flags.match(/CHG=(-?\d+)/)?.[1]||0),rad:flags.includes('RAD=2')});
       }
-      const bond=line.match(/^M  V30 \d+ ([1239]) (\d+) (\d+)$/);
+      // An unspecified double-bond configuration still carries connectivity.
+      const bond=line.match(/^M  V30 \d+ ([1239]) (\d+) (\d+)(?: CFG=2)?$/);
       if(bond) bonds.push({order:+bond[1],a:+bond[2]-1,b:+bond[3]-1});
     }
     if(!atoms.length || smilesFor(rd,{atoms,bonds})!==mol.get_smiles()) {
@@ -61,6 +62,8 @@ function sketchEditor(pane,changed) {
   };
   const picker=speciesPicker(pane,()=>select('atom'),insert);
   const undo=pane.querySelector('[data-tool="undo"]');
+  const clean=pane.querySelector('[data-tool="clean"]');
+  let cleaning=false;
   const empty=pane.querySelector('.cr-draw-help');
   let tool='1', sketch={atoms:[],bonds:[]}, zoom=1, down=null;
   const history=[];
@@ -89,6 +92,7 @@ function sketchEditor(pane,changed) {
     ctx.translate(-width/2,-height/2);
     empty.hidden=!!sketch.atoms.length || !!down;
     undo.disabled=!history.length;
+    clean.disabled=cleaning||!sketch.atoms.length;
     function line(a,b,order,color) {
       const d=distance(a,b);
       if(!d) return;
@@ -174,9 +178,39 @@ function sketchEditor(pane,changed) {
       notice.textContent='Added '+entry.name+'. Drag between atoms to join components, or use Undo to remove it.';
     }catch(error){notice.textContent=error.message||'Could not place this component.';}
   }
+  async function organize(){
+    if(cleaning||!sketch.atoms.length)return;
+    const original=sketch;
+    cleaning=clean.disabled=true;
+    notice.textContent='Arranging the drawing…';
+    try{
+      const [rd,{cleanLayout}]=await Promise.all([preload(),import('./clean-layout.js?v=names9')]);
+      if(!canvas.isConnected||canvas.closest('[inert]')||original!==sketch)return;
+      const layout=cleanLayout(rd,original);
+      if(layout?.atoms?.length!==original.atoms.length)throw Error();
+      // Only accept coordinates, never replacement atoms or bonds.
+      const atoms=original.atoms.map((atom,i)=>{
+        const {x,y}=layout.atoms[i];
+        if(!Number.isFinite(x)||!Number.isFinite(y))throw Error();
+        return {...atom,x,y};
+      });
+      const next={...original,atoms};
+      fit(next);
+      if(atoms.some((a,i)=>a.x!==original.atoms[i].x||a.y!==original.atoms[i].y)){
+        commit(next);
+        notice.textContent='Layout cleaned. Use Undo to restore the previous positions.';
+      }else{
+        paint();
+        notice.textContent='The drawing is already aligned.';
+      }
+    }catch{
+      notice.textContent='Could not clean this layout. The original drawing is unchanged.';
+    }finally{cleaning=false;clean.disabled=!sketch.atoms.length;}
+  }
   pane.onclick=e=>{
     const cmd=e.target.closest('[data-tool]')?.dataset.tool;
     if(!cmd) return;
+    if(cmd==='clean')return organize();
     if(cmd==='undo') {if(history.length) {sketch=history.pop();fit(sketch);paint();notice.textContent=tip;changed();}}
     else if(cmd==='clear') {if(sketch.atoms.length) commit({atoms:[],bonds:[]});}
     else if(cmd==='in'||cmd==='out') {zoom=Math.min(4,Math.max(.0001,zoom*(cmd==='in'?1.25:.8)));paint();}
@@ -339,6 +373,7 @@ export function renderCreate(container,{onSave,initial,updating=false}={}) {
               <button data-tool="plus" aria-label="Increase charge">+</button><button data-tool="minus" aria-label="Decrease charge">−</button>
               <button data-tool="rad" title="Radical" aria-label="Toggle radical">•</button>
               <button data-tool="move">Move</button><button data-tool="erase">Erase</button>
+              <button data-tool="clean" title="Reposition atoms without changing bonds">Clean layout</button>
               <button data-tool="undo">Undo</button><button data-tool="clear">Clear</button>
               <button data-tool="out" aria-label="Zoom out">−×</button><button data-tool="in" aria-label="Zoom in">+×</button>
               <button class="cr-grid" type="button" aria-pressed="true"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M1 1h2v2H1zM6 1h2v2H6zM11 1h2v2h-2zM1 6h2v2H1zM6 6h2v2H6zM11 6h2v2h-2zM1 11h2v2H1zM6 11h2v2H6zM11 11h2v2h-2z"/></svg>Dot grid</button>
@@ -357,9 +392,8 @@ export function renderCreate(container,{onSave,initial,updating=false}={}) {
             <p>${updating?'Your changes will be public under the same FID.':'Publish your title and structure for everyone to see under a permanent FID. Only your account can edit it. Drafts stay in this browser.'}</p>
             <button class="cr-primary" data-action="publish" disabled>${updating?'Update FID '+initial.fid:'Publish to PrivChem'}</button>
             <button data-action="save" ${updating?'hidden':''} disabled>Save draft</button>
-            <button data-action="check" disabled>Check for duplicates</button>
             <p class="cr-check-result" role="status"></p>
-            <p>Checking or publishing compares structures in PrivChem and sends the InChIKey to PubChem when available. Saving a draft keeps it in this browser.</p>
+            <p>Publishing checks PrivChem for duplicates and sends the InChIKey to PubChem when available.</p>
           </div>
         </section>
         <section class="cr-box cr-preview">
@@ -383,8 +417,8 @@ export function renderCreate(container,{onSave,initial,updating=false}={}) {
   const smiles=find('[data-pane="smiles"] textarea'), iupac=find('[data-pane="iupac"] textarea');
   const title=find('.cr-footer input'),message=find('.cr-message'),save=find('[data-action="save"]');
   const publish=find('[data-action="publish"]');
-  const check=find('[data-action="check"]'),status=find('.cr-check-result');
-  let checking,duplicate=false;
+  const status=find('.cr-check-result');
+  let duplicate=false;
   function showCheck(match){
     duplicate=!!(match.fid||match.cid);
     status.textContent=checkMessage(match);
@@ -403,8 +437,7 @@ export function renderCreate(container,{onSave,initial,updating=false}={}) {
   function notify(text='',error=false) {message.textContent=text;message.classList.toggle('cr-error',error);}
   function reset() {
     version++;
-    checking?.abort();checking=null;
-    duplicate=false;check.disabled=true;status.textContent='';
+    duplicate=false;status.textContent='';
     clearTimeout(timer);
     props=null;
     preview.hidden=result.hidden=publish.disabled=save.disabled=true;
@@ -496,7 +529,7 @@ export function renderCreate(container,{onSave,initial,updating=false}={}) {
       find('.cr-name small').textContent=record.systematicNameSource||record.componentNameSource||(record.composition?'Elemental composition · '+record.composition:'');
       const suggested=diagramOnly||drawing?.atoms.length===1&&record.drawingLabels?drawing.title:record.formula;
       props={...record,defaultName:(parsed.large?shortRingTitle(calculated):calculated)||suggested};
-      check.disabled=publish.disabled=save.disabled=saving;
+      publish.disabled=save.disabled=saving;
       find('[data-action="smiles"]').hidden=mode==='smiles'||diagramOnly;
       find('[data-action="sketch"]').hidden=mode==='draw';
       title.placeholder='Defaults to '+props.defaultName;
@@ -513,17 +546,6 @@ export function renderCreate(container,{onSave,initial,updating=false}={}) {
     if(action==='preview'||action==='import') return generate();
     if(action==='example') {smiles.value='O=C(O)c1ccccc1O';return generate();}
     if(!props) return;
-    if(action==='check'){
-      const controller=checking=new AbortController();
-      check.disabled=publish.disabled=true;
-      status.textContent='Checking PrivChem and PubChem…';
-      try{
-        const match=await checkDuplicates(props,{initial:updating?initial:null,signal:controller.signal});
-        if(controller===checking)showCheck(match);
-      }catch(err){if(controller===checking)status.textContent=err.message;}
-      finally{if(controller===checking){checking=null;check.disabled=false;publish.disabled=duplicate;}}
-      return;
-    }
     if(action==='smiles') {smiles.value=props.smiles;switchMode('smiles');}
     if(action==='sketch') {
       const parsed=props;
@@ -534,7 +556,7 @@ export function renderCreate(container,{onSave,initial,updating=false}={}) {
       } catch(err) {notify(err.message||'Use SMILES to preserve this structure.',true);}
     }
     if(action==='publish'||(action==='save'&&!updating)) {
-      checking?.abort();checking=null;
+      status.textContent='';
       root.inert=saving=publish.disabled=save.disabled=true;
       notify(action==='publish'?'Checking for duplicates before publishing…':'Saving draft…');
       const {defaultName,...fields}=props;
@@ -543,7 +565,7 @@ export function renderCreate(container,{onSave,initial,updating=false}={}) {
         if(active&&err.match){notify();showCheck(err.match);}
         else if(active)notify(err.message||'Could not save this compound in this browser.',true);
       }
-      finally {root.inert=saving=false;publish.disabled=duplicate||!props;save.disabled=check.disabled=!props;}
+      finally {root.inert=saving=false;publish.disabled=duplicate||!props;save.disabled=!props;}
     }
   };
   smiles.oninput=iupac.oninput=schedule;

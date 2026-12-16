@@ -3,14 +3,14 @@
 importScripts('./vendor/rdkit/RDKit_minimal.js');
 const tools=Promise.all([
  initRDKitModule({locateFile:file=>new URL('./vendor/rdkit/'+file,location.href).href}),
- import('./structure-identity.js'),import('./archive-match.js'),import('./catalog.js?v=names8'),
- import('./local-namer.js?v=names8'),import('./molecule.js?v=names8')
+ import('./structure-identity.js?v=names9'),import('./archive-match.js'),import('./catalog.js?v=names9'),
+ import('./local-namer.js?v=names9'),import('./molecule.js?v=names9')
 ]);
 
 let receive;
 const candidates=new Promise(resolve=>{receive=resolve;});
 async function check({record,excludeFid}){
- const [rd,{identity,smilesIdentity},{archiveMatch},{archivedGameRecords},{pubchemMatch},{properties}]=await tools;
+ const [rd,{identity,smilesIdentity},{archiveMatch},{archivedRecords},{pubchemMatch},{properties}]=await tools;
  const key=identity(rd,record);
  if(!key)throw Error('This structure could not be compared. Check the atoms and bonds.');
  const chemical=key.startsWith('s:');
@@ -28,7 +28,7 @@ async function check({record,excludeFid}){
  const [pub,community,game,generated]=await Promise.allSettled([
   chemical?pubchemMatch(rd,smiles):{unsupported:true},
   candidates.then(find),
-  archivedGameRecords().then(find),
+  archivedRecords().then(find),
   chemical?archiveMatch(formula,s=>smilesIdentity(rd,s)===key):null
  ]);
  const fid=community.value?.fid||game.value?.fid||generated.value?.fid;

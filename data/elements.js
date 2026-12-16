@@ -1,7 +1,7 @@
 // Atomic number identifies a drawing element. The game reuses some symbols.
 // Custom names and symbols adapted from PrivChem's Config and Fandomium contributors.
 // https://fandomium.fandom.com/wiki/Periodic_table · https://creativecommons.org/licenses/by-sa/3.0/
-// Positions 293–310 have number labels until assigned names in PrivChem.
+// PrivChem additions are fictional. Saved atoms retain their atomic numbers.
 export const elements = [
   {number:1, name:"hydrogen", symbol:"H"},
   {number:2, name:"helium", symbol:"He"},
@@ -176,7 +176,7 @@ export const elements = [
   {number:171, name:"bunsenine", symbol:"Bs"},
   {number:172, name:"ramson", symbol:"Rs"},
   {number:173, name:"messierium", symbol:"Me"},
-  {number:174, name:"aldebaranium", symbol:"Ad"},
+  {number:174, name:"adamsium", symbol:"Ad", previousName:"aldebaranium"},
   {number:175, name:"martinium", symbol:"Mr"},
   {number:176, name:"armstronium", symbol:"An"},
   {number:177, name:"huygenium", symbol:"Hy"},
@@ -237,7 +237,7 @@ export const elements = [
   {number:232, name:"lebanonium", symbol:"Lb"},
   {number:233, name:"lomonosovium", symbol:"Lm"},
   {number:234, name:"tyutchevium", symbol:"Tyv"},
-  {number:235, name:"austrinium", symbol:"Ai"},
+  {number:235, name:"austrium", symbol:"Ai", previousName:"austrinium", aliases:["austrinium"]},
   {number:236, name:"mozambiquium", symbol:"Mz"},
   {number:237, name:"egyptium", symbol:"Ey"},
   {number:238, name:"vortexium", symbol:"Vx"},
@@ -295,24 +295,24 @@ export const elements = [
   {number:290, name:"sironium", symbol:"Ro"},
   {number:291, name:"kazakhstanium", symbol:"Kz"},
   {number:292, name:"pasteurium", symbol:"Pas"},
-  {number:293, name:"element 293", symbol:"Bb"},
-  {number:294, name:"element 294", symbol:"Bd"},
-  {number:295, name:"element 295", symbol:"Bp"},
-  {number:296, name:"element 296", symbol:"Bf"},
-  {number:297, name:"element 297", symbol:"Bg"},
-  {number:298, name:"element 298", symbol:"Bc"},
-  {number:299, name:"element 299", symbol:"Bj"},
-  {number:300, name:"element 300", symbol:"Tn"},
-  {number:301, name:"element 301", symbol:"Tu"},
-  {number:302, name:"element 302", symbol:"Td"},
-  {number:303, name:"element 303", symbol:"Tr"},
-  {number:304, name:"element 304", symbol:"Tq"},
-  {number:305, name:"element 305", symbol:"Tp"},
-  {number:306, name:"element 306", symbol:"Tx"},
-  {number:307, name:"element 307", symbol:"Tf"},
-  {number:308, name:"element 308", symbol:"Tg"},
-  {number:309, name:"element 309", symbol:"Ty"},
-  {number:310, name:"element 310", symbol:"Tw"},
+  {number:293, name:"massachusettium", symbol:"Ut", previousSymbol:"Bb"},
+  {number:294, name:"websterium", symbol:"We", previousSymbol:"Bd"},
+  {number:295, name:"norfolkium", symbol:"Nf", previousSymbol:"Bp"},
+  {number:296, name:"libyum", symbol:"Ly", previousSymbol:"Bf"},
+  {number:297, name:"junium", symbol:"Ju", previousSymbol:"Bg"},
+  {number:298, name:"vestium", symbol:"Ve", previousSymbol:"Bc"},
+  {number:299, name:"massalium", symbol:"Ss", previousSymbol:"Bj"},
+  {number:300, name:"herculium", symbol:"Rc", previousSymbol:"Tn"},
+  {number:301, name:"kekrymennium", symbol:"Ky", previousSymbol:"Tu"},
+  {number:302, name:"noetherium", symbol:"Nt", previousSymbol:"Td"},
+  {number:303, name:"wignerium", symbol:"Wi", previousSymbol:"Tr"},
+  {number:304, name:"fockium", symbol:"Fo", previousSymbol:"Tq"},
+  {number:305, name:"yukawium", symbol:"Yk", previousSymbol:"Tp"},
+  {number:306, name:"betelgeusium", symbol:"Bg", previousSymbol:"Tx"},
+  {number:307, name:"herschelium", symbol:"Hh", previousSymbol:"Tf"},
+  {number:308, name:"leavittium", symbol:"Lt", previousSymbol:"Tg"},
+  {number:309, name:"paynium", symbol:"Py", previousSymbol:"Ty"},
+  {number:310, name:"janssenium", symbol:"Jn", previousSymbol:"Tw"},
   {number:311, name:"matvienium", symbol:"Mtv"},
   {number:312, name:"obamium", symbol:"Ob"},
   {number:313, name:"philomelium", symbol:"Ph"},
@@ -342,6 +342,43 @@ export const isotopes = [
   {number:1, mass:8, name:"octium"},
   {number:1, mass:9, name:"enneium"},
   {number:1, mass:10, name:"decium"},
+  // Game-specific names and mass numbers. Do not infer a measured mass.
+  {number:4, mass:18, name:"glucinium", fictional:true},
+  {number:17, mass:55, name:"muriatine", fictional:true},
+  {number:21, mass:189, name:"gadenium", fictional:true},
+  {number:41, mass:119, name:"columbium", fictional:true},
+  {number:41, mass:120, name:"pelopium", fictional:true},
+  {number:43, mass:125, name:"masurium", fictional:true},
+  {number:43, mass:126, name:"danubium", fictional:true},
+  {number:48, mass:137, name:"melinum", fictional:true},
+  {number:60, mass:166, name:"tyrium", fictional:true},
+  {number:61, mass:168, name:"florentium", fictional:true},
+  {number:61, mass:169, name:"illinium", fictional:true},
+  {number:62, mass:171, name:"odinium", fictional:true},
+  {number:70, mass:187, name:"aldebaranium", fictional:true},
+  {number:70, mass:188, name:"spectrium", fictional:true},
+  {number:71, mass:191, name:"cassiopeium", fictional:true},
+  {number:72, mass:193, name:"jargonium", fictional:true},
+  {number:72, mass:194, name:"norwegium", fictional:true},
+  {number:72, mass:195, name:"norium", fictional:true},
+  {number:85, mass:232, name:"helvetine", fictional:true},
+  {number:85, mass:233, name:"alabamine", fictional:true},
+  {number:86, mass:234, name:"niton", fictional:true},
+  {number:87, mass:236, name:"virginium", fictional:true},
+  {number:88, mass:237, name:"masrium", fictional:true},
+  {number:91, mass:242, name:"brevium", fictional:true},
+  {number:91, mass:243, name:"meitnium", fictional:true},
+  {number:92, mass:258, name:"klaprothium", fictional:true},
+  {number:93, mass:247, name:"ausonium", fictional:true},
+  {number:94, mass:250, name:"extremium", fictional:true},
+  {number:94, mass:251, name:"esperium", fictional:true},
+  {number:99, mass:260, name:"athenium", fictional:true},
+  {number:100, mass:239, name:"centurium", fictional:true},
+  {number:100, mass:262, name:"phoenicium", fictional:true},
+  {number:102, mass:265, name:"joliotium", fictional:true},
+  {number:104, mass:270, name:"kurchatovium", fictional:true},
+  {number:109, mass:285, name:"hahnium", fictional:true},
+  {number:109, mass:286, name:"messalinium", fictional:true},
   {number:104, mass:289, name:"tackium"},
   {number:113, mass:271, name:"nishinium"},
   {number:113, mass:275, name:"rikenium"},
@@ -362,7 +399,11 @@ export const isotopes = [
 
 const former=new Map(isotopes.filter(i=>i.formerNumber).map(i=>[i.formerNumber,i]));
 const parentSymbols=new Map(elements.map(e=>[e.number,e.symbol]));
-const named=isotopes.filter(i=>i.formerNumber||i.name==='waterclosetium');
+const renamed=new Map(elements.filter(e=>e.previousSymbol).map(e=>[e.number,e]));
+const fictionalMasses=new Set(isotopes.filter(i=>i.fictional).map(i=>i.number+':'+i.mass));
+export function unknownMass(z,mass){
+  return z>118||mass>0&&(z===1&&mass>3||z>103||fictionalMasses.has(z+':'+mass));
+}
 export function upgradeSmiles(s){
   if(typeof s!=='string')return s;
   return s.replace(/\[(\d{4})([A-Z][a-z])(?=[^a-z])/g,(token,n,symbol)=>{
@@ -376,9 +417,12 @@ export function upgradeIsotope(atom){
   const prior=former.get(atom.isotope);
   const iso=former.get(atom.element)||
     (prior&&(prior.formerParent===atom.element||prior.number===atom.element)&&prior)||
-    named.find(i=>i.number===atom.element&&(
+    (atom.isotope||atom.isotopeName)&&isotopes.find(i=>i.number===atom.element&&(
       (!atom.isotope&&atom.isotopeName===i.name)||
       (atom.isotope===i.mass&&!atom.isotopeName)));
-  if(!iso)return atom;
+  if(!iso){
+    const entry=renamed.get(atom.element);
+    return entry&&atom.symbol!==entry.symbol?{...atom,symbol:entry.symbol}:atom;
+  }
   return {...atom,element:iso.number,symbol:parentSymbols.get(iso.number),isotope:iso.mass,isotopeName:iso.name};
 }

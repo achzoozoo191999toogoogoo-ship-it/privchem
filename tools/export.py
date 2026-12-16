@@ -93,11 +93,18 @@ def expansion(root, manifest, save):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--source', type=Path, default=Path.home() / '.codex/artifacts/PrivChemRoblox')
+    parser.add_argument('--source', type=Path)
     parser.add_argument('--first', type=int, default=OLD_FIRST + OLD_SIZE, help='First FID of the expansion')
     args = parser.parse_args()
     if args.first < OLD_FIRST + OLD_SIZE:
         parser.error('The new range would overlap existing FIDs')
+    if args.source is None:
+        folder = Path.home() / '.codex/artifacts'
+        candidates = [p.parent for p in folder.glob('PrivChem*/Expansion-8314648')
+                      if (p.parent / 'Studio-1.7.1/PrivChem-IUPAC.sqlite').is_file()]
+        if len(candidates) != 1:
+            parser.error('Specify the catalog directory with --source')
+        args.source = candidates[0]
     root = args.source.resolve()
     DATA.mkdir(parents=True, exist_ok=True)
     manifest = dict(version=1, originalFirst=OLD_FIRST, originalCount=OLD_SIZE,

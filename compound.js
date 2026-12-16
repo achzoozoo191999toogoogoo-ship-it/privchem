@@ -1,6 +1,6 @@
 import {get,publish,communityFid} from './publishing.js';
 import { draw, identifiers } from './molecule.js';
-import { drawDiagram } from './roblox-diagram.js';
+import { drawDiagram } from './diagram.js';
 import {calculateName,noName,needsNameRefresh,refreshedFields} from './naming.js';
 import {normalizeNames,installName,isotopeLabel} from './name-spelling.js';
 import {localRecord,createdRecords,canEdit,storeName} from './local-records.js';
@@ -18,10 +18,10 @@ function naming(r){
  if(r.systematicName)return {name:r.systematicName,source:colors[r.systematicNameSource]||r.systematicNameSource||'PrivChem',cid:r.pubchemNameCid};
  if(r.componentName)return {name:r.componentName,source:r.published&&!r.namingVersion?'Community submission · PrivChem naming convention':
   (/component list/i.test(r.componentNameSource)||!r.componentNameSource?'PrivChem naming convention':r.componentNameSource),custom:true};
- if(r.local||r.published||r.robloxFid)return {};
+ if(r.local||r.published||r.catalogEntry)return {};
  return {name:r.name,source:r.source==='OPSIN'?'PrivChem metal salt, checked with OPSIN':r.source==='OpenClatura'?'OpenClatura, checked with OPSIN':'PrivChem structure template'};
 }
-const origin=r=>r.published?'PrivChem community submission':r.local?'Saved in this browser':r.robloxFid?'PrivChem on Roblox':'PrivChem generated catalog';
+const origin=r=>r.published?'PrivChem community submission':r.local?'Saved in this browser':'PrivChem catalog';
 async function copy(value,target){
  try{await navigator.clipboard.writeText(value);tell('Copied');}
  catch{window.getSelection().selectAllChildren(target);tell('Selected text for copying');}
@@ -61,13 +61,13 @@ async function display(r){
  mast({compound:title});
  const created=r.createdAt?new Date(r.createdAt*1000).toISOString().slice(0,10):r.local?new Date(r.local).toISOString().slice(0,10):null;
  const aliases=[...new Set([r.archivedTitle,...r.aliases||[]].filter(s=>s&&s!==name.name&&s!==title))];
- const game=!!r.robloxFid;
  const chemical=!!r.smiles;
  const ownDraft=local&&canEdit(r);
  const ownPublic=r.published&&r.canEdit&&!r.diagramInvalid;
  const editable=ownDraft||ownPublic;
  const editor=ownDraft?'local/'+r.local:ownPublic?'public/'+r.fid:r.fid;
- const desc=r.published?'A fictional compound published by a PrivChem community member.':game?(r.chemistrySource==='drawing'?'A saved structure from the PrivChem drawing editor.':'A community submission from PrivChem on Roblox.'):r.local?'A private draft in this browser. Publishing makes the title and structure public under a permanent FID. Only the publishing account can edit it.':'A fictional compound from the PrivChem catalog. Its connectivity was screened against the '+esc(r.snapshot)+' PubChem snapshot.';
+ const description=typeof r.description==='string'?r.description.trim():'';
+ const desc=description?esc(description):'<em>N/A</em>';
  const menu=sections.map(([s,t])=>'<a href="'+link(s)+'">'+esc(t)+'</a>'+(s==='Names-and-Identifiers'?'<a class="sub" href="'+link('IUPAC-Name')+'">2.1.1 IUPAC name</a>':'')).join('');
  root.innerHTML='<article id="Title-and-Summary"><div class="kind">'+esc((r.recordType||'Compound').toUpperCase())+'</div><h1 id="molecule-name">'+esc(title)+'</h1>'+
  '<table class="summary"><tbody>'+
@@ -76,7 +76,7 @@ async function display(r){
  row(r.diagram&&r.unknownMass&&!chemical?'Drawn Atoms':'Molecular Formula',formula(r.formula))+
  row('Drawing Labels',esc(r.drawingLabels))+
  row('IUPAC name','<a id="name-value" href="'+link('IUPAC-Name')+'"></a><small id="name-credit"></small>')+
- (game&&title!==name.name?row('Roblox Title',esc(title)):'')+row('Other Names',aliases.slice(0,4).map(esc).join('<br>'))+
+ row('Other Names',aliases.slice(0,4).map(esc).join('<br>'))+
  row('Molecular Weight','<span id="weight">Calculating…</span>')+
  row('Particle Composition',esc(r.particleComposition))+
  row('Date Created',esc(created))+
@@ -96,7 +96,7 @@ async function display(r){
  (aliases.length?section(3,'Other-Names','2.3 Other Names')+'<p>'+aliases.map(esc).join('<br>')+'</p>':'')+
  section(2,...sections[3])+section(3,'Computed-Properties',chemical?'3.1 Computed Properties':'3.1 Recorded Properties')+
  '<div id="properties"></div>'+section(2,...sections[4])+'<table class="data"><tbody>'+row('Source',esc(origin(r)))+row('Record type',esc(r.recordType||'Compound'))+
- row('Previous number',game&&r.robloxFid!==r.fid?r.robloxFid:r.legacy)+row('Revision',r.revision)+row('Connectivity screening',esc(r.snapshot))+row('Name source','<span id="provenance">'+esc(name.source||'No systematic name recorded')+'</span>')+
+ row('Revision',r.revision)+row('Connectivity screening',esc(r.snapshot))+row('Name source','<span id="provenance">'+esc(name.source||'No systematic name recorded')+'</span>')+
  '</tbody></table><p class="source">Fictional records do not establish experimental stability or safety.</p></article>'+
  '<aside class="toc"><div class="toolbar"><button class="secondary" id="cite">'+icon('quote')+' Cite</button><button class="secondary" id="export">'+icon('export')+' Download</button></div>'+
  '<div class="toc-title">Contents</div><nav>'+menu+'</nav></aside>'+
@@ -154,7 +154,7 @@ async function display(r){
   $('#diagram-note').textContent=info.large?'2D structure drawn from the carbon backbone by PrivChem.':r.derived?'2D depiction from drawing connectivity with inferred hydrogens.':'2D depiction calculated from SMILES by RDKit.';
  }catch{
   if(!drawDiagram(large,r.diagram,title)){large.replaceWith('No structure on file');thumb.parentElement.replaceWith('No structure on file');}
-  else{drawDiagram(thumb,r.diagram,title);$('#diagram-note').textContent=local?'Original drawing saved in this browser.':r.published?'Original drawing published on PrivChem.':'Drawing as saved in PrivChem on Roblox.';}
+  else{drawDiagram(thumb,r.diagram,title);$('#diagram-note').textContent=local?'Original drawing saved in this browser.':'Original drawing published on PrivChem.';}
  }
  if(r.diagram&&info&&r.chemistrySource==='drawing'){
   const box=document.createElement('details');box.innerHTML='<summary>Original drawing</summary><div class="figure"><canvas></canvas></div>';
@@ -180,7 +180,7 @@ async function display(r){
  $('#properties').innerHTML=props?'<table class="data"><tbody>'+props+'</tbody></table>'+(info?'<p class="source">Calculated locally by '+engine+(r.derived?' using inferred hydrogens':'')+'.</p>':''):'No computed molecular properties are available for this record.';
  $('#identifiers').innerHTML=item('InChI','2.1.2 InChI',ids.inchi||r.inchi,ids.inchi?'Calculated by RDKit':origin(r))+
  item('InChIKey','2.1.3 InChIKey',ids.inchiKey||r.inchiKey,ids.inchiKey?'Calculated by RDKit':origin(r))+
- item('SMILES','2.1.4 SMILES',r.smiles||r.originalSmiles,r.derived?'Derived from the Roblox drawing':origin(r))+
+ item('SMILES','2.1.4 SMILES',r.smiles||r.originalSmiles,r.derived?'Derived from the saved drawing':origin(r))+
  (info?.smiles&&info.smiles!==r.smiles?item('Canonical-SMILES','2.1.5 Canonical SMILES',info.smiles,'Calculated by RDKit'):'');
  if(large.isConnected){
   const view=large.parentElement;

@@ -263,6 +263,7 @@ export default [
   {"id":"eta-meson","name":"eta meson","symbol":"η","category":"Meson","chargeThirds":0,"aliases":["eta"]},
   {"id":"eta-prime-meson","name":"eta prime meson","symbol":"η′","category":"Meson","chargeThirds":0,"aliases":["eta prime","eta'","eta' meson"]},
   {"id":"etherglow","name":"etherglow","symbol":"Eɢ","category":"Composite particle","aliases":["ether glow"]},
+  {"id":"hookium","name":"hookium","symbol":"Hₖ","category":"Model atom","aliases":["Hooke's atom","Hooke’s atom","Hooke atom","Hooke's law atom","Hooke’s law atom","harmonium"],"description":"Hooke’s atom is a model of two electrons confined by a harmonic potential."},
   {"id":"exciton","name":"exciton","symbol":"X","category":"Quasiparticle or collective excitation","chargeThirds":0},
   {"id":"exciton-polaron","name":"exciton polaron","symbol":"XPol","category":"Quasiparticle or collective excitation"},
   {"id":"exciton-polariton","name":"exciton-polariton","symbol":"XP","category":"Quasiparticle or collective excitation","chargeThirds":0,"aliases":["exciton polariton"]},

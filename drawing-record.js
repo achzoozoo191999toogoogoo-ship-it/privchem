@@ -1,4 +1,4 @@
-import {elements} from './data/elements.js';
+import {elements,unknownMass as lacksMass} from './data/elements.js';
 import {elementNumber,isotopeName,symbolFor} from './species.js';
 
 const names=new Map(elements.map(e=>[e.number,e.name]));
@@ -38,7 +38,7 @@ export function drawingRecord(sketch){
   atoms.push(v);
   if(thirds!=null)thirds+=3*atom.charge;
   fictional ||= element>118;
-  unknownMass ||= element>118||(isotope>0&&(element===1&&isotope>3||element>103));
+  unknownMass ||= lacksMass(element,isotope);
   aliases.add(label);aliases.add(names.get(element));
   if(isotope)aliases.add(names.get(element)+'-'+isotope);
   if(name||element>118)labels.push(label+' ('+symbolFor(v)+')');

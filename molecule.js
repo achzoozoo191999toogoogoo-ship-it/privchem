@@ -2,6 +2,7 @@
 // to this module so a GitHub Pages project path works without a base tag.
 import {largeInfo} from './numbers.js';
 import {drawLarge} from './large-layout.js';
+import {unknownMass} from './data/elements.js?v=isotopes5';
 const base = new URL('./vendor/rdkit/', import.meta.url);
 const symbols = ('* H He Li Be B C N O F Ne Na Mg Al Si P S Cl Ar K Ca Sc Ti V Cr Mn Fe Co Ni Cu Zn Ga Ge As Se Br Kr Rb Sr Y Zr Nb Mo Tc Ru Rh Pd Ag Cd In Sn Sb Te I Xe Cs Ba La Ce Pr Nd Pm Sm Eu Gd Tb Dy Ho Er Tm Yb Lu Hf Ta W Re Os Ir Pt Au Hg Tl Pb Bi Po At Rn Fr Ra Ac Th Pa U Np Pu Am Cm Bk Cf Es Fm Md No Lr Rf Db Sg Bh Hs Mt Ds Rg Cn Nh Fl Mc Lv Ts Og').split(' ');
 let pending;
@@ -24,7 +25,7 @@ export function preload() {
 export function properties(mol) {
   const data = JSON.parse(mol.get_json());
   const counts = new Map(), labels = new Map();
-  let charge = 0;
+  let charge = 0, massKnown = true;
   function add(symbol, n) {
     if (n) counts.set(symbol, (counts.get(symbol) || 0) + n);
   }
@@ -35,6 +36,7 @@ export function properties(mol) {
     add('H', atom.impHs);
     charge += atom.chg || 0;
     if (atom.isotope) {
+      if(unknownMass(atom.z??data.defaults.atom.z,atom.isotope))massKnown=false;
       const key = atom.isotope + symbol;
       const entry = labels.get(key) || {element:symbol, massNumber:atom.isotope, count:0};
       entry.count++;
@@ -52,7 +54,7 @@ export function properties(mol) {
   const d = JSON.parse(mol.get_descriptors());
   return {
     smiles: mol.get_smiles(), formula, charge, isotopes: [...labels.values()],
-    weight: d.amw, exactMass: d.exactmw, heavyAtoms: d.NumHeavyAtoms, atoms: d.NumAtoms,
+    ...(massKnown?{weight:d.amw,exactMass:d.exactmw}:{}),heavyAtoms: d.NumHeavyAtoms, atoms: d.NumAtoms,
     hbd: d.NumHBD, hba: d.NumHBA, rotatable: d.NumRotatableBonds,
     tpsa: d.tpsa, rings: d.NumRings, logP: d.CrippenClogP
   };

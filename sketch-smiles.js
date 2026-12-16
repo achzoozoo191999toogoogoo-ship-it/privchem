@@ -19,7 +19,9 @@ export function smilesFor(rd,{atoms,bonds}) {
   row('END ATOM');
   if (bonds.length) {
     row('BEGIN BOND');
-    bonds.forEach(({a,b,order},index)=>row(index+1,order,a+1,b+1));
+    // Drawings do not encode E/Z. Keep it unspecified so RDKit does not
+    // assign stereochemistry from the layout of macrocycles such as corrin.
+    bonds.forEach(({a,b,order},index)=>row(index+1,order,a+1,b+1,...(order===2?['CFG=2']:[])));
     row('END BOND');
   }
   row('END CTAB');

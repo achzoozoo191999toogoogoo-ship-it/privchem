@@ -54,7 +54,7 @@ function drawBond(ctx, {a, b, style, order}, size) {
 
 export function drawDiagram(canvas, diagram, label) {
   if (!diagram) return false;
-  // Roblox may serialize an empty table as {}.
+  // Some records store an empty table as {}.
   const list = value => Array.isArray(value) ? value : [];
   const valid = v => Number.isFinite(v?.x) && Number.isFinite(v.y);
   const atoms = new Map(list(diagram.atoms).filter(valid).map(v => [v.id,{...v,degree:0}]));
@@ -141,6 +141,6 @@ export function drawDiagram(canvas, diagram, label) {
     }
   }
   canvas.setAttribute('role','img');
-  canvas.setAttribute('aria-label',label || 'Roblox 2D chemical structure');
+  canvas.setAttribute('aria-label',label || 'PrivChem 2D chemical structure');
   return true;
 }

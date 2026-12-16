@@ -1,6 +1,6 @@
 // Shared by all input modes and the saved-record repair path.
 import {normalizeNames,iupacSpelling,modernName} from './name-spelling.js';
-export const namingVersion='names8';
+export const namingVersion='names9';
 let worker,sequence=0;
 const pending=new Map();
 function stop(error){
@@ -48,7 +48,7 @@ export async function calculateName({smiles,diagram,structureSmiles}){
 export function needsNameRefresh(record){
   if(record.diagramInvalid||record.namingVersion===namingVersion)return false;
   if(record.systematicName&&(record.pubchemNameCid||/^pubchem\b/i.test(record.systematicNameSource)))return false;
-  return !!(record.local||record.published||record.robloxFid)&&
+  return !!(record.local||record.published||record.catalogEntry)&&
     !!(record.smiles||record.structureSmiles||record.diagram?.atoms?.length||record.diagram?.particles?.length);
 }
 export function refreshedFields(record,next){
@@ -56,10 +56,10 @@ export function refreshedFields(record,next){
   const old=record.systematicName||record.componentName;
   const fresh=next.systematicName||next.componentName;
   if(old&&!fresh)return null;
-  // Do not downgrade a verified archive name to a game convention.
-  if(record.robloxFid&&record.systematicName&&!next.systematicName)return null;
+  // Do not downgrade a verified archive name to a PrivChem convention.
+  if(record.catalogEntry&&record.systematicName&&!next.systematicName)return null;
   const fields={...next};
-  if(old&&record.name===old&&!record.robloxFid&&fresh)fields.name=fresh;
+  if(old&&record.name===old&&!record.catalogEntry&&fresh)fields.name=fresh;
   return fields;
 }
 export const noName='This structure is outside the local naming rules. Its drawing and identifiers are still available.';

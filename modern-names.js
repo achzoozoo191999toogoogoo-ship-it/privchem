@@ -1,4 +1,4 @@
-import {elements} from './data/elements.js?v=isotopes4';
+import {elements} from './data/elements.js?v=isotopes5';
 
 // Keep the centre names shared with the coordination parser. A signed
 // oxidation state belongs to a metal, unlike a trailing ion charge (2+).

@@ -1,10 +1,10 @@
-import { FIRST, COUNT, ROBLOX_COUNT, randomFid, page } from './catalog.js';
+import { FIRST, COUNT, randomFid, page } from './catalog.js';
 import {get,publish} from './publishing.js';
 import {listPublic,countPublic} from './remote-records.js';
 import {session,requireLogin} from './account.js';
 import {iupacSpelling,searchNames} from './name-spelling.js';
 import { draw } from './molecule.js';
-import { drawDiagram } from './roblox-diagram.js';
+import { drawDiagram } from './diagram.js';
 import {createdRecords,canEdit,saveLocal} from './local-records.js';
 import { $, icon, esc, fmt, formula, toID, routeID, read, write, tell, download, mast } from './common.js';
 const main=$('#main');
@@ -16,12 +16,11 @@ function home(){
  ['help','Learn More',[['About PrivChem','about'],['How to Search','help'],['Search History','history']]],
  ['search','Explore Resources',[['Compound Catalog','explore'],['Community Submissions','community'],['Metal Salts','search/Metal%20salts'],['Isotopes','search/Isotopes']]],
  ['export','Access Data',[['Saved Compounds','saved'],['My Publications','mine'],['Data Sources','about'],['Random Compound',randomFid()]]],
- ['draw','Create Compounds',[['Draw a Structure','create/draw'],['Components','create/components'],['Particles','create/particles'],['Import a SMILES String','create'],['Import an IUPAC Name','create/iupac']]]
+ ['draw','Create Compounds',[['Draw a Structure','create/draw'],['All drawing items','create/all'],['Components','create/components'],['Particles','create/particles'],['Import a SMILES String','create'],['Import an IUPAC Name','create/iupac']]]
  ];
  main.innerHTML='<section class="intro"><div><h2>What is PrivChem?</h2><p>PrivChem is a searchable collection of fictional chemical compounds. Search by name, molecular formula, SMILES, or fictional ID (FID). Each compound page brings together its structure, names, identifiers, and calculated properties.</p><p>Draw a compound and publish it with your own FID, or save a draft in this browser.</p>'+
  '<div class="resources">'+links.map(([glyph,title,items])=>'<section><div class="pic">'+icon(glyph,46)+'</div><div><h3>'+title+'</h3>'+items.map(([name,href])=>'<a href="'+(typeof href==='number'?routeID({fid:href}):'#'+href)+'">'+name+'</a>').join('')+'</div></section>').join('')+'</div></div>'+
  '<aside><a href="#explore"><strong id="total">'+fmt(COUNT)+'</strong>Compounds</a>'+
- (ROBLOX_COUNT?'<a href="#search/Roblox"><strong>'+fmt(ROBLOX_COUNT)+'</strong>Roblox submissions</a>':'')+
  '<a href="#search/Metal%20salts"><strong>8,315</strong>Generated metal salts</a><a href="#search/Isotopes"><strong>10,809</strong>Generated isotope labels</a></aside></section>';
  const total=$('#total');
  countPublic({signal:controller.signal}).then(n=>{total.textContent=fmt(COUNT+n);}).catch(()=>{});
@@ -46,7 +45,7 @@ function toggle(id){
 }
 function newWorker(){
  worker?.terminate();
- worker=new Worker(new URL('./search-worker.js?v=names8',import.meta.url),{type:'module'});
+ worker=new Worker(new URL('./search-worker.js?v=names9',import.meta.url),{type:'module'});
  return worker;
 }
 function navigate(hash){
@@ -59,7 +58,7 @@ function card(r){
  el.innerHTML='<span class="fid">'+esc(toID(r))+'</span>'+
  (r.local?'':'<button class="icon bookmark" data-save="'+r.fid+'">'+icon('bookmark',19)+'</button>')+
  '<div class="structure"><canvas aria-label="Loading chemical structure"></canvas></div><div class="cardtext"><h3><a href="'+routeID(r)+'" title="'+esc(r.name)+'">'+esc(r.name)+'</a></h3>'+
- (r.local?'<div class="game-id">Draft · Saved in this browser</div>':r.published?'<div class="game-id">'+(r.canEdit?'Published by you':'Community submission')+'</div>':r.robloxFid?'<div class="game-id">Roblox submission'+(r.robloxFid!==r.fid?' · Previous number '+r.robloxFid:'')+'</div>':'')+(calculated&&calculated!==r.name?'<p class="alias">'+esc(calculated)+'</p>':'')+'<div class="foot"><b>'+formula(r.formula)+'</b><span class="weight"></span></div></div>';
+ (r.local?'<div class="game-id">Draft · Saved in this browser</div>':r.published?'<div class="game-id">'+(r.canEdit?'Published by you':'Community submission')+'</div>':'')+(calculated&&calculated!==r.name?'<p class="alias">'+esc(calculated)+'</p>':'')+'<div class="foot"><b>'+formula(r.formula)+'</b><span class="weight"></span></div></div>';
  const canvas=el.querySelector('canvas');
  canvas.record=r;observer.observe(canvas);
  return el;
@@ -86,7 +85,7 @@ function empty(title,body){
 function message(text){const status=$('#status');if(status)status.textContent=text;}
 function load(label,fn){const b=$('#load');if(b){b.hidden=!fn;b.onclick=fn||null;b.textContent=label;b.disabled=false;}}
 function labelFor(q){
- const titles={'roblox':'Roblox submissions','deuterium':'Deuterium compounds','tritium':'Tritium compounds','metal salts':'Metal salts','heavy metals':'Heavy metals'};
+ const titles={'deuterium':'Deuterium compounds','tritium':'Tritium compounds','metal salts':'Metal salts','heavy metals':'Heavy metals'};
  return titles[q.toLowerCase()]||'Results for “'+q+'”';
 }
 async function render(path){
@@ -103,6 +102,11 @@ async function render(path){
  const isExplore=area==='explore'||area==='search'||publicOnly;
  mast({home:area==='home',query:area==='search'?q:''});
  if(area==='home'){document.title='PrivChem';home();return;}
+ if(area==='social'){
+  document.title='Social Media | PrivChem';
+  main.innerHTML='<a class="back" href="./">← PrivChem home</a><article class="note"><h2>Social Media</h2><p>No social media links yet.</p></article>';
+  return;
+ }
  document.querySelectorAll('[data-nav]').forEach(a=>{if(a.dataset.nav===(isExplore?'explore':area))a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});
  document.title='PrivChem · '+({create:'Create compound',saved:'Saved compounds',about:'About',search:q}[area]||'Compound explorer');
  if(area==='history'){
@@ -112,10 +116,10 @@ async function render(path){
  }
  if(area==='help'){
   document.title='How to Search | PrivChem';
-  main.innerHTML=back+'<article class="note"><h2>How to Search</h2><p>Enter a full or partial chemical name, a formula, or a case-sensitive SMILES fragment. Use a number or <a href="./compound/?fid=2969">FID:2969</a> to open one compound. Enter a collection such as <a href="#search/Metal%20salts">metal salts</a> or <a href="#search/Isotopes">isotopes</a> to browse it.</p>'+(ROBLOX_COUNT?'<p>Search <a href="#search/Roblox">Roblox</a> for game submissions. Search by FID using the current or previous number. If two records match, both appear in the results.</p>':'')+'<p>Use ID File to load several FIDs from a text file separated by commas, spaces or new lines. The list stays in this tab. Rare text searches can read the entire compressed catalog. Open a different page to stop a search.</p><p>On each record, use Names and Identifiers to check how the systematic name was determined. Draw opens the sketcher in Create.</p></article>';return;
+  main.innerHTML=back+'<article class="note"><h2>How to Search</h2><p>Enter a full or partial chemical name, a formula, or a case-sensitive SMILES fragment. Use a number or <a href="./compound/?fid=2969">FID:2969</a> to open one compound. Enter a collection such as <a href="#search/Metal%20salts">metal salts</a> or <a href="#search/Isotopes">isotopes</a> to browse it.</p><p>Use ID File to load several FIDs from a text file separated by commas, spaces or new lines. The list stays in this tab. Rare text searches can read the entire compressed catalog. Open a different page to stop a search.</p><p>On each record, use Names and Identifiers to check how the systematic name was determined. Draw opens the sketcher in Create.</p></article>';return;
  }
  if(area==='about'){
-  main.innerHTML=back+'<article class="note"><h2>About PrivChem</h2><p>PrivChem is a catalog of fictional molecular structures. Each generated record has a fictional ID (FID), a molecular formula, a name and a SMILES string that describes its structure.</p><h3>What’s in the catalog?</h3><p>The original 2,000,000 generated records use OpenClatura names checked with OPSIN. The next 8,314,648 include 8,315 salts across 33 metals, 8,315 molecules containing deuterium and 2,494 containing tritium. Their systematic names come from structure templates. OPSIN checks covered all metal and isotope entries plus a sample of the other structures.</p>'+(ROBLOX_COUNT?'<h3>Roblox records</h3><p>The December 15, 2026 snapshot includes <a href="#search/Roblox">'+fmt(ROBLOX_COUNT)+' game submissions</a>. Original drawings and community titles accompany their calculated names. Some original numbers had already been assigned on this site. Search by FID with either number to find the record.</p>':'')+'<h3>How to interpret a record</h3><p>The batches were screened for matching connectivity in December 2026 <a href="https://ftp.ncbi.nlm.nih.gov/pubchem/Compound/Extras/">PubChem snapshots</a>. A fictional entry makes no claim of experimental stability, novelty or safety. Molecular weights and descriptors are calculated locally using <a href="https://www.rdkit.org/">RDKit</a>. Formulas count all hydrogen isotopes together. SMILES and isotope labels distinguish them.</p><h3>Your records</h3><p><a href="#create">Create</a> a structure or open an existing draft in <a href="#saved">Saved</a>. Choose Publish to PrivChem to make the title, structure and names publicly available under a permanent FID. Your account can edit that FID from <a href="#mine">My publications</a>. Community submissions are unverified. The public catalog omits your email and account ID.</p><p>Bookmarks and unpublished drafts stay in this browser. Export a backup from Saved before clearing site data. The local naming calculator uses Octet Draw, OPSIN and RDKit alongside PrivChem rules for selected cages, metal complexes and fictional names. The calculator checks the structure independently of your title. Only the creating browser profile can edit a local compound. Everyone who uses that profile shares its access. Checking for duplicates or publishing compares your structure with PrivChem and sends the InChIKey to PubChem when available. The optional name lookup also uses the InChIKey.  Supabase handles accounts and public submissions. Searches send your query to Supabase to find community submissions. The archived catalog and molecular viewer run locally.</p><h3>Drawing library</h3><p><a href="#create/components">Components</a> adds rings, functional groups and ions to a drawing. Connect them by dragging between atoms. Local naming checks exact structures and tests generated names by parsing them again. Element counts appear separately when a systematic name is unavailable. Fictional particles and elements use PrivChem conventions.</p><p>In <a href="#create/draw">Create → Draw</a>, use the Anti-elements filter to browse antihydrogen through antigalileum. The library includes fictional elements, named isotopes and particles. Some symbols are specific to PrivChem. Choose <a href="#create/rays">Particles → Rays &amp; light</a> to browse 169 entries including historical and disproven names, fictional Planck and ethereal rays and light with a chosen wavelength. Band labels follow <a href="https://imagine.gsfc.nasa.gov/science/toolbox/spectrum_chart.html">NASA’s approximate ranges</a>.</p><h3>Credits</h3><p><a href="./vendor/supabase/LICENSE.txt">Supabase Auth license</a></p><p>Octet Draw by Sam Ellis and OPSIN by Daniel Lowe. <a href="./vendor/naming/Octet-Draw-Apache-2.0.txt">Apache 2.0</a> · <a href="./vendor/naming/OPSIN-js-NOTICES.txt">OPSIN notices</a></p><p>Fictional names and symbols adapted from <a href="https://fandomium.fandom.com/wiki/Periodic_table">Fandomium contributors</a> under <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a>. See the <a href="https://github.com/achzoozoo191999toogoogoo-ship-it/privchem#drawing-library">drawing library sources</a>.</p><p><a href="./vendor/rdkit/LICENSE.txt">RDKit license</a> · <a href="./vendor/lato/LICENSE">Lato font license</a></p></article>';
+  main.innerHTML=back+'<article class="note"><h2>About PrivChem</h2><p>PrivChem is a catalog of fictional molecular structures. Each generated record has a fictional ID (FID), a molecular formula, a name and a SMILES string that describes its structure.</p><h3>What’s in the catalog?</h3><p>The original 2,000,000 generated records use OpenClatura names checked with OPSIN. The next 8,314,648 include 8,315 salts across 33 metals, 8,315 molecules containing deuterium and 2,494 containing tritium. Their systematic names come from structure templates. OPSIN checks covered all metal and isotope entries plus a sample of the other structures.</p><h3>How to interpret a record</h3><p>The generated batches were screened for matching connectivity in December 2026 <a href="https://ftp.ncbi.nlm.nih.gov/pubchem/Compound/Extras/">PubChem snapshots</a>. A fictional entry makes no claim of experimental stability, novelty or safety. Molecular weights and descriptors are calculated locally using <a href="https://www.rdkit.org/">RDKit</a>. Formulas count all hydrogen isotopes together. SMILES and isotope labels distinguish them.</p><h3>Your records</h3><p><a href="#create">Create</a> a structure or open an existing draft in <a href="#saved">Saved</a>. Choose Publish to PrivChem to make the title, structure and names publicly available under a permanent FID. Your account can edit that FID from <a href="#mine">My publications</a>. Community submissions are unverified. The public catalog omits your email and account ID.</p><p>Bookmarks and unpublished drafts stay in this browser. Export a backup from Saved before clearing site data. The local naming calculator uses Octet Draw, OPSIN and RDKit alongside PrivChem rules for selected cages, metal complexes and fictional names. The calculator checks the structure independently of your title. Only the creating browser profile can edit a local compound. Everyone who uses that profile shares its access. Publishing automatically compares your structure with PrivChem and sends the InChIKey to PubChem when available. The optional name lookup also uses the InChIKey. Supabase handles accounts and public submissions. Searches send your query to Supabase to find community submissions. The archived catalog and molecular viewer run locally.</p><h3>Drawing library</h3><p>Choose <a href="#create/all">All</a> to search every element, component, particle and named isotope together. Use Clean layout to align a drawing, then Undo to restore its positions.</p><p><a href="#create/components">Components</a> adds rings, functional groups and ions to a drawing. Connect them by dragging between atoms. Local naming checks exact structures and tests generated names by parsing them again. Element counts appear separately when a systematic name is unavailable. Fictional particles and elements use PrivChem conventions.</p><p>In <a href="#create/draw">Create → Draw</a>, use the Anti-elements filter to browse antihydrogen through antigalileum. The library includes fictional elements, named isotopes and particles. Some symbols are specific to PrivChem. Choose <a href="#create/rays">Particles → Rays &amp; light</a> to browse 169 entries including historical and disproven names, fictional Planck and ethereal rays and light with a chosen wavelength. Band labels follow <a href="https://imagine.gsfc.nasa.gov/science/toolbox/spectrum_chart.html">NASA’s approximate ranges</a>.</p><h3>Credits</h3><p><a href="./vendor/supabase/LICENSE.txt">Supabase Auth license</a></p><p>Octet Draw by Sam Ellis and OPSIN by Daniel Lowe. <a href="./vendor/naming/Octet-Draw-Apache-2.0.txt">Apache 2.0</a> · <a href="./vendor/naming/OPSIN-js-NOTICES.txt">OPSIN notices</a></p><p>Fictional names and symbols adapted from <a href="https://fandomium.fandom.com/wiki/Periodic_table">Fandomium contributors</a> under <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a>. See the <a href="https://github.com/achzoozoo191999toogoogoo-ship-it/privchem#drawing-library">drawing library sources</a>.</p><p><a href="./vendor/rdkit/LICENSE.txt">RDKit license</a> · <a href="./vendor/lato/LICENSE">Lato font license</a></p></article>';
   return;
  }
  if(area==='create'){
@@ -146,9 +150,8 @@ async function render(path){
    if(v===version)location.href=routeID(result);
   }});
   if(q==='iupac')main.querySelector('[data-mode="iupac"]').click();
-  if(['draw','particles','rays','components'].includes(q))main.querySelector('[data-mode="draw"]').click();
-  if(q==='components')main.querySelector('[data-palette="components"]').click();
-  if(q==='particles'||q==='rays')main.querySelector('[data-palette="particles"]').click();
+  if(['draw','all','elements','particles','rays','components','isotopes'].includes(q))main.querySelector('[data-mode="draw"]').click();
+  if(['all','elements','particles','rays','components','isotopes'].includes(q))main.querySelector('[data-palette="'+(q==='rays'?'particles':q)+'"]').click();
   if(q==='rays')main.querySelector('.spectrum-link').click();
   return;
  }
@@ -158,7 +161,7 @@ async function render(path){
  const mineLink='<a class="smallbtn" href="#mine">My publications</a>';
  const controls=isSaved?mineLink+'<button class="smallbtn" id="backup">'+icon('export',16)+'Export</button>':
  publicOnly?(own?'<a class="smallbtn" href="#community">Community submissions</a>':mineLink):
- '<button class="smallbtn" id="random">'+icon('dice',17)+'Random</button><label class="select"><select id="filter" aria-label="Filter by collection"><option value="">All types</option>'+(ROBLOX_COUNT?'<option>Roblox</option>':'')+'<option>Metal salts</option><option>Heavy metals</option><option>Deuterium</option><option>Tritium</option></select>'+icon('down',15)+'</label>';
+ '<button class="smallbtn" id="random">'+icon('dice',17)+'Random</button><label class="select"><select id="filter" aria-label="Filter by collection"><option value="">All types</option><option>Metal salts</option><option>Heavy metals</option><option>Deuterium</option><option>Tritium</option></select>'+icon('down',15)+'</label>';
  main.innerHTML=(isSaved||searching||publicOnly?back:'')+'<div class="heading"><h2>'+esc(title)+'</h2><div class="toolset">'+controls+tabs+'</div></div><div id="catalog-info" role="status"></div><div id="cards"></div><div class="load"><div class="status" id="status" role="status">Loading compounds…</div><button id="load" hidden class="secondary"></button></div>';
  const setView=mode=>{
   view=mode;$('#cards').classList.toggle('list',view==='list');

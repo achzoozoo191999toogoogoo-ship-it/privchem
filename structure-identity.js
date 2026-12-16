@@ -1,9 +1,9 @@
 // Local exact-match keys. Names, display coordinates and formula are not
 // identifiers. Never treat two null keys as a match.
-import {elements,upgradeIsotope,upgradeSmiles} from './data/elements.js?v=isotopes4';
+import {elements,upgradeIsotope,upgradeSmiles} from './data/elements.js?v=isotopes5';
 import {photons,wavelengthKey} from './data/photons.js?v=rays2';
 import {largeInfo,largeSketchSmiles} from './numbers.js';
-import {smilesFor} from './sketch-smiles.js?v=names7';
+import {smilesFor} from './sketch-smiles.js?v=names9';
 
 const byNumber=new Map(elements.map(e=>[e.number,e.symbol]));
 const bySymbol=new Map(elements.filter(e=>e.number<=118).map(e=>[e.symbol,e.number]));
@@ -106,7 +106,7 @@ function particleKey(p){
  return length?'photon:'+length:null;
 }
 
-// Roblox occasionally serialized an empty array as {} or omitted it.
+// Older records occasionally stored an empty array as {} or omitted it.
 function list(value){
  if(value==null||typeof value==='object'&&!Object.keys(value).length)return [];
  return Array.isArray(value)?value:null;

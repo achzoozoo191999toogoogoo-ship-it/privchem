@@ -82,7 +82,8 @@
 .fragment-item canvas{grid-row:1/3;width:52px;height:39px}
 .creator .fragment-item span{font-size:13px}
 @media(max-width:550px){
- .creator .species-tabs{display:grid;grid-template-columns:1fr 1fr}
+ .creator .species-tabs{display:grid;grid-template-columns:auto 1fr 1fr}
+ .creator .species-tabs [data-palette=all]{grid-row:span 2;padding-inline:12px}
  .creator .species-item.fragment-item{grid-template-columns:38px minmax(0,1fr)}
  .fragment-item canvas{width:38px;height:28px}
 }

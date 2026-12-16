@@ -1,6 +1,6 @@
 // PrivChem parent convention for simple straight alkyl groups on one
 // fictional centre. Explicit hydrogens are allowed only on saturated carbon.
-import {elements,isotopes} from './data/elements.js?v=isotopes4';
+import {elements,isotopes} from './data/elements.js?v=isotopes5';
 import {multiplier} from './numbers.js';
 const roots=['','meth','eth','prop','but','pent','hex','hept','oct','non','dec','undec','dodec','tridec','tetradec','pentadec','hexadec','heptadec','octadec','nonadec','icos'];
 const groups=roots.map(s=>s+'yl');

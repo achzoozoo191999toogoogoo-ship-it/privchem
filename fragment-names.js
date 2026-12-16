@@ -1,4 +1,4 @@
-import library from './data/fragments.js?v=components2';
+import library from './data/fragments.js?v=components3';
 const normalize=text=>text.normalize('NFKC').toLowerCase().replace(/[‐‑–−]/g,'-').trim();
 const names=new Map();
 for(const entry of library){

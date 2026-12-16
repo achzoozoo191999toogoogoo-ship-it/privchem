@@ -1,7 +1,7 @@
-import {modernName,opsinMetalName} from './modern-names.js';
-import {elements,isotopes} from './data/elements.js?v=isotopes4';
+import {modernName,opsinMetalName} from './modern-names.js?v=names9';
+import {elements,isotopes} from './data/elements.js?v=isotopes5';
 import {photonAt,units,photons} from './data/photons.js?v=rays2';
-import {alkylName} from './fictional-alkyl.js';
+import {alkylName} from './fictional-alkyl.js?v=names9';
 export {modernName};
 export function searchNames(value){
   const modern=modernName(value);
@@ -34,6 +34,32 @@ export function iupacSpelling(value){
 }
 export function normalizeNames(record){
   let changed=false;
+  // Update generated labels by atomic number. Never reinterpret a saved
+  // element 174 drawing as the new Yb-187 isotope with its old name.
+  const atoms=record.diagram?.atoms;
+  if(Array.isArray(atoms)){
+    for(const z of new Set(atoms.map(a=>a.element))){
+      const entry=atomByNumber.get(z);
+      if(!entry?.previousName&&!entry?.previousSymbol)continue;
+      if(entry.previousName&&atoms.some(a=>a.isotopeName===entry.previousName))continue;
+      const oldName=entry.previousName||'element '+z;
+      for(const field of ['systematicName','componentName','name']){
+        const before=record[field];
+        if(typeof before!=='string'||!before.includes(oldName))continue;
+        const next=before.split(';').map(s=>s===oldName?entry.name:s).join(';');
+        if(before!==next){record[field]=next;changed=true;}
+      }
+      if(Array.isArray(record.aliases)&&record.aliases.includes(oldName)){
+        record.aliases=record.aliases.map(a=>a===oldName?entry.name:a);
+        changed=true;
+      }
+      const label=oldName+' ('+(entry.previousSymbol||entry.symbol)+')';
+      if(record.drawingLabels?.includes(label)){
+        record.drawingLabels=record.drawingLabels.replaceAll(label,entry.name+' ('+entry.symbol+')');
+        changed=true;
+      }
+    }
+  }
   const legacy=record.systematicName;
   if(legacy&&(/submitted name|composition only/i.test(record.systematicNameSource)||
       /\[unnamed molecule\b|^not available\b|^unknown molecule\b|\d+ × [a-z]/i.test(legacy))){

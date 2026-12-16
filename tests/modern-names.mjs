@@ -93,7 +93,7 @@ assert.equal(modernName('(¹³C,²H₁)methane'),'deuterio(13C)methane');
 assert.equal(modernName('(²H₂)water'),'dideuteriooxidane');
 const names=['protio','deuterio','tritio','tetrio','pentio','hexio','heptio','octio','enneio','decio'];
 for(const [i,prefix] of names.entries())assert.equal(modernName('('+(i+1)+'H1)methane'),prefix+'methane');
-const archived=gunzipSync(readFileSync(new URL('../data/roblox-search.bin',import.meta.url))).toString().trim().split('\n').map(JSON.parse);
+const archived=gunzipSync(readFileSync(new URL('../data/archive-search.bin',import.meta.url))).toString().trim().split('\n').map(JSON.parse);
 for(const fid of [2500,2794,2820,2831,2879,10317646,10317667]){
  const {systematicName,smiles,isotope}=archived.find(r=>r.fid===fid);
  const revised=modernName(systematicName),mol=rd.get_mol(smiles);

@@ -1,4 +1,4 @@
-import { search, COUNT } from './catalog.js?v=names8';
+import { search, COUNT } from './catalog.js?v=names9';
 let pages;
 onmessage = async ({data}) => {
   try {
@@ -13,7 +13,7 @@ onmessage = async ({data}) => {
       if (!matches.length && performance.now() - start > 350) {
         postMessage({scanned,progress:true}); start = performance.now();
       }
-      if (matches.length && (matches[0].source === 'Roblox' || scanned >= 100000)) break;
+      if (matches.length && (matches[0].catalogEntry || scanned >= 100000)) break;
     }
     postMessage({matches,scanned,done});
   } catch (e) {postMessage({error:e.message});}

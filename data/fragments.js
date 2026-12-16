@@ -203,6 +203,13 @@ add('Fused heterocycles',[
   ["dibenzo[b,f]thiepine","C1=Cc2ccccc2Sc2ccccc21"],
 ]);
 
+// Free-base OPSIN parents. Use the trans-NH porphyrin tautomer (21H,23H)
+// and the unsubstituted corrin ring, without a metal or assigned stereo.
+add('Tetrapyrroles',[
+  ["porphyrin","C1=Cc2cc3ccc(cc4nc(cc5ccc(cc1n2)[nH]5)C=C4)[nH]3",null,["porphine","porphin","21H,23H-porphyrin","21H,23H-porphine","21H,23H-porphin","porphyrin ring"]],
+  ["corrin","C1=C2CCC(=N2)C=C2CCC(N2)C2CCC(=N2)C=C2CCC1=N2",null,["corrine","korrin","corrin ring","Crn"]],
+]);
+
 add('Other heterocycles',[
   ["indigete","C1=C[In]=C1"],
   ["indigetane","C1C[InH]C1"],

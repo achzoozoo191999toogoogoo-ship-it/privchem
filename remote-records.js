@@ -119,7 +119,7 @@ async function cleanDrawing(d){
 function drawingFormula(drawing,original,formula){
   const migrated=drawing?.diagram?.atoms.some((a,i)=>{
     const old=original.atoms[i];
-    return a.element!==old.element||a.isotope!==(old.isotope??0);
+    return a.element!==old.element||a.isotope!==(old.isotope??0)||a.element>118&&a.symbol!==old.symbol;
   });
   return migrated?drawing.formula:text(formula)||drawing?.formula;
 }

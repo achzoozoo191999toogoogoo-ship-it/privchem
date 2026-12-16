@@ -1,7 +1,8 @@
 // Final fallback. See IUPAC Brief Guide to Inorganic Nomenclature, section 1.
 // Compositional names do not specify connectivity or stereochemistry. For
 // fictional elements, use the drawn inventory without inventing hydrogens.
-import {elements} from './data/elements.js?v=isotopes4';
+import {elements,isotopes} from './data/elements.js?v=isotopes5';
+const isotopeLabels=new Map(isotopes.map(i=>[i.number+':'+i.mass,i.name]));
 import {multiplier} from './numbers.js';
 const atoms=new Map(elements.map(e=>[e.number,e]));
 const names=new Map(elements.map(e=>[e.symbol,e.number]).reverse());
@@ -20,8 +21,8 @@ function describe(items){
  for(const a of items){
   const atom=atoms.get(a.z);
   if(!atom)return null;
-  const key=a.z+':'+(a.label||a.mass||'');
-  if(!groups.has(key))groups.set(key,{...atom,label:a.label||(a.mass?atom.name+'-'+a.mass:null),count:0});
+  const key=a.z+':'+(a.mass||a.label||'');
+  if(!groups.has(key))groups.set(key,{...atom,label:a.label||isotopeLabels.get(key)||(a.mass?atom.name+'-'+a.mass:null),count:0});
   groups.get(key).count+=a.count||1;
   charge+=a.charge||0;
  }

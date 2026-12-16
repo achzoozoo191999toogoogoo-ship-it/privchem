@@ -1,8 +1,8 @@
 // IUPAC Red Book IR-9.2, additive nomenclature for one explicit metal centre.
 // https://publications.iupac.org/books/rbook/Red_Book_2005.pdf#page=164
 // Do not infer coordination from disconnected ligands or 2D positions.
-import {elements} from './data/elements.js?v=isotopes4';
-import {metalAnions as anionic,modernName,signedState} from './modern-names.js';
+import {elements} from './data/elements.js?v=isotopes5';
+import {metalAnions as anionic,modernName,signedState} from './modern-names.js?v=names9';
 
 const names=new Map(elements.map(e=>[e.number,e.name]));
 const fixed={3:1,4:2,11:1,12:2,13:3,19:1,20:2,30:2,37:1,38:2,48:2,55:1,56:2};
