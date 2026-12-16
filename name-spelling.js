@@ -1,3 +1,32 @@
+import {modernName,opsinMetalName} from './modern-names.js';
+import {elements,isotopes} from './data/elements.js?v=isotopes4';
+import {photonAt,units,photons} from './data/photons.js?v=rays2';
+import {alkylName} from './fictional-alkyl.js';
+export {modernName};
+export function searchNames(value){
+  const modern=modernName(value);
+  return [...new Set([value,modern,opsinMetalName(modern)])];
+}
+const atomByNumber=new Map(elements.map(e=>[e.number,e]));
+const labels=new Map(),isotopeNames=new Map();
+for(const {number,mass,name,formerNumber} of isotopes){
+  const parent=atomByNumber.get(number);
+  labels.set(mass+parent.symbol,name);
+  isotopeNames.set(parent.name+'-'+mass,name);
+  if(formerNumber)isotopeNames.set(parent.name+'-'+formerNumber,name);
+}
+export function isotopeLabel({massNumber,element}){
+  const label=massNumber+element;
+  return labels.has(label)?labels.get(label)+' ('+label+')':label;
+}
+const lightNames=new Set(photons.map(p=>p.name));
+function lightTerm(term){
+  const cleaned=term.replace(/^(infrared|ultraviolet) rays(?= \(|$)/,'$1 light')
+    .replace(/^n-ray$/,'n-rays').replace(/^caloric ray$/,'caloric rays');
+  const match=cleaned.match(/^(.+?) \(([\d.e+\-]+) ([^ )]+)\)$/i);
+  if(!match||!lightNames.has(match[1])||!Object.hasOwn(units,match[3])||!(+match[2]>0)||!Number.isFinite(+match[2]))return cleaned;
+  return photonAt(+match[2],match[3]).name;
+}
 // Apply the site's spelling to calculated names only. Keep submitted titles.
 export function iupacSpelling(value){
   if(typeof value!=='string')return value;
@@ -5,6 +34,15 @@ export function iupacSpelling(value){
 }
 export function normalizeNames(record){
   let changed=false;
+  const legacy=record.systematicName;
+  if(legacy&&(/submitted name|composition only/i.test(record.systematicNameSource)||
+      /\[unnamed molecule\b|^not available\b|^unknown molecule\b|\d+ × [a-z]/i.test(legacy))){
+    delete record.systematicName;
+    delete record.systematicNameSource;
+    delete record.pubchemNameCid;
+    delete record.namingVersion;
+    changed=true;
+  }
   // Earlier drafts stored an element inventory in the calculated-name slot.
   // Clear only that fallback so opening the record reruns graph naming.
   const old=record.componentName;
@@ -12,24 +50,29 @@ export function normalizeNames(record){
     if(record.name===old&&record.formula)record.name=record.formula;
     delete record.componentName;
     delete record.componentNameSource;
+    delete record.namingVersion;
     changed=true;
   }
-  if(record.diagram?.particles?.length&&record.componentName){
-    const after=record.componentName.split(';').map(term=>term
-      .replace(/^(infrared|ultraviolet) rays(?= \(|$)/,'$1 light')
-      .replace(/^n-ray$/,'n-rays').replace(/^caloric ray$/,'caloric rays')).join(';');
-    if(record.componentName!==after){
-      if(record.name===record.componentName)record.name=after;
-      record.componentName=after;
-      changed=true;
-    }
-  }
   for(const key of ['systematicName','componentName']){
-    const before=record[key],after=iupacSpelling(before);
+    const before=record[key];
+    if(typeof before!=='string')continue;
+    const bare=key==='componentName'&&Array.isArray(record.diagram?.atoms)&&Array.isArray(record.diagram.bonds)&&alkylName(record.diagram);
+    const parts=bare?[bare,...(record.diagram.particles||[]).map(p=>p.name)].sort():before.split(';');
+    const terms=parts.map(term=>isotopeNames.get(term)||lightTerm(term)).join(';');
+    const after=modernName(iupacSpelling(terms))
+      .replace(/\bukrainium-1434\b/gi,'ukrainium-311').replace(/\bvaticanium-4271\b/gi,'vaticanium-300')
+      .replace(/\b1434Uk\b/g,'311Uk').replace(/\b4271Va\b/g,'300Va');
     if(before===after)continue;
     if(record.name===before)record.name=after;
     record[key]=after;
     changed=true;
   }
   return changed;
+}
+export function installName(record,fields){
+  // The systematic, PrivChem and composition fields are mutually exclusive.
+  for(const key of ['systematicName','systematicNameSource','pubchemNameCid','componentName','componentNameSource','composition','namingVersion']){
+    delete record[key];
+  }
+  Object.assign(record,fields);
 }

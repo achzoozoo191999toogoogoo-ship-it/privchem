@@ -20,7 +20,14 @@ async function initParser(){
  }
  self.opsinResource=name=>files.get(name)||null;
  opsin.init();
- return input=>{try{return opsin.parseToSmiles(input)||null;}catch{return null;}};
+ const {opsinMetalName}=await load('modern-names.js');
+ const parse=text=>{try{return opsin.parseToSmiles(text)||null;}catch{return null;}};
+ return input=>{
+  const parsed=parse(input);
+  if(parsed||!/\([+−-]\d/.test(input))return parsed;
+  const roman=opsinMetalName(input);
+  return roman===input?null:parse(roman);
+ };
 }
 function initOctet(){
  // The unmodified browser bundle attaches its API to window.
@@ -65,8 +72,9 @@ async function compute({smiles,diagram,input}){
  const particles=Array.isArray(diagram?.particles)?diagram.particles.map(p=>p.name):[];
  if(!input&&!smiles&&!diagram?.atoms?.length)return particles.length?asGame(particles.join(';'),parts):{};
  const {largeStructure,largeInfo}=await load('numbers.js');
+ const {alkylDiagram,alkylName}=await load('fictional-alkyl.js');
  if(input){
-  const parsed=largeStructure(input);
+  const parsed=largeStructure(input)||alkylDiagram(input);
   if(parsed)return parsed;
  }
  // Older particle drawings stored only Cartesian atoms and bonds.
@@ -105,7 +113,7 @@ async function compute({smiles,diagram,input}){
     const structure=porphyrinSmiles(name,porTools);
     if(structure)return {smiles:structure};
    }
-   const large=largeStructure(name);
+   const large=largeStructure(name)||alkylDiagram(name);
    if(large)return large;
    const s=cages.cageSmiles(name)||coord.coordinationSmiles(rd,name)||readFragment(name)||heterocycleSmiles(rd,name);
    if(s)return {smiles:s};
@@ -174,7 +182,8 @@ async function compute({smiles,diagram,input}){
     asGame(porphyrin,'PrivChem · porphyrin ligand and explicit metal bridge checked against the structure'):
     asName(porphyrin,'PrivChem · porphyrin checked with OPSIN and RDKit');
   }
-  const game=extended.extendedName({smiles:s,diagram:d&&{...d,particles:[]}},rd,standard);
+  const game=(!s&&alkylName(d))||extended.extendedName({smiles:s,diagram:d&&{...d,particles:[]}},rd,standard,
+   {parse,rawName:s=>withMol(rd,s,m=>octet.iupacName(toGraph(m,elements)))});
   if(game)return asGame(game);
   const name=standard(s);
   if(name)return asName(name,verified);

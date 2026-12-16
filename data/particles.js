@@ -10,7 +10,7 @@
 // Symbols include informal drawing abbreviations, e.g. Sph and Eɢ. Identify by ID.
 // Charge in thirds of e, omitted when unspecified or model dependent.
 import {elements} from './elements.js';
-import {photons} from './photons.js?v=rays1';
+import {photons,fixedWavelength} from './photons.js?v=rays2';
 import additionalRays from './rays.js?v=rays1';
 
 // Use the same ID and overbar convention as the original particle drawings.
@@ -22,15 +22,18 @@ export const antiElements=elements.filter(e=>e.number<=120).map(({number,name,sy
 }));
 
 // CR is a group label. Its particle type and charge are unspecified.
-// PrivChem uses one Planck length for its fictional Planck ray.
 const cosmicRay={id:'cosmic-ray',name:'cosmic rays',symbol:'CR',category:'Cosmic rays',
   aliases:['cosmic ray','cosmic radiation','cosmic ray particle','primary cosmic ray','cosmicray'],
   description:'High-energy particle from space. Its type and charge are unspecified.'};
 const planckRay={id:'planck-ray',name:'planck rays',symbol:'γₚ',category:'Fictional rays',
-  aliases:['planck ray','planck photon','planck length','planck radiation','planck scale photon'],
-  chargeThirds:0,wavelength:{value:1,unit:'ℓₚ'},fixed:true,
-  description:'Fictional photon with a wavelength of one Planck length (about 1.62 × 10⁻³⁵ m).'};
-export const rays=[cosmicRay,planckRay,...photons,...additionalRays];
+  aliases:['planck ray','planck photon','planck length','planck radiation','planck scale photon','two planck lengths','2 planck lengths'],
+  chargeThirds:0,wavelength:fixedWavelength('planck-ray'),fixed:true,
+  description:'A fictional PrivChem photon with a wavelength of two Planck lengths.'};
+const etherealRay={id:'ethereal-ray',name:'ethereal rays',symbol:'γₑ',category:'Fictional rays',
+  aliases:['ethereal ray','ethereal photon','aethereal rays','one planck length','1 planck length'],
+  chargeThirds:0,wavelength:fixedWavelength('ethereal-ray'),fixed:true,
+  description:'A fictional PrivChem photon with a wavelength of one Planck length.'};
+export const rays=[cosmicRay,planckRay,etherealRay,...photons,...additionalRays];
 
 export default [
   ...antiElements,

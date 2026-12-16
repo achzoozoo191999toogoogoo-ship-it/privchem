@@ -1,7 +1,8 @@
 import {get,publish,communityFid} from './publishing.js';
 import { draw, identifiers } from './molecule.js';
 import { drawDiagram } from './roblox-diagram.js';
-import {calculateName,noName} from './naming.js';
+import {calculateName,noName,needsNameRefresh,refreshedFields} from './naming.js';
+import {normalizeNames,installName,isotopeLabel} from './name-spelling.js';
 import {localRecord,createdRecords,canEdit,storeName} from './local-records.js';
 import { $, icon, esc, formula, toID, routeID, read, write, tell, download, mast } from './common.js';
 
@@ -15,7 +16,7 @@ const row=(label,value)=>value==null||value===''?'':'<tr><th scope="row">'+esc(l
 const colors={pubchem:'PubChem',orthonym:'Orthonym',openclatura:'OpenClatura',fullerene:'PrivChem fullerene nomenclature',components:'PrivChem naming convention'};
 function naming(r){
  if(r.systematicName)return {name:r.systematicName,source:colors[r.systematicNameSource]||r.systematicNameSource||'PrivChem',cid:r.pubchemNameCid};
- if(r.componentName)return {name:r.componentName,source:r.published?'Community submission · PrivChem naming convention':
+ if(r.componentName)return {name:r.componentName,source:r.published&&!r.namingVersion?'Community submission · PrivChem naming convention':
   (/component list/i.test(r.componentNameSource)||!r.componentNameSource?'PrivChem naming convention':r.componentNameSource),custom:true};
  if(r.local||r.published||r.robloxFid)return {};
  return {name:r.name,source:r.source==='OPSIN'?'PrivChem metal salt, checked with OPSIN':r.source==='OpenClatura'?'OpenClatura, checked with OPSIN':'PrivChem structure template'};
@@ -30,14 +31,11 @@ function item(slug,title,value,source){
  return section(4,slug,title)+'<div class="value"><span>'+esc(value)+'</span><button title="Copy" aria-label="Copy '+esc(title)+'" data-copy>'+icon('copy')+'</button></div><p class="source">'+esc(source)+'</p>';
 }
 function nameHTML(data){
- return data.name?item('IUPAC-Name','2.1.1 '+nameLabel(data),data.name,data.source)+(data.cid?'<a class="source-link" rel="noreferrer" href="https://pubchem.ncbi.nlm.nih.gov/compound/'+Number(data.cid)+'">PubChem CID '+Number(data.cid)+'</a>':''):
- section(4,'IUPAC-Name','2.1.1 IUPAC Name')+'<p>'+esc(data.message||noName)+'</p>';
+ return data.name?item('IUPAC-Name','2.1.1 IUPAC name',data.name,data.source)+(data.cid?'<a class="source-link" rel="noreferrer" href="https://pubchem.ncbi.nlm.nih.gov/compound/'+Number(data.cid)+'">PubChem CID '+Number(data.cid)+'</a>':''):
+ section(4,'IUPAC-Name','2.1.1 IUPAC name')+'<p>'+esc(data.message||noName)+'</p>';
 }
-const nameLabel=data=>data.custom&&data.name?.includes('porphyrinato-κ')?'PrivChem Systematic Name':'IUPAC Name';
 function updateName(data){
  $('#name-details').innerHTML=nameHTML(data);
- $('#name-value').closest('tr').querySelector('th').textContent=nameLabel(data);
- $('.toc a.sub').textContent='2.1.1 '+nameLabel(data);
  $('#name-value').textContent=data.name||'Name unavailable';
  $('#name-credit').textContent=data.source||'';
 }
@@ -54,7 +52,7 @@ function propertyRows(info,r){
  ['Ring Count',info.rings],['Calculated LogP (Crippen)',info.logP,'',3]
  ];
  return pairs.filter(([,v])=>Number.isFinite(v)).map(([title,v,u,d])=>row(title,(d?v.toFixed(d):String(v))+(u?' '+u:''))).join('')+
- row('Isotopes',esc(info.isotopes.map(x=>x.massNumber+x.element+' × '+x.count).join(', ')));
+ row('Isotopes',esc(info.isotopes.map(x=>isotopeLabel(x)+' × '+x.count).join(', ')));
 }
 async function display(r){
  const name=naming(r);
@@ -70,14 +68,14 @@ async function display(r){
  const editable=ownDraft||ownPublic;
  const editor=ownDraft?'local/'+r.local:ownPublic?'public/'+r.fid:r.fid;
  const desc=r.published?'A fictional compound published by a PrivChem community member.':game?(r.chemistrySource==='drawing'?'A saved structure from the PrivChem drawing editor.':'A community submission from PrivChem on Roblox.'):r.local?'A private draft in this browser. Publishing makes the title and structure public under a permanent FID. Only the publishing account can edit it.':'A fictional compound from the PrivChem catalog. Its connectivity was screened against the '+esc(r.snapshot)+' PubChem snapshot.';
- const menu=sections.map(([s,t])=>'<a href="'+link(s)+'">'+esc(t)+'</a>'+(s==='Names-and-Identifiers'?'<a class="sub" href="'+link('IUPAC-Name')+'">2.1.1 IUPAC Name</a>':'')).join('');
+ const menu=sections.map(([s,t])=>'<a href="'+link(s)+'">'+esc(t)+'</a>'+(s==='Names-and-Identifiers'?'<a class="sub" href="'+link('IUPAC-Name')+'">2.1.1 IUPAC name</a>':'')).join('');
  root.innerHTML='<article id="Title-and-Summary"><div class="kind">'+esc((r.recordType||'Compound').toUpperCase())+'</div><h1 id="molecule-name">'+esc(title)+'</h1>'+
  '<table class="summary"><tbody>'+
  row(r.local?'Local ID':'FID',esc(r.local||r.fid))+
  row('Structure','<div class="thumbs"><a href="'+link('Structure-2D')+'"><canvas id="thumb"></canvas>2D</a>'+(chemical?'<a class="model" href="'+link('Structure-3D')+'"><canvas id="model-thumb"></canvas>3D</a>':'')+'</div>')+
  row(r.diagram&&r.unknownMass&&!chemical?'Drawn Atoms':'Molecular Formula',formula(r.formula))+
  row('Drawing Labels',esc(r.drawingLabels))+
- row('IUPAC Name','<a id="name-value" href="'+link('IUPAC-Name')+'"></a><small id="name-credit"></small>')+
+ row('IUPAC name','<a id="name-value" href="'+link('IUPAC-Name')+'"></a><small id="name-credit"></small>')+
  (game&&title!==name.name?row('Roblox Title',esc(title)):'')+row('Other Names',aliases.slice(0,4).map(esc).join('<br>'))+
  row('Molecular Weight','<span id="weight">Calculating…</span>')+
  row('Particle Composition',esc(r.particleComposition))+
@@ -86,7 +84,7 @@ async function display(r){
  '<div class="actions">'+(local?'':'<button class="secondary savebtn" id="save"></button>')+
  (ownDraft?'<button class="primary" id="publish-local">Publish to PrivChem</button>':'')+
  ((editable||!local&&(chemical||r.published&&r.diagram))?'<a class="secondary" href="./#create/'+editor+'">'+icon('draw')+(editable?'Edit compound':'Create a copy')+'</a>':'')+
- '<a class="secondary" href="./#explore">Browse compounds</a></div>'+(ownDraft?'<p role="status" id="publication"></p>':'')+
+ '<a class="secondary" href="./#explore">Browse compounds</a></div>'+(ownDraft?'<p role="status" id="publication">Publishing checks for duplicates in PrivChem and sends the InChIKey to PubChem when available.</p>':'')+
  section(2,...sections[1])+section(3,'Structure-2D','1.1 2D Structure')+
  '<div class="figure planar"><canvas id="structure"></canvas></div><div class="zoom"><button id="out" title="Zoom out" aria-label="Zoom out">−</button><button id="reset" title="Fit structure">Fit</button><button id="in" title="Zoom in" aria-label="Zoom in">+</button></div><p class="source" id="diagram-note"></p>'+
  (chemical?'<div class="model">'+section(3,'Structure-3D','1.2 3D Model')+'<div class="figure"><canvas id="model"></canvas></div><p class="source">Approximate geometry calculated in your browser. Drag to rotate, click and scroll to zoom, or double-click to reset.</p></div>':'')+
@@ -118,7 +116,7 @@ async function display(r){
  $('#export').onclick=()=>download({...r,...ids,...(name.name&&!name.custom?{systematicName:name.name,systematicNameSource:name.source}:{}),calculated:info},'privchem-'+(r.local||r.fid)+'.json');
  if(ownDraft)$('#publish-local').onclick=async e=>{
   const b=e.currentTarget,status=$('#publication');
-  b.disabled=true;status.textContent='Publishing compound…';
+  b.disabled=true;status.textContent='Checking for duplicates before publishing…';
   try{
    const result=await publish(r);
    location.replace(routeID(result));
@@ -208,13 +206,14 @@ async function load(){
  const record=local?localRecord(id):await get(id);
  if(record?.publishedFid){location.replace(routeID({fid:record.publishedFid}));return;}
  if(!record){root.innerHTML='<div><h1>Record unavailable</h1><p>'+esc(local?'This record is available only in the browser where it was saved.':'No public record exists for this FID.')+'</p><a href="./#explore">Browse compounds</a></div>';return;}
- if((local||record.published||record.robloxFid)&&!record.systematicName&&!record.componentName&&!record.diagramInvalid){
+ normalizeNames(record);
+ if(needsNameRefresh(record)){
   root.textContent='Calculating the name from the saved structure…';
   try{
-   const fields=await calculateName(record);
-   if(fields.systematicName||fields.componentName||fields.composition){
-    Object.assign(record,fields);
+   const fields=refreshedFields(record,await calculateName(record));
+   if(fields){
     if(local&&canEdit(record))storeName(record,fields);
+    installName(record,fields);
    }
   }catch{/* A failed calculation must never prevent viewing a record. */}
  }

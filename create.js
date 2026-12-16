@@ -8,8 +8,11 @@ import fragments from './data/fragments.js';
 
 import { speciesPicker, symbolFor } from './species.js';
 import { drawDiagram } from './roblox-diagram.js';
+import {defaultWavelength} from './data/photons.js';
+import {checkDuplicates,checkMessage} from './duplicate-check.js';
 import { drawingRecord, restoreSketch, chargeLabel } from './drawing-record.js';
 const colors = {N:'#1653bd', O:'#d23a32', S:'#a37600', P:'#bd5208', Cl:'#077a60', F:'#077a60', Br:'#aa3530'};
+const nightColors = {N:'#8ab4ff', O:'#ff8078', S:'#ffdc70', P:'#ffab68', Cl:'#65e3b9', F:'#6ae5c0', Br:'#ff9478', I:'#d7adff'};
 
 
 export function sketchFor(rd,smiles) {
@@ -41,19 +44,28 @@ export function sketchFor(rd,smiles) {
 }
 
 function sketchEditor(pane,changed) {
-  const canvas=pane.querySelector('canvas'), ctx=canvas.getContext('2d');
+  const paper=pane.querySelector('.cr-sketch');
+  const canvas=paper.querySelector('canvas'),ctx=canvas.getContext('2d');
+  const grid=pane.querySelector('.cr-grid'),cursor=paper.querySelector('.cr-crosshair'),ghost=paper.querySelector('.cr-ghost line');
+  const gridKey='privchem.drawingGrid';
+  function setGrid(show){
+    paper.classList.toggle('dotted',show);
+    grid.setAttribute('aria-pressed',String(show));
+    grid.title=show?'Hide dot grid':'Show dot grid';
+  }
+  try{setGrid(localStorage.getItem(gridKey)!=='false');}catch{setGrid(true);}
+  grid.onclick=()=>{
+    const show=!paper.classList.contains('dotted');
+    setGrid(show);
+    try{localStorage.setItem(gridKey,String(show));}catch{/* Still usable for this session. */}
+  };
   const picker=speciesPicker(pane,()=>select('atom'),insert);
   const undo=pane.querySelector('[data-tool="undo"]');
   const empty=pane.querySelector('.cr-draw-help');
-  let tool='1', sketch={atoms:[],bonds:[]}, zoom=1, down=null, hover=null;
+  let tool='1', sketch={atoms:[],bonds:[]}, zoom=1, down=null;
   const history=[];
   const width=520,height=310;
   canvas.width=width*3;canvas.height=height*3;
-  function position(e) {
-    const rect=canvas.getBoundingClientRect();
-    return {x:((e.clientX-rect.left)/rect.width-0.5)*width/zoom+width/2,
-      y:((e.clientY-rect.top)/rect.height-0.5)*height/zoom+height/2};
-  }
   const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
   const near=p=>{
     let closest=-1,limit=Math.min(24,16/zoom);
@@ -68,6 +80,8 @@ function sketchEditor(pane,changed) {
     });
   }
   function paint() {
+    const dark=document.documentElement.classList.contains('dark');
+    const palette=dark?nightColors:colors;
     ctx.setTransform(3,0,0,3,0,0);
     ctx.clearRect(0,0,width,height);
     ctx.translate(width/2,height/2);
@@ -93,17 +107,17 @@ function sketchEditor(pane,changed) {
         ctx.beginPath();ctx.moveTo(a.x+dx,a.y+dy);ctx.lineTo(b.x+dx,b.y+dy);ctx.stroke();
       }
     }
-    for(const b of sketch.bonds) line(sketch.atoms[b.a],sketch.atoms[b.b],b.order,'#193b58');
-    if(down && hover && +tool) line(down,hover,+tool,'#ff5000');
+    for(const b of sketch.bonds) line(sketch.atoms[b.a],sketch.atoms[b.b],b.order,dark?'#d1e4fa':'#193b58');
     ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='600 16px Lato, "Segoe UI Symbol", sans-serif';
     for(const v of sketch.atoms) {
       const {x,y,symbol,charge,rad}=v;
       if(zoom<.3&&symbol==='C'&&!v.kind&&!v.mass&&!charge&&!rad)continue;
       const label=symbolFor(v)+(charge?(Math.abs(charge)>1?Math.abs(charge):'')+(charge>0?'+':'−'):'')+(rad?'·':'');
       const w=ctx.measureText(label).width+5;
-      ctx.fillStyle='#fff';ctx.fillRect(x-w/2,y-11,w,22);
-      ctx.fillStyle=v.kind?'#9c3900':v.element>118?'#00736e':colors[symbol]||'#10385f';ctx.fillText(label,x,y+1);
-      if(v.wavelength){
+      ctx.fillStyle=dark?'#000':'#fff';ctx.fillRect(x-w/2,y-11,w,22);
+      ctx.fillStyle=v.kind?(dark?'#ffac79':'#9c3900'):v.element>118?(dark?'#68dfd4':'#00736e'):palette[symbol]||(dark?'#f1f6ff':'#10385f');
+      ctx.fillText(label,x,y+1);
+      if(v.wavelength&&!defaultWavelength(v.wavelength)){
         ctx.save();
         ctx.font='600 11px Lato, sans-serif';
         ctx.fillText(v.wavelength.value+' '+v.wavelength.unit,x,y+17,76);
@@ -168,16 +182,53 @@ function sketchEditor(pane,changed) {
     else if(cmd==='in'||cmd==='out') {zoom=Math.min(4,Math.max(.0001,zoom*(cmd==='in'?1.25:.8)));paint();}
     else select(cmd);
   };
+  // The crosshair and bond preview are overlays. Moving the pointer never
+  // reads back canvas pixels or redraws every atom in the molecule.
+  const theme=new MutationObserver(paint);
+  theme.observe(document.documentElement,{attributes:true,attributeFilter:['class']});
+  let lastPointer;
+  function hideCursor(){paper.classList.remove('tracking');lastPointer=null;}
+  function trackScroll(){if(lastPointer)pointer(lastPointer);}
+  function pointer(e){
+    const rect=canvas.getBoundingClientRect();
+    const x=e.clientX-rect.left,y=e.clientY-rect.top;
+    if(e.pointerType==='touch'||x<0||x>=rect.width||y<0||y>=rect.height)hideCursor();
+    else{
+      lastPointer={clientX:e.clientX,clientY:e.clientY,pointerType:e.pointerType};
+      cursor.style.transform='translate('+Math.round(x-13)+'px,'+Math.round(y-13)+'px)';
+      if(!paper.classList.contains('tracking'))paper.classList.add('tracking');
+    }
+    const u=x*width/rect.width,v=y*height/rect.height;
+    if(down&&+tool){
+      ghost.setAttribute('x2',u);ghost.setAttribute('y2',v);
+    }
+    return {x:(u-width/2)/zoom+width/2,y:(v-height/2)/zoom+height/2};
+  }
+  function finish(){
+    down=null;ghost.style.display='none';
+    empty.hidden=!!sketch.atoms.length;
+  }
+  function cancel(){finish();hideCursor();}
+  canvas.onpointerenter=canvas.onpointermove=e=>{if(e.isPrimary)pointer(e);};
+  canvas.onpointerleave=hideCursor;
   canvas.onpointerdown=e=>{
     if(!e.isPrimary || e.button!==0) return;
     canvas.setPointerCapture(e.pointerId);
-    down=position(e);hover=null;paint();
+    down=pointer(e);empty.hidden=true;
+    if(+tool){
+      const x=(down.x-width/2)*zoom+width/2,y=(down.y-height/2)*zoom+height/2;
+      ghost.setAttribute('x1',x);ghost.setAttribute('y1',y);
+      ghost.setAttribute('x2',x);ghost.setAttribute('y2',y);
+      ghost.style.display='';
+    }
   };
-  canvas.onpointermove=e=>{if(down && e.isPrimary){hover=position(e);paint();}};
-  canvas.onpointercancel=()=>{down=null;paint();};
+  canvas.onpointercancel=cancel;
+  canvas.onlostpointercapture=()=>{if(down)cancel();};
+  window.addEventListener('blur',cancel);
+  window.addEventListener('scroll',trackScroll,true);
   canvas.onpointerup=e=>{
     if(!down||!e.isPrimary) return;
-    const p=down,q=position(e);down=null;paint();
+    const p=down,q=pointer(e);finish();
     const next=structuredClone(sketch);
     const {atoms,bonds}=next;
     let i=near(p), j=near(q), k=edge(p);
@@ -232,7 +283,11 @@ function sketchEditor(pane,changed) {
   };
   select(tool);paint();
   return {
-    dispose:picker.dispose,
+    dispose(){
+      theme.disconnect();picker.dispose();
+      window.removeEventListener('blur',cancel);
+      window.removeEventListener('scroll',trackScroll,true);
+    },
     read(){return drawingRecord(sketch);},
     get empty(){return !sketch.atoms.length;},
     restore(diagram){sketch=restoreSketch(diagram);fit(sketch);paint();},
@@ -286,10 +341,13 @@ export function renderCreate(container,{onSave,initial,updating=false}={}) {
               <button data-tool="move">Move</button><button data-tool="erase">Erase</button>
               <button data-tool="undo">Undo</button><button data-tool="clear">Clear</button>
               <button data-tool="out" aria-label="Zoom out">−×</button><button data-tool="in" aria-label="Zoom in">+×</button>
+              <button class="cr-grid" type="button" aria-pressed="true"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M1 1h2v2H1zM6 1h2v2H6zM11 1h2v2h-2zM1 6h2v2H1zM6 6h2v2H6zM11 6h2v2h-2zM1 11h2v2H1zM6 11h2v2H6zM11 11h2v2h-2z"/></svg>Dot grid</button>
             </div>
             <div class="cr-sketch">
               <canvas aria-label="Draw molecular bonds and atoms"></canvas>
               <div class="cr-draw-help">Drag to draw a carbon bond</div>
+              <svg class="cr-ghost" viewBox="0 0 520 310" preserveAspectRatio="none" aria-hidden="true"><line style="display:none"/></svg>
+              <svg class="cr-crosshair" width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><path d="M12 1h2v9h-2zM12 16h2v9h-2zM1 12h9v2H1zM16 12h9v2h-9zM12 12h2v2h-2z"/></svg>
             </div>
             <p class="cr-tip" role="status">Select a symbol and tap to place it. Use a bond tool to connect atoms. Particles stay free.</p>
           </div>
@@ -299,6 +357,9 @@ export function renderCreate(container,{onSave,initial,updating=false}={}) {
             <p>${updating?'Your changes will be public under the same FID.':'Publish your title and structure for everyone to see under a permanent FID. Only your account can edit it. Drafts stay in this browser.'}</p>
             <button class="cr-primary" data-action="publish" disabled>${updating?'Update FID '+initial.fid:'Publish to PrivChem'}</button>
             <button data-action="save" ${updating?'hidden':''} disabled>Save draft</button>
+            <button data-action="check" disabled>Check for duplicates</button>
+            <p class="cr-check-result" role="status"></p>
+            <p>Checking or publishing compares structures in PrivChem and sends the InChIKey to PubChem when available. Saving a draft keeps it in this browser.</p>
           </div>
         </section>
         <section class="cr-box cr-preview">
@@ -322,6 +383,18 @@ export function renderCreate(container,{onSave,initial,updating=false}={}) {
   const smiles=find('[data-pane="smiles"] textarea'), iupac=find('[data-pane="iupac"] textarea');
   const title=find('.cr-footer input'),message=find('.cr-message'),save=find('[data-action="save"]');
   const publish=find('[data-action="publish"]');
+  const check=find('[data-action="check"]'),status=find('.cr-check-result');
+  let checking,duplicate=false;
+  function showCheck(match){
+    duplicate=!!(match.fid||match.cid);
+    status.textContent=checkMessage(match);
+    for(const [id,base,label] of [[match.fid,'./compound/?fid=','PrivChem'],[match.cid,'https://pubchem.ncbi.nlm.nih.gov/compound/','PubChem']]){
+      if(!Number.isSafeInteger(id)||id<=0)continue;
+      const link=document.createElement('a');
+      link.textContent='View in '+label;link.href=base+id;link.target='_blank';link.rel='noopener noreferrer';
+      status.append(' ',link);
+    }
+  }
   const preview=find('.cr-view canvas'), result=find('.cr-results'),empty=find('.cr-empty');
   let active=true, mode='smiles', version=0, timer, props, saving=false, pendingNote;
   const editor=sketchEditor(find('[data-pane="draw"]'),()=>{if(mode==='draw') schedule();});
@@ -330,6 +403,8 @@ export function renderCreate(container,{onSave,initial,updating=false}={}) {
   function notify(text='',error=false) {message.textContent=text;message.classList.toggle('cr-error',error);}
   function reset() {
     version++;
+    checking?.abort();checking=null;
+    duplicate=false;check.disabled=true;status.textContent='';
     clearTimeout(timer);
     props=null;
     preview.hidden=result.hidden=publish.disabled=save.disabled=true;
@@ -416,12 +491,12 @@ export function renderCreate(container,{onSave,initial,updating=false}={}) {
       try{Object.assign(record,await calculateName(record));}catch{failed=true;}
       if(!current())return;
       const calculated=record.systematicName||record.componentName;
-      find('.cr-name strong').textContent=record.componentName?.includes('porphyrinato-κ')?'PrivChem systematic name':'IUPAC name';
+      find('.cr-name strong').textContent='IUPAC name';
       find('.cr-name div').textContent=calculated||(failed?'The local calculator could not finish. Reopen the saved compound to retry.':noName);
       find('.cr-name small').textContent=record.systematicNameSource||record.componentNameSource||(record.composition?'Elemental composition · '+record.composition:'');
       const suggested=diagramOnly||drawing?.atoms.length===1&&record.drawingLabels?drawing.title:record.formula;
       props={...record,defaultName:(parsed.large?shortRingTitle(calculated):calculated)||suggested};
-      publish.disabled=save.disabled=saving;
+      check.disabled=publish.disabled=save.disabled=saving;
       find('[data-action="smiles"]').hidden=mode==='smiles'||diagramOnly;
       find('[data-action="sketch"]').hidden=mode==='draw';
       title.placeholder='Defaults to '+props.defaultName;
@@ -438,6 +513,17 @@ export function renderCreate(container,{onSave,initial,updating=false}={}) {
     if(action==='preview'||action==='import') return generate();
     if(action==='example') {smiles.value='O=C(O)c1ccccc1O';return generate();}
     if(!props) return;
+    if(action==='check'){
+      const controller=checking=new AbortController();
+      check.disabled=publish.disabled=true;
+      status.textContent='Checking PrivChem and PubChem…';
+      try{
+        const match=await checkDuplicates(props,{initial:updating?initial:null,signal:controller.signal});
+        if(controller===checking)showCheck(match);
+      }catch(err){if(controller===checking)status.textContent=err.message;}
+      finally{if(controller===checking){checking=null;check.disabled=false;publish.disabled=duplicate;}}
+      return;
+    }
     if(action==='smiles') {smiles.value=props.smiles;switchMode('smiles');}
     if(action==='sketch') {
       const parsed=props;
@@ -448,12 +534,16 @@ export function renderCreate(container,{onSave,initial,updating=false}={}) {
       } catch(err) {notify(err.message||'Use SMILES to preserve this structure.',true);}
     }
     if(action==='publish'||(action==='save'&&!updating)) {
+      checking?.abort();checking=null;
       root.inert=saving=publish.disabled=save.disabled=true;
-      notify(action==='publish'?(updating?'Updating compound…':'Publishing compound…'):'Saving draft…');
+      notify(action==='publish'?'Checking for duplicates before publishing…':'Saving draft…');
       const {defaultName,...fields}=props;
       try {await onSave({...fields,name:title.value.trim()||defaultName},action);}
-      catch(err){if(active) notify(err.message||'Could not save this compound in this browser.',true);}
-      finally {root.inert=saving=false;publish.disabled=save.disabled=!props;}
+      catch(err){
+        if(active&&err.match){notify();showCheck(err.match);}
+        else if(active)notify(err.message||'Could not save this compound in this browser.',true);
+      }
+      finally {root.inert=saving=false;publish.disabled=duplicate||!props;save.disabled=check.disabled=!props;}
     }
   };
   smiles.oninput=iupac.oninput=schedule;

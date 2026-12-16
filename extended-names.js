@@ -2,7 +2,8 @@
 // A supported -anyl prefix represents a single terminal atom bonded to carbon.
 // Use an absent halogen as a reversible label while naming the parent structure.
 // No proxy atom, formula or molecular weight is returned to the caller.
-import {elements,isotopes} from './data/elements.js?v=isotopes3';
+import {elements,isotopes} from './data/elements.js?v=isotopes4';
+import {modernName} from './modern-names.js';
 
 const byNumber=new Map(elements.map(e=>[e.number,e]));
 const bySymbol=new Map(elements.filter(e=>e.number<=118).map(e=>[e.symbol,e]));
@@ -13,22 +14,32 @@ const key=(number,mass)=>number+':'+(mass||0);
 function register(element,iso){
   const name=iso?.name||element.name;
   const base=stem(name);
-  const entry={...element,name,mass:iso?.mass||0,isotopeName:iso?.name,prefix:base+'anyl'};
+  const entry={...element,name,mass:iso?.mass||0,isotopeName:iso?.name,prefix:base+(element.number===1?'io':'anyl')};
   names.set(name,entry);
   for(const alias of iso?.aliases||[])names.set(alias,entry);
   if(iso?.mass)names.set(element.name+'-'+iso.mass,entry);
   if(!iso||iso.mass)byIdentity.set(key(entry.number,entry.mass),entry);
   // RDKit rejects the single-bond model for radon, so keep it standalone.
-  if(!name.includes(' ')&&element.number>=85&&element.number!==86){
+  if(!name.includes(' ')&&(element.number===1||element.number>=85&&element.number!==86)){
     prefixes.set(entry.prefix,entry);
     // Preserve the two older PrivChem spelling aliases.
     if(!iso&&(element.number===117||element.number===118))prefixes.set(base+'io',entry);
   }
 }
 for(const e of elements)if(e.number>=85)register(e);
-for(const iso of isotopes)if(iso.number>=85||iso.mass>3)register(byNumber.get(iso.number),iso);
+for(const iso of isotopes)register(byNumber.get(iso.number),iso);
 const pattern=new RegExp([...prefixes.keys()].sort((a,b)=>b.length-a.length).join('|'),'gi');
 const token=e=>'['+(e.mass||'')+e.symbol+']';
+// H–H needs a separate rule: replacing both hydrogens by placeholders
+// would name an interhalogen instead of a hydrogen isotopologue.
+const hydrogenPairs=new Map();
+const hydrogen=[{name:'hydrogen',symbol:'H'},...isotopes.filter(i=>i.number===1).map(i=>names.get(i.name))];
+for(const [i,a] of hydrogen.entries()){
+  for(const b of hydrogen.slice(i||1)){
+    const title=a===b?'di'+a.name:a.name+' '+stem(b.name)+'ide';
+    hydrogenPairs.set(title,token(a)+token(b));
+  }
+}
 const vertex=(e,id,x,y)=>({id,x,y,symbol:e.symbol,element:e.number,charge:0,isotope:e.mass||0,
   ...(e.isotopeName?{isotopeName:e.isotopeName}:{})});
 function lookup(a){
@@ -48,11 +59,11 @@ function withMol(rd,text,run){
     return run(m,JSON.parse(m.get_json()).molecules[0]);
   }finally{m?.delete();}
 }
-function terminal(graph,index){
+function terminal(graph,index,hydrogen){
   const edges=graph.bonds.filter(b=>b.atoms.includes(index));
   if(edges.length!==1||(edges[0].bo||1)!==1)return false;
   const other=edges[0].atoms.find(i=>i!==index);
-  return (graph.atoms[other].z||6)===6;
+  return hydrogen||(graph.atoms[other].z||6)===6;
 }
 function bondList(graph){
   return graph.bonds.map(({atoms:[a,b],bo})=>({a:a+1,b:b+1,order:bo||1}));
@@ -63,24 +74,35 @@ export function parseExtendedName(input,parseStandard,rd){
   const single=names.get(text.toLowerCase());
   if(single)return single.number<=118?{smiles:token(single)}:
     {diagram:{atoms:[vertex(single,1,0,0)],bonds:[],particles:[]}};
+  const pair=hydrogenPairs.get(text.toLowerCase());
+  if(pair)return {smiles:pair};
+  // OPSIN already understands deuterio/tritio, including locants on
+  // heteroatoms. Keep those labels intact when other prefixes coexist.
+  const native=new Set();
   const assigned=new Map(),available=labels.filter(([p])=>!text.toLowerCase().includes(p));
   const parent=text.replace(pattern,match=>{
     const e=prefixes.get(match.toLowerCase());
+    if(e.number===1&&(e.mass===2||e.mass===3)){
+      native.add(token(e));
+      return match;
+    }
     if(!assigned.has(e))assigned.set(e,available.shift());
     return assigned.get(e)?.[0]||match;
   });
-  if(!assigned.size||[...assigned.values()].includes(undefined))return null;
+  if(!(assigned.size||native.size)||[...assigned.values()].includes(undefined)||!parseStandard)return null;
+  const s=parseStandard(parent);
+  if(!s||[...native].some(marker=>!s.includes(marker)))return null;
+  if(!assigned.size)return {smiles:s};
   const sub=new Map([...assigned].map(([e,[,z]])=>[z,e]));
   if(!rd)return null;
-  const s=parseStandard(parent);
   // Changing substituent priorities can change R/S and E/Z descriptors.
-  if(!s||/[@/\\.*>]/.test(s))return null;
+  if(/[@/\\.*>]/.test(s))return null;
   return withMol(rd,s,(mol,g)=>{
     const seen=new Set(),replacements=new Map();
     for(const [i,a] of g.atoms.entries()){
       const e=sub.get(a.z);
       if(!e)continue;
-      if(a.chg||a.isotope||a.impHs||a.nRad||!terminal(g,i))return null;
+      if(a.chg||a.isotope||a.impHs||a.nRad||!terminal(g,i,e.number===1))return null;
       seen.add(e);
       replacements.set(byNumber.get(a.z).symbol,e);
     }
@@ -90,16 +112,16 @@ export function parseExtendedName(input,parseStandard,rd){
         const e=replacements.get(t.replace(/^\[|\]$/g,''));
         return e?token(e):t;
       });
-      return withMol(rd,smiles,(_,result)=>result.atoms.every((a,i)=>{
+      return withMol(rd,smiles,(_,result)=>result.atoms.length===g.atoms.length&&result.atoms.every((a,i)=>{
         const e=sub.get(g.atoms[i].z);
-        return e?a.z===e.number&&(a.isotope||0)===e.mass:a.z===g.atoms[i].z;
+        return e?a.z===e.number&&(a.isotope||0)===e.mass:a.z===g.atoms[i].z&&a.isotope===g.atoms[i].isotope;
       })?{smiles}:null);
     }
     if(g.atoms.some(a=>a.nRad)||g.bonds.some(b=>b.bo>3))return null;
     mol.set_new_coords();
     const coords=JSON.parse(mol.get_json()).molecules[0].conformers[0].coords;
     const atoms=g.atoms.map((a,i)=>{
-      const e=sub.get(a.z)||byNumber.get(a.z||6);
+      const e=sub.get(a.z)||byIdentity.get(key(a.z,a.isotope))||byNumber.get(a.z||6);
       return {...vertex(e,i+1,...coords[i]),charge:a.chg||0,isotope:e.mass||a.isotope||0};
     });
     return {diagram:{atoms,bonds:bondList(g),particles:[]}};
@@ -129,24 +151,23 @@ function proxyBlock(atoms,bonds,marks){
 function fromDiagram({atoms,bonds,particles},rd,nameStandard){
   if(!atoms?.length||particles?.length||!bonds)return null;
   const taken=new Set(atoms.map(a=>a.element||bySymbol.get(a.symbol)?.number));
-  if(![...taken].some(n=>n>=85)&&atoms.length!==1)return null;
+  if(![...taken].some(n=>n>=85)&&!taken.has(1)&&atoms.length!==1)return null;
   if(atoms.some(a=>a.radical)||bonds.some(b=>b.style&&!['single','double','triple'].includes(b.style)))return null;
   const available=labels.filter(([,z])=>!taken.has(z));
   const assigned=new Map(),marks=new Map();
   for(const [i,a] of atoms.entries()){
     const e=lookup(a);
     if(!e){
-      if((a.element||bySymbol.get(a.symbol)?.number)>=85)return null;
+      if((a.element||bySymbol.get(a.symbol)?.number)>=85||a.isotopeName)return null;
       continue;
     }
     if(a.charge||a.hydrogens)return null;
     if(atoms.length===1&&!bonds.length)return e.name;
-    if(e.number<85)continue;
     if(prefixes.get(e.prefix)!==e)return null;
     const edges=bonds.filter(b=>b.a===a.id||b.b===a.id);
     if(edges.length!==1||(edges[0].order||1)!==1)return null;
     const other=atoms.find(v=>v.id===(edges[0].a===a.id?edges[0].b:edges[0].a));
-    if((other?.element||bySymbol.get(other?.symbol)?.number)!==6)return null;
+    if(!other||e.number!==1&&(other.element||bySymbol.get(other.symbol)?.number)!==6)return null;
     if(!assigned.has(e)){
       if(!available.length)return null;
       assigned.set(e,available.shift());
@@ -168,14 +189,58 @@ function fromDiagram({atoms,bonds,particles},rd,nameStandard){
   });
 }
 
-export function extendedName({smiles,diagram},rd,nameStandard){
+function hydrogenName(mol,atoms,rd,{parse,rawName}){
+  const attached=atoms.filter(a=>a.element===1);
+  const labeled=attached.filter(a=>a.isotope);
+  if(!labeled.length||labeled.some(a=>!lookup(a)||a.charge||a.hydrogens))return null;
+  const canonical=mol.get_smiles();
+  if(atoms.length===2&&attached.length===2){
+    for(const [name,s] of hydrogenPairs)if(s===canonical)return name;
+    return null;
+  }
+  if(!parse)return null;
+  // Octet can locate H1 and H4–H10 even when OPSIN does not support
+  // their numeric descriptors. Verify the new spelling, including any
+  // other isotope labels, against the entire original structure.
+  const check=name=>{
+    if(!name)return null;
+    const s=parseExtendedName(name,parse,rd)?.smiles;
+    return s&&withMol(rd,s,m=>m.get_smiles()===canonical)?name:null;
+  };
+  const raw=rawName?.(canonical);
+  const converted=raw&&modernName(raw);
+  const hit=converted!==raw&&check(converted);
+  if(hit)return hit;
+  // Mixed labels on a single parent atom can lack an Octet name.
+  const parent=atoms.filter(a=>a.element!==1);
+  if(parent.length!==1||labeled.length>4)return null;
+  const parentName=({6:'methane',7:'azane',8:'oxidane',15:'phosphane',16:'sulfane'})[parent[0].element];
+  if(!parentName)return null;
+  const terms=new Map();
+  for(const a of labeled){
+    const prefix=lookup(a).prefix;
+    terms.set(prefix,(terms.get(prefix)||0)+1);
+  }
+  const prefix=[...terms].sort().map(([p,n])=>['','','di','tri','tetra'][n]+p).join('');
+  return check(prefix+parentName);
+}
+
+export function extendedName({smiles,diagram},rd,nameStandard,tools={}){
   if(!smiles)return diagram?fromDiagram(diagram,rd,nameStandard):null;
-  if(!smiles.includes('[')||/[@/\\.*>]/.test(smiles))return null;
-  return withMol(rd,smiles,(_,g)=>{
+  if(!smiles.includes('[')||/[.*>]/.test(smiles))return null;
+  return withMol(rd,smiles,(mol,g)=>{
     // RDKit infers unpaired electrons on isolated atoms and on a few of
     // the heavy atom labels. Avoid dropping a radical on the parent.
     if(g.atoms.some(a=>(a.nRad&&(a.z||6)<85&&g.atoms.length>1)||a.z>=85&&a.impHs))return null;
-    const atoms=g.atoms.map((a,i)=>({id:i+1,element:a.z||6,isotope:a.isotope,charge:a.chg}));
-    return fromDiagram({atoms,bonds:bondList(g)},rd,nameStandard);
+    const atoms=g.atoms.map((a,i)=>({id:i+1,element:a.z||6,isotope:a.isotope,charge:a.chg,hydrogens:a.impHs}));
+    const hydrogen=hydrogenName(mol,atoms,rd,tools);
+    if(hydrogen)return hydrogen;
+    if(/[@/\\]/.test(smiles))return null;
+    const name=fromDiagram({atoms,bonds:bondList(g)},rd,nameStandard);
+    if(name&&tools.parse){
+      const rebuilt=parseExtendedName(name,tools.parse,rd)?.smiles;
+      if(!rebuilt||!withMol(rd,rebuilt,m=>m.get_smiles()===mol.get_smiles()))return null;
+    }
+    return name;
   });
 }

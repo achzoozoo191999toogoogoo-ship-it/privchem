@@ -1,5 +1,6 @@
 import {get as archived,LAST} from './catalog.js';
-import {getPublic,publishRecord,editPublic} from './remote-records.js';
+import {getPublic,publishRecord,editPublic,bySubmissionKey} from './remote-records.js';
+import {checkDuplicates,checkMessage} from './duplicate-check.js';
 import {checkDraft,linkDraft} from './local-records.js';
 import {requireLogin} from './account.js';
 import {read,write} from './common.js';
@@ -12,9 +13,17 @@ export async function publish(draft,{initial,signal}={}){
   const user=await requireLogin();
   if(!user)throw Error(initial?'Sign in to update this FID.':'Draft saved in this browser. Sign in to publish it from Saved.');
   signal?.throwIfAborted();
-  if(initial)return editPublic(draft,initial);
-  const current=checkDraft(draft);
-  const result=await publishRecord(current,current.submissionKey);
+  const current=initial?draft:checkDraft(draft);
+  const match=await checkDuplicates(current,{initial,signal});
+  signal?.throwIfAborted();
+  // A previous POST may have committed before its response was interrupted.
+  // Only the owner's matching submission key may recover that publication.
+  const previous=!initial&&match.fid?await bySubmissionKey(current.submissionKey):null;
+  if(!previous&&(match.fid||match.cid||match.privError||match.pubError))
+    throw Object.assign(Error(checkMessage(match)),{match});
+  signal?.throwIfAborted();
+  if(initial)return editPublic(current,initial);
+  const result=previous||await publishRecord(checkDraft(current),current.submissionKey);
   // Publication has already succeeded. Local storage failures must never
   // cause a second insert or keep the publisher from seeing the new FID.
   try{

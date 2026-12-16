@@ -2,7 +2,7 @@
 // window into rows, never materialize millions of decoded molecules at once.
 import manifest from './data/manifest.js';
 import roblox from './data/roblox.js';
-import {iupacSpelling,normalizeNames} from './name-spelling.js';
+import {iupacSpelling,normalizeNames,modernName} from './name-spelling.js?v=names8';
 
 // The generated range is dense. Public game records can have gaps below it
 // and remapped IDs above it, so their positions come from the export index.
@@ -66,13 +66,13 @@ async function rowsFor(chunk, signal) {
 function unpack(row, fid, compact) {
   if (!compact) {
     const [legacy,formula,smiles,name] = row.split('|');
-    return {fid, formula, smiles, name:iupacSpelling(name), family:'Organic compound',
+    return {fid, formula, smiles, name:modernName(iupacSpelling(name)), family:'Organic compound',
       legacy:LEGACY + Number(legacy), snapshot:manifest.originalSnapshot, source:'OpenClatura'};
   }
   const snapshot = manifest.expansionSnapshot;
   if (row[0] === '!') {
     const [formula,smiles,name] = row.slice(1).split('|');
-    return {fid, formula, smiles, name:iupacSpelling(name), family:'Metal salt', metal:smiles.match(symbol)?.[1],
+    return {fid, formula, smiles, name:modernName(iupacSpelling(name)), family:'Metal salt', metal:smiles.match(symbol)?.[1],
       snapshot, source:'OPSIN'};
   }
   const parent = parents[ids[row.charCodeAt(0)]];
@@ -100,8 +100,14 @@ function gameRecord(row, index) {
   const item = JSON.parse(row);
   if (item.fid !== roblox.ids[index]) throw new Error('Mismatched Roblox record at row ' + index);
   item.source = 'Roblox';
+  const old=item.name;
   normalizeNames(item);
+  if(old!==item.name)item.aliases=[...new Set([...(item.aliases||[]),old])];
   return item;
+}
+
+export async function archivedGameRecords(signal){
+  return (await rowsFor(gameIndex,signal)).map(gameRecord);
 }
 
 export async function get(fid, {signal} = {}) {
@@ -191,7 +197,7 @@ function gameMatcher(q, raw) {
 
 export async function* search(query, opts = {}) {
   const {signal} = opts;
-  const raw = String(query ?? '').trim(), q = iupacSpelling(raw.toLowerCase());
+  const raw = String(query ?? '').trim(), q = iupacSpelling(modernName(raw).toLowerCase());
   const size = Math.max(1, Math.min(512, Number(opts.batchSize) || 24));
   let scanned = 0, records = [];
   check(signal);

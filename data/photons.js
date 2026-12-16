@@ -20,11 +20,31 @@ export const photons=[...bands,...colors.map(([name,value])=>[name+' light',valu
     chargeThirds:0,wavelength:{value,unit},aliases:[...aliases,name+' photon','photon '+name,'spectrum','electromagnetic spectrum',value+' '+unit]
   }));
 
+// Unit scales are powers of ten. Shift the decimal exponent rather than
+// rounding a value such as 0.53 µm when comparing it with 530 nm.
+export function wavelengthKey(wavelength){
+  const {value,unit}=wavelength||{};
+  if(!Number.isFinite(value)||value<=0||!Object.hasOwn(units,unit))return null;
+  const [mantissa,power]=value.toExponential().split('e');
+  return mantissa+'e'+(+power+Math.log10(units[unit]));
+}
+const presets=new Map(photons.map(p=>[wavelengthKey(p.wavelength),p.name]));
+// Fixed fictional rays are identified by their kind, including older
+// drawings where planck-ray was stored with a wavelength of one unit.
+const planckUnits=new Map([['ethereal-ray',1],['planck-ray',2]]);
+export function fixedWavelength(kind){
+  const value=planckUnits.get(kind);
+  if(value)return {value,unit:'ℓₚ'};
+}
+export function defaultWavelength(wavelength){
+  if(wavelength?.unit==='ℓₚ')return wavelength.value===1||wavelength.value===2;
+  return presets.has(wavelengthKey(wavelength));
+}
+
 export function photonAt(value,unit){
+  const wavelength={value,unit};
   const nm=value*units[unit];
   const band=nm>1e8?0:nm>=1e6?1:nm>700?2:nm>=400?3:nm>=10?4:nm>=0.01?5:6;
-  const color=band===3&&colors.find(([,sample])=>sample===nm);
-  const label=color?color[0]+' light':bands[band][0];
-  return {kind:'photon',symbol:'γ',name:label+' ('+value+' '+unit+')',
-    category:photonCategory,chargeThirds:0,wavelength:{value,unit}};
+  const name=presets.get(wavelengthKey(wavelength))??bands[band][0]+' ('+value+' '+unit+')';
+  return {kind:'photon',symbol:'γ',name,category:photonCategory,chargeThirds:0,wavelength};
 }

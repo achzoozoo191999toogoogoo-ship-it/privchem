@@ -1,7 +1,7 @@
 import {elements,upgradeIsotope,upgradeSmiles} from './data/elements.js';
-import {normalizeNames} from './name-spelling.js';
+import {normalizeNames,installName} from './name-spelling.js';
 import {drawingRecord,restoreSketch} from './drawing-record.js';
-import {photonAt,photonCategory,units} from './data/photons.js';
+import {photonAt,photonCategory,units,fixedWavelength} from './data/photons.js';
 
 // Browser-profile ownership is a local editing guard, not authentication.
 // The creator ID is a random public label. No credentials go into a record.
@@ -27,8 +27,13 @@ function updateIsotopes(r){
   const atoms=original.map(upgradeIsotope);
   if(atoms.every((a,i)=>a===original[i]))return false;
   const diagram={...r.diagram,atoms};
-  let record;
-  try{record=drawingRecord(restoreSketch(diagram)).record;}catch{return false;}
+  let record,title;
+  try{({record,title}=drawingRecord(restoreSketch(diagram)));}catch{return false;}
+  // Preserve custom draft titles. Older versions used either the raw
+  // isotope formula or a list of element names as the default title.
+  const labels=original.map(a=>a.isotopeName||atomNames.get(a.element)+(a.isotope?'-'+a.isotope:''));
+  const oldTitle=grouped([...new Set(labels),...r.diagram.particles?.map(p=>p.name)||[]],';');
+  if(!r.name||r.name===oldTitle||r.name===r.formula)r.name=title;
   for(const k of ['aliases','drawingLabels','formula','unknownMass'])r[k]=record[k];
   r.diagram=diagram;
   return true;
@@ -37,11 +42,18 @@ function updateLabels(r){
   const ps=r.diagram?.particles;
   if(!Array.isArray(ps)||!ps.length)return false;
   const names=ps.map(p=>p.name),renamed=new Map();
+  let migrated=false;
   for(const p of ps){
     const w=p.wavelength;
+    const fixed=fixedWavelength(p.kind);
+    if(fixed&&(fixed.value!==w?.value||fixed.unit!==w?.unit)){
+      p.wavelength=fixed;
+      migrated=true;
+    }
     let name=p.name;
     if(p.kind==='cosmic-ray')name='cosmic rays';
     if(p.kind==='planck-ray')name='planck rays';
+    if(p.kind==='ethereal-ray')name='ethereal rays';
     if(p.kind==='caloric-ray')name='caloric rays';
     if(p.kind==='n-ray')name='n-rays';
     if(p.kind==='photon'&&w?.value>0&&Object.hasOwn(units,w.unit)){
@@ -50,7 +62,7 @@ function updateLabels(r){
     }
     if(name!==p.name){renamed.set(p.name,name);p.name=name;}
   }
-  if(!renamed.size)return false;
+  if(!renamed.size)return migrated;
   // Only replace an exact match for the old generated title.
   const atoms=[...new Set((r.diagram.atoms||[]).map(a=>a.isotopeName||
     atomNames.get(a.element)+(a.isotope?'-'+a.isotope:'')))];
@@ -142,10 +154,9 @@ export function linkDraft(record,fid){
 }
 export function storeName(record,fields){
   const rows=load(),item=current(rows,record);
-  if(!item)return null;
-  for(const key of ['systematicName','systematicNameSource','pubchemNameCid','componentName','componentNameSource','composition']){
-    if(Object.hasOwn(fields,key))item[key]=fields[key];
-  }
+  if(!item||item.name!==record.name)return null;
+  if(item.pubchemNameCid&&!fields.pubchemNameCid)return null;
+  installName(item,fields);
   localStorage.setItem(listKey,JSON.stringify(rows));
   return item;
 }

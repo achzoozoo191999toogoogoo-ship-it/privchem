@@ -1,22 +1,12 @@
 // IUPAC Red Book IR-9.2, additive nomenclature for one explicit metal centre.
 // https://publications.iupac.org/books/rbook/Red_Book_2005.pdf#page=164
 // Do not infer coordination from disconnected ligands or 2D positions.
-import {elements} from './data/elements.js';
+import {elements} from './data/elements.js?v=isotopes4';
+import {metalAnions as anionic,modernName,signedState} from './modern-names.js';
 
 const names=new Map(elements.map(e=>[e.number,e.name]));
-const anionic={
-  4:'beryllate',12:'magnesate',13:'aluminate',20:'calciate',
-  21:'scandate',22:'titanate',23:'vanadate',24:'chromate',25:'manganate',
-  26:'ferrate',27:'cobaltate',28:'nickelate',29:'cuprate',30:'zincate',31:'gallate',
-  39:'yttrate',40:'zirconate',41:'niobate',42:'molybdate',43:'technetate',
-  44:'ruthenate',45:'rhodate',46:'palladate',47:'argentate',48:'cadmate',
-  49:'indate',50:'stannate',72:'hafnate',73:'tantalate',74:'tungstate',
-  75:'rhenate',76:'osmate',77:'iridate',78:'platinate',79:'aurate',80:'mercurate',
-  81:'thallate',82:'plumbate',83:'bismuthate',90:'thorate',92:'uranate'
-};
 const fixed={3:1,4:2,11:1,12:2,13:3,19:1,20:2,30:2,37:1,38:2,48:2,55:1,56:2};
 const halides={9:'fluoride',17:'chloride',35:'bromide',53:'iodide'};
-const roman=['0','I','II','III','IV','V','VI','VII','VIII','IX'];
 const mult=['','','di','tri','tetra','penta','hexa','hepta','octa','nona','deca','undeca','dodeca'];
 const complexMult=['','','bis','tris','tetrakis','pentakis','hexakis'];
 const enclosed=new Set(['ethane-1,2-diamine','oxalato','pyridine','acetonitrile','methanamine','trimethylphosphane']);
@@ -38,7 +28,7 @@ const states={
   39:[3],40:[4],41:[3,4,5],42:[0,2,3,4,5,6],43:[0,2,3,4,5,6,7],
   44:[0,2,3,4,6,8],45:[0,1,2,3],46:[0,2,4],47:[1,2,3],49:[1,3],50:[2,4],
   72:[4],73:[3,4,5],74:[0,2,3,4,5,6],75:[0,1,2,3,4,5,6,7],76:[0,2,3,4,6,8],
-  77:[0,1,3,4],78:[0,2,4,6],79:[1,3],80:[2],81:[1,3],82:[2,4],83:[3,5],
+  77:[0,1,3,4],78:[0,1,2,4,6],79:[1,3],80:[2],81:[1,3],82:[2,4],83:[3,5],
   90:[4],92:[3,4,5,6]
 };
 function supported(z,state){
@@ -48,7 +38,7 @@ function monoIon(a){
   if(a.impHs||a.isotope)return null;
   if(a.chg===-1&&halides[a.z])return [halides[a.z],-1];
   if(!supported(a.z,a.chg)||a.chg<=0)return null;
-  return [names.get(a.z)+(fixed[a.z]===a.chg?'':'('+roman[a.chg]+')'),a.chg];
+  return [names.get(a.z)+(fixed[a.z]===a.chg?'':'('+signedState(a.chg)+')'),a.chg];
 }
 function readGraph(rd,s){
   let m;
@@ -179,7 +169,7 @@ function complex(atoms,s){
     if(multiplier==null)return null;
     prefix+=multiplier+(wrapped?'('+l+')':l);
   }
-  const suffix='('+(state<0?'−':'')+roman[Math.abs(state)]+')';
+  const suffix='('+signedState(state)+')';
   return [stereo+prefix+(charge<0?anionic[z]:names.get(z))+suffix,charge];
 }
 
@@ -227,7 +217,7 @@ for(const {number:z,symbol,name} of elements){
   if(!metal(z))continue;
   centres.push({name,z,symbol});
   if(anionic[z])centres.push({name:anionic[z],z,symbol});
-  for(let charge=1;charge<roman.length;charge++){
+  for(const charge of states[z]||[fixed[z]||3]){
     const ion=monoIon({z,chg:charge});
     if(ion)positive.set(normalize(ion[0]),{smiles:'['+symbol+chargeMark(charge)+']',charge});
   }
@@ -252,11 +242,9 @@ for(const [name,[branch,charge]] of Object.entries({
 }
 ligandTokens.sort((a,b)=>b.text.length-a.text.length);
 function parseComplex(text){
-  const suffix=text.match(/\((-?)(0|[ivx]{1,4})\)$/);
+  const suffix=text.match(/\((0|[+-][1-9]\d?)\)$/);
   if(!suffix)return null;
-  const state=roman.indexOf(suffix[2].toUpperCase());
-  if(state<0)return null;
-  const oxidation=suffix[1]?-state:state;
+  const oxidation=Number(suffix[1]);
   text=text.slice(0,-suffix[0].length);
   const centre=centres.find(c=>text.endsWith(c.name));
   if(!centre||!supported(centre.z,oxidation))return null;
@@ -296,7 +284,7 @@ function salt(cation,anion){
 }
 export function coordinationSmiles(rd,input){
   if(typeof input!=='string')return null;
-  const name=normalize(input);
+  const name=normalize(modernName(input));
   const validate=s=>{
     if(!s)return null;
     try{

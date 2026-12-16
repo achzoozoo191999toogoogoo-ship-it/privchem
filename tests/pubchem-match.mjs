@@ -1,0 +1,34 @@
+import assert from 'node:assert/strict';
+import init from '../vendor/rdkit/RDKit_minimal.js';
+import {pubchemMatch,lookupName} from '../local-namer.js';
+
+const rd=await init();
+globalThis.initRDKitModule=async()=>rd;
+const key='LFQSCWFLJHTTHZ-UHFFFAOYSA-N';
+let response,calls=0;
+globalThis.fetch=async(url,options)=>{
+ assert.equal(url,'https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/inchikey/'+key+'/property/InChIKey,IUPACName,SMILES/JSON');
+ assert.equal(options.credentials,'omit');
+ assert.equal(options.referrerPolicy,'no-referrer');
+ assert.equal(options.body,undefined);
+ calls++;
+ return response();
+};
+const hit={CID:702,SMILES:'CCO',InChIKey:key};
+const result=row=>Response.json({PropertyTable:{Properties:[row]}});
+response=()=>result(hit);
+assert.equal((await pubchemMatch(rd,'OCC')).cid,702);
+assert.equal(await lookupName('CCO'),null);
+response=()=>result({...hit,IUPACName:'ethanol'});
+assert.equal((await lookupName('OCC')).name,'ethanol');
+response=()=>result({...hit,SMILES:'COC'});
+await assert.rejects(pubchemMatch(rd,'OCC'),/verifiable/);
+response=()=>Response.json({Fault:{Code:'PUGREST.NotFound',Message:'No CID found'}},{status:404});
+assert.equal(await pubchemMatch(rd,'OCC'),null);
+response=()=>Response.json({},{status:404});
+await assert.rejects(pubchemMatch(rd,'OCC'),/404/);
+response=()=>Response.json({},{status:503});
+await assert.rejects(pubchemMatch(rd,'OCC'),/503/);
+assert.deepEqual(await pubchemMatch(rd,'*'),{unsupported:true});
+assert.equal(calls,7);
+console.log('Exact CID matching, unnamed hits, key-only requests, missing records and lookup failures passed.');

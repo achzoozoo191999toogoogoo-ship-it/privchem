@@ -50,7 +50,7 @@ export function speciesPicker(pane,choose,insert){
  let active='elements',selected=elementList.find(e=>e.number===6),selectedMode=active;
  const mass=pane.querySelector('[aria-label="Isotope mass number"]');
  const note=pane.querySelector('.species-current');
- const describe=(v,mode)=>v.fixed?'Fictional · 1 ℓₚ':v.wavelength?v.wavelength.value+' '+v.wavelength.unit:v.id&&v.number?'Anti · #'+v.number:v.id?v.category:mode==='elements'?'#'+v.number:
+ const describe=(v,mode)=>v.wavelength?(v.fixed?'Fictional · ':'')+v.wavelength.value+' '+v.wavelength.unit:v.id&&v.number?'Anti · #'+v.number:v.id?v.category:mode==='elements'?'#'+v.number:
   byNumber.get(v.number).name+(v.mass?'-'+v.mass:' · unspecified mass');
  function current(){
   const s=selected;

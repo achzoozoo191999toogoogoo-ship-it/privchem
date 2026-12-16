@@ -21,7 +21,7 @@ export function preload() {
   return pending;
 }
 
-function properties(mol) {
+export function properties(mol) {
   const data = JSON.parse(mol.get_json());
   const counts = new Map(), labels = new Map();
   let charge = 0;

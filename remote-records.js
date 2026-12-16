@@ -1,6 +1,6 @@
 import {supabaseUrl,publishableKey,session} from './account.js';
 import {upgradeSmiles} from './data/elements.js';
-import {normalizeNames} from './name-spelling.js';
+import {normalizeNames,searchNames} from './name-spelling.js';
 
 // Public reads go through the redacted view. The authenticated table has
 // owner-only RLS. Never select or accept creator IDs, draft IDs or credentials.
@@ -116,6 +116,14 @@ async function cleanDrawing(d){
   return {...record,diagram};
 }
 
+function drawingFormula(drawing,original,formula){
+  const migrated=drawing?.diagram?.atoms.some((a,i)=>{
+    const old=original.atoms[i];
+    return a.element!==old.element||a.isotope!==(old.isotope??0);
+  });
+  return migrated?drawing.formula:text(formula)||drawing?.formula;
+}
+
 async function mapRow(row,own=false){
   const fid=Number(row?.fid),revision=Number(row?.revision);
   if(!integer(fid)||!integer(revision))throw Error('The catalog returned an invalid record.');
@@ -125,9 +133,8 @@ async function mapRow(row,own=false){
     try{drawing=await cleanDrawing(row.diagram);}
     catch{drawing={diagramInvalid:true};}
   }
-  const migrated=drawing.diagram?.atoms.some((a,i)=>a.element!==row.diagram.atoms[i].element);
   const record={...drawing,fid,revision,published:true,canEdit:own||row.can_edit===true,
-    name:text(row.title),formula:migrated?drawing.formula:text(row.formula)||drawing.formula||'',smiles:upgradeSmiles(text(row.smiles)),
+    name:text(row.title),formula:drawingFormula(drawing,row.diagram,row.formula)||'',smiles:upgradeSmiles(text(row.smiles)),
     source:'Community submission',createdAt:epoch(row.created_at),updatedAt:epoch(row.updated_at)};
   if(text(row.systematic_name))Object.assign(record,{systematicName:text(row.systematic_name),systematicNameSource:record.source});
   if(text(row.component_name))Object.assign(record,{componentName:text(row.component_name),componentNameSource:record.source});
@@ -140,7 +147,7 @@ async function payload(record){
   if(!title)throw Error('Enter a title for the published compound.');
   const drawing=record.diagram==null?null:await cleanDrawing(record.diagram);
   if(!drawing&&!text(record.smiles))throw Error('A structure is required to publish.');
-  return {title,formula:text(record.formula)||drawing?.formula||null,smiles:text(record.smiles)||null,
+  return {title,formula:drawingFormula(drawing,record.diagram,record.formula)||null,smiles:upgradeSmiles(text(record.smiles))||null,
     systematic_name:text(record.systematicName)||null,component_name:text(record.componentName)||null,
     diagram:drawing?.diagram??null};
 }
@@ -151,6 +158,24 @@ export async function getPublic(fid,{signal}={}){
   return row?mapRow(row):null;
 }
 
+// Compare candidate structures locally. Public drawings with no SMILES
+// can represent particles and fictional atoms in arbitrary drawing order.
+export async function* publicCandidates(formula,chemical,signal){
+  const filter=chemical&&formula?{formula:'eq.'+formula}:{smiles:'is.null'};
+  let before;
+  while(true){
+    const params={...filter,select:'fid,smiles,diagram',order:'fid.desc',limit:100};
+    if(before)params.fid='lt.'+before;
+    const rows=await request(params,{signal});
+    if(!rows.length)return;
+    const last=Number(rows.at(-1).fid);
+    if(!integer(last)||before&&last>=before)throw Error('Incomplete public catalog response.');
+    yield rows;
+    if(rows.length<100)return;
+    before=last;
+  }
+}
+
 function search(params,query){
   const value=text(query);
   if(!value)return;
@@ -158,10 +183,13 @@ function search(params,query){
   if(id&&integer(Number(id[1]))){params.fid='eq.'+Number(id[1]);return;}
   // imatch avoids ILIKE's * / % / _ wildcard translation. Quote for the
   // regex engine first, then for PostgREST's comma-separated OR syntax.
-  const literal=value.replace(/[.*+?^$()|[\]{}\\]/g,'\\$&')
-    .replace(/alumini?um/gi,'alumini?um').replace(/ca?esium/gi,'ca?esium');
-  const pattern='"'+literal.replace(/["\\]/g,'\\$&')+'"';
-  const terms=['title','systematic_name','component_name','formula','smiles'].map(c=>c+'.imatch.'+pattern);
+  const terms=searchNames(value).flatMap(term=>{
+    const literal=term.replace(/[.*+?^$()|[\]{}\\]/g,'\\$&')
+      .replace(/alumini?um/gi,'alumini?um').replace(/ca?esium/gi,'ca?esium');
+    const pattern='"'+literal.replace(/["\\]/g,'\\$&')+'"';
+    const fields=term===value?['title','systematic_name','component_name','formula','smiles']:['title','systematic_name','component_name'];
+    return fields.map(c=>c+'.imatch.'+pattern);
+  });
   if(/^\d+$/.test(value)&&integer(Number(value)))terms.push('fid.eq.'+Number(value));
   params.or='('+terms.join(',')+')';
 }

@@ -356,20 +356,29 @@ export const isotopes = [
   {number:118, mass:301, name:"oberon"},
   {number:118, mass:306, name:"aeschinon",aliases:["asechinon"],formerSymbol:"Az",formerNumber:1742,formerParent:181},
   {number:251, mass:312, name:"waterclosetium"},
-  {number:248, mass:1434, name:"integralium",formerSymbol:"Ig"},
-  {number:241, mass:4271, name:"icebombium",formerSymbol:"Ib"},
+  {number:248, mass:311, name:"integralium",formerSymbol:"Ig",formerNumber:1434},
+  {number:241, mass:300, name:"icebombium",formerSymbol:"Ib",formerNumber:4271},
 ];
 
-const former=new Map(isotopes.filter(i=>i.formerSymbol).map(i=>[i.formerNumber??i.mass,i]));
+const former=new Map(isotopes.filter(i=>i.formerNumber).map(i=>[i.formerNumber,i]));
+const parentSymbols=new Map(elements.map(e=>[e.number,e.symbol]));
+const named=isotopes.filter(i=>i.formerNumber||i.name==='waterclosetium');
 export function upgradeSmiles(s){
-  return typeof s==='string'?s.replace(/\[(7652|1742)Og(?=[^a-z])/g,(_,n)=>'['+former.get(+n).mass+'Og'):s;
+  if(typeof s!=='string')return s;
+  return s.replace(/\[(\d{4})([A-Z][a-z])(?=[^a-z])/g,(token,n,symbol)=>{
+    const iso=former.get(+n);
+    return iso&&parentSymbols.get(iso.number)===symbol?'['+iso.mass+symbol:token;
+  });
 }
 export function upgradeIsotope(atom){
+  // The first drafts used four-digit element IDs, then those same values
+  // as isotope masses. Only interpret a legacy mass on its matching parent.
   const prior=former.get(atom.isotope);
   const iso=former.get(atom.element)||
-    (prior?.formerParent&&(prior.formerParent===atom.element||prior.number===atom.element)&&prior)||
-    (atom.element===251&&atom.isotopeName==='waterclosetium'&&!atom.isotope&&isotopes.find(i=>i.name==='waterclosetium'));
+    (prior&&(prior.formerParent===atom.element||prior.number===atom.element)&&prior)||
+    named.find(i=>i.number===atom.element&&(
+      (!atom.isotope&&atom.isotopeName===i.name)||
+      (atom.isotope===i.mass&&!atom.isotopeName)));
   if(!iso)return atom;
-  const parent=elements.find(e=>e.number===iso.number);
-  return {...atom,element:iso.number,symbol:parent.symbol,isotope:iso.mass,isotopeName:iso.name};
+  return {...atom,element:iso.number,symbol:parentSymbols.get(iso.number),isotope:iso.mass,isotopeName:iso.name};
 }

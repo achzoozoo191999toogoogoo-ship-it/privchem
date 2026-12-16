@@ -10,8 +10,8 @@ for(const name of ['infrared light','ultraviolet light','caloric rays','n-rays',
 }
 for(const [n,unit,band] of [[300,'nm','ultraviolet light'],[10,'µm','infrared light']]){
  const p=photonAt(n,unit);
- assert.equal(p.name,band+' ('+n+' '+unit+')');
- const old=p.name.replace(' light',' rays');
+ assert.equal(p.name,band);
+ const old=p.name.replace(' light',' rays')+' ('+n+' '+unit+')';
  const record={name:'A custom title',componentName:old,diagram:{particles:[p]}};
  assert.equal(normalizeNames(record),true);
  assert.equal(record.name,'A custom title');

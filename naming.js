@@ -1,5 +1,6 @@
 // Shared by all input modes and the saved-record repair path.
-import {normalizeNames,iupacSpelling} from './name-spelling.js';
+import {normalizeNames,iupacSpelling,modernName} from './name-spelling.js';
+export const namingVersion='names8';
 let worker,sequence=0;
 const pending=new Map();
 function stop(error){
@@ -9,7 +10,7 @@ function stop(error){
 }
 function request(data){
   if(!worker){
-    worker=new Worker(new URL('./naming-worker.js?v=names7',import.meta.url));
+    worker=new Worker(new URL('./naming-worker.js?v='+namingVersion,import.meta.url));
     worker.onerror=()=>stop(Error('Local naming engine could not start.'));
     worker.onmessage=({data:{id,result,error}})=>{
       const job=pending.get(id);
@@ -25,10 +26,40 @@ function request(data){
     worker.postMessage({...data,id});
   });
 }
-export const parseName=input=>request({input:iupacSpelling(input)});
+export async function parseName(input){
+  const original=iupacSpelling(input);
+  const updated=modernName(original);
+  // Retain the original locants when a numeric isotope descriptor could
+  // admit another attachment site after rewriting.
+  if(original!==updated&&/[²³\d]H/.test(original)){
+    const parsed=await request({input:original});
+    if(parsed)return parsed;
+  }
+  return request({input:updated});
+}
 export async function calculateName({smiles,diagram,structureSmiles}){
   const hit=await request({smiles:smiles||structureSmiles,diagram});
-  if(hit)normalizeNames(hit);
+  if(hit){
+    normalizeNames(hit);
+    if(hit.systematicName||hit.componentName||hit.composition)hit.namingVersion=namingVersion;
+  }
   return hit;
+}
+export function needsNameRefresh(record){
+  if(record.diagramInvalid||record.namingVersion===namingVersion)return false;
+  if(record.systematicName&&(record.pubchemNameCid||/^pubchem\b/i.test(record.systematicNameSource)))return false;
+  return !!(record.local||record.published||record.robloxFid)&&
+    !!(record.smiles||record.structureSmiles||record.diagram?.atoms?.length||record.diagram?.particles?.length);
+}
+export function refreshedFields(record,next){
+  if(!next?.namingVersion)return null;
+  const old=record.systematicName||record.componentName;
+  const fresh=next.systematicName||next.componentName;
+  if(old&&!fresh)return null;
+  // Do not downgrade a verified archive name to a game convention.
+  if(record.robloxFid&&record.systematicName&&!next.systematicName)return null;
+  const fields={...next};
+  if(old&&record.name===old&&!record.robloxFid&&fresh)fields.name=fresh;
+  return fields;
 }
 export const noName='This structure is outside the local naming rules. Its drawing and identifiers are still available.';
