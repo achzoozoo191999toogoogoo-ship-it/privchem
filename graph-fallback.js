@@ -1,5 +1,6 @@
 // Additional structure-to-name proposals. Only emit a name after a complete
 // OPSIN -> RDKit round trip in naming-worker.js, including stereochemistry.
+import {piperidineCandidates} from './piperidine.js';
 const stems='- meth eth prop but pent hex hept oct non dec undec dodec tridec tetradec pentadec hexadec heptadec octadec nonadec icos henicos docos tricos tetracos pentacos hexacos heptacos octacos nonacos triacont'.split(' ');
 const multiplier=n=>n<5?['','','di','tri','tetra'][n]:stems[n]+'a';
 const hydride={N:'azane',P:'phosphane',As:'arsane',Sb:'stibane',O:'oxidane',S:'sulfane',Se:'selane',Te:'tellane',Si:'silane',Ge:'germane',Sn:'stannane',Pb:'plumbane'};
@@ -21,7 +22,9 @@ function add(groups,k,v){(groups[k]??=[]).push(v);}
 // Score both directions and all ring origins. A single cycle may carry
 // terminal substituents. Linear chains can also carry a terminal alkyl
 // group on each end of a homogeneous heteroatom chain.
-export function* graphCandidates({atoms,bonds}){
+export function* graphCandidates(graph){
+ yield* piperidineCandidates(graph);
+ const {atoms,bonds}=graph;
  const n=atoms.length, ring=bonds.length===n;
  if(n<2||n>=(ring?2:1)*stems.length||(!ring&&bonds.length!==n-1))return;
  if(atoms.some(a=>a.iso||a.charge||a.cip)||bonds.some(b=>b.cip||![1,2,3].includes(b.order)))return;

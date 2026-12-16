@@ -1,6 +1,6 @@
 // Shared by all input modes and the saved-record repair path.
 import {normalizeNames,iupacSpelling,modernName} from './name-spelling.js';
-export const namingVersion='names10';
+export const namingVersion='names13';
 let worker,sequence=0;
 const pending=new Map();
 function stop(error){
@@ -63,4 +63,4 @@ export function refreshedFields(record,next){
   return fields;
 }
 export const noName='A name could not be verified for this structure. Check the bonds and formal charges.';
-export const labelSource='PrivChem structure label · numbered atoms and bonds, unverified by IUPAC rules';
+export const labelSource='PrivChem structure label · no verified IUPAC match';

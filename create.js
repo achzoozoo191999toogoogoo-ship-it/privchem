@@ -326,6 +326,9 @@ function sketchEditor(pane,changed) {
       window.removeEventListener('scroll',trackScroll,true);
     },
     read(){return drawingRecord(sketch);},
+    previewDiagram(rd,cleanLayout){
+      return drawingRecord(cleanLayout(rd,sketch)).record.diagram;
+    },
     get empty(){return !sketch.atoms.length;},
     restore(diagram){sketch=restoreSketch(diagram);fit(sketch);paint();},
     importParts(rd,{smiles,diagram,free=[],pieces}){
@@ -518,7 +521,20 @@ export function renderCreate(container,{onSave,initial,updating=false}={}) {
         else record.structureSmiles=parsed.smiles;
       }
       preview.hidden=result.hidden=false;empty.hidden=true;
-      if(diagramOnly)drawDiagram(preview,record.diagram,drawing.title);
+      if(diagramOnly){
+        // Regular molecules use the same depiction engine in draw(). Symbols
+        // and free particles need a cleaned copy of the sketch instead.
+        let diagram=record.diagram;
+        try{
+          const [rd,{cleanLayout}]=await Promise.all([preload(),import('./clean-layout.js?v=names10')]);
+          if(!current())return;
+          diagram=editor.previewDiagram(rd,cleanLayout);
+        }catch{
+          if(!current())return;
+          importNote='Showing the original positions because automatic layout was unavailable.';
+        }
+        drawDiagram(preview,diagram,drawing.title);
+      }
       else{
         preview.width=tmp.width;preview.height=tmp.height;
         preview.getContext('2d').drawImage(tmp,0,0);
@@ -547,7 +563,7 @@ export function renderCreate(container,{onSave,initial,updating=false}={}) {
       find('[data-action="smiles"]').hidden=mode==='smiles'||diagramOnly;
       find('[data-action="sketch"]').hidden=mode==='draw';
       title.placeholder='Defaults to '+props.defaultName;
-      notify(importNote||(diagramOnly?'This drawing will keep its original symbols and positions.':record.drawingLabels||''));
+      notify(importNote||(diagramOnly?'Preview arranged automatically. Your drawing keeps its original positions.':record.drawingLabels||''));
     } catch(err) {
       if(current()) notify(err.name==='AbortError'?'The name lookup timed out. Please retry.':err.message||'Unable to read the drawing. Check the bonds.',true);
     }

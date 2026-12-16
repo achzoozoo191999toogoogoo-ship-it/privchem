@@ -28,6 +28,16 @@ function canonical(s){
  try{return mol.get_smiles();}finally{mol.delete();}
 }
 
+for(const [alias,name,key] of [
+ ['acenaphthene','1,2-dihydroacenaphthylene','CWRYPZZKDGJXCA-UHFFFAOYSA-N'],
+ ['aceanthrene','1,2-dihydroaceanthrylene','XTAHYROJKCXMOF-UHFFFAOYSA-N']
+]){
+ const {smiles}=await parse(alias);
+ const mol=rd.get_mol(smiles);
+ try{assert.equal(rd.get_inchikey_for_inchi(mol.get_inchi()),key);}finally{mol.delete();}
+ assert.equal((await calculate(smiles)).systematicName,name);
+ for(const term of [name,name.slice(4)])assert.equal(canonical((await parse(term)).smiles),canonical(smiles));
+}
 const input='argon;propylquinolinecarbonylpiperazinecarboxylate;propylpiperazinecarboxylate;propylquinolinecarbonylpiperazinecarboxylate;propylmethylpiperazinecarboxylate';
 const {smiles}=await parse(input);
 const {systematicName}=await calculate(canonical(smiles));
@@ -50,5 +60,5 @@ assert.equal(canonical((await parse(name)).smiles),canonical(ion));
 
 const mixed=await calculate('[Co]1(CCNCC1)Cl.O');
 assert.equal(mixed.systematicName,undefined);
-assert.match(mixed.structureLabel,/cobalt.*skeleton.*chlorine;water$/);
+assert.equal(mixed.structureLabel,'1-chloro-1-cobalta-4-azacyclohexane;water');
 console.log('Verified five-part name and ion round trips, invalid input and mixed structure labels in the worker.');

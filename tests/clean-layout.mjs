@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import init from '../vendor/rdkit/RDKit_minimal.js';
 import {cleanLayout} from '../clean-layout.js';
-import {prepareDepiction} from '../depiction.js';
+import {prepareDepiction,depictionSVG} from '../depiction.js';
 import {sketchFor} from '../create.js';
 import {smilesFor} from '../sketch-smiles.js';
 import library from '../data/fragments.js';
@@ -55,6 +55,41 @@ for(const s of [...cyclohexanes,'CC(=C)CCC#N','CCCC','C=C=C','c1cccc2ccccc12']){
   assert.ok(gridError(angle)<.001,s+' '+angle);
  }
 }
+// The pentagonal bridge should not distort the planar fused hexagons.
+// Check the actual SVG as well as the imported and cleaned drawings.
+for(const s of ['c1cc2c3c(cccc3c1)CC2','C1CC2=C3C1=CC=CC3=CC4=CC=CC=C24','c1ccc2c3c4c(cccc4cc2c1)CC3']){
+ const mol=rd.get_mol(s);
+ try{
+  const original=mol.get_smiles();
+  const {xy,customCoords}=prepareDepiction(mol);
+  assert.ok(customCoords);
+  const graph=JSON.parse(mol.get_json()).molecules[0];
+  const {atomRings,aromaticAtoms}=graph.extensions.find(e=>e.atomRings);
+  const bridge=xy.filter((p,i)=>!aromaticAtoms.includes(i));
+  near(bridge[0].y,bridge[1].y);near(bridge[0].x,-bridge[1].x);
+  const hex=atomRings.filter(r=>r.length===6);
+  for(const ring of hex){
+   near(ring.reduce((y,i)=>y+xy[i].y,0)/6,24);
+   for(let i=0;i<3;i++)near(distance(xy[ring[i]],xy[ring[i+3]]),96);
+  }
+  for(const {atoms:[a,b]} of graph.bonds)near(distance(xy[a],xy[b]),48);
+  for(const {atoms} of [sketchFor(rd,s),arrange(s)]){
+   for(const [i,p] of xy.entries())for(const axis of ['x','y'])
+    near(p[axis]-xy[0][axis],atoms[i][axis]-atoms[0][axis]);
+  }
+  const svg=depictionSVG(rd,mol,{width:740,height:510});
+  const paths=svg.matchAll(/class='bond-(\d+) [^']*' d='M ([\d.]+),([\d.]+) L ([\d.]+),([\d.]+)/g);
+  const checked=new Set();
+  for(const [,id,x,y,u,v] of paths){
+   const [a,b]=graph.bonds[id].atoms.map(i=>xy[i]);
+   const error=Math.abs((u-x)*(b.y-a.y)-(v-y)*(b.x-a.x))/48;
+   assert.ok(error<.2,'SVG bridge orientation differs from editor '+s);
+   checked.add(id);
+  }
+  assert.equal(checked.size,graph.bonds.length);
+  assert.equal(mol.get_smiles(),original);
+ }finally{mol.delete();}
+}
 // FID 10317803: keep the hexagon and linker on the grid and the two
 // rings nearly level, independent of the input's atom numbering.
 const mixedRings=['O=C1N=C(C(=O)NCc2cccc(Cl)c2)CS1','Clc1cccc(CNC(=O)C2=NC(=O)SC2)c1','O=C(NCc1cccc(Cl)c1)C1=NC(=O)SC1'];
@@ -84,13 +119,15 @@ for(const s of mixedRings){
   assert.equal(vertical.size,2,'Expected vertical sides on the hexagon');
  }finally{mol.delete();}
 }
-for(const s of [...mixedRings,'C[C@H](O)Cl','F/C=C\\F','C/C=C/C','C1CCCC1','C1CC2CCCC2C1','[2H]C(C)OC']){
+for(const s of [...mixedRings,'C[C@H](O)Cl','F/C=C\\F','C/C=C/C','C1CCCC1','C1CC2CCCC2C1','[2H]C(C)OC',
+ 'Cc1cc2c3c(cccc3c1)CC2','C1CC2C3C(CCCC3C1)CC2','c1cc2c3c(cccc3c1)CC2.O']){
  const mol=rd.get_mol(s);
  try{
   const original=mol.get_smiles();
   mol.set_new_coords();
   const before=JSON.parse(mol.get_json()).molecules[0].conformers[0].coords;
-  const {xy}=prepareDepiction(mol);
+  const {xy,customCoords}=prepareDepiction(mol);
+  assert.ok(!customCoords);
   if(s==='C1CC2CCCC2C1')near(xy[2].x,xy[6].x);
   assert.equal(mol.get_smiles(),original);
   // Rigid motion preserves all pair distances, including the diagonals
