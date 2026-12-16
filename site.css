@@ -132,6 +132,53 @@ select{border:0;appearance:none;background:var(--soft);padding:6px 30px 6px 12px
 .primary{background:var(--action);color:white;border-color:var(--action)}
 .catalog-links{display:flex;flex-wrap:wrap;gap:8px 24px;margin-bottom:14px;font-size:.94em}
 .catalog-links a{text-decoration:underline;text-underline-offset:3px}
+.catalog-line,.catalog-pager,.download-range{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.catalog-line{justify-content:space-between;margin-bottom:8px}
+.catalog-line strong,.catalog-pager,.download-range,.download-job{font-variant-numeric:tabular-nums}
+.catalog-pager{font-size:15px;gap:6px}
+.catalog-pager button,.catalog-pager input,.download-range input{background:var(--bg);border:1px solid var(--line);padding:5px 9px;min-height:34px}
+.catalog-pager button{color:var(--link)}
+.catalog-pager button:disabled{cursor:default;color:var(--gray)}
+.catalog-pager button:enabled:hover{background:var(--pale)}
+.catalog-pager input{width:92px;text-align:center}
+.downloads{max-width:1140px}
+.downloads h3{font-size:25px;margin:0 0 8px}
+.downloads>p,.downloads details p,.dataset p,.estimate{color:var(--gray);line-height:1.5}
+.download-range{background:var(--soft);border:1px solid var(--line);padding:16px 20px 20px;gap:14px 22px;margin:21px 0 16px;min-inline-size:0}
+.download-range legend{font-weight:bold;font-size:18px;padding:0 6px}
+.download-range select,.download-range input{background:var(--bg)}
+.download-range input{width:118px;margin-left:4px}
+.download-range [readonly]{background:transparent;border-color:transparent;padding-inline:2px}
+.download-range strong{margin-left:auto}
+.datasets{margin:16px 0 22px;border-top:2px solid var(--line)}
+.dataset,.download-job{display:grid;align-items:center;grid-template-columns:minmax(0,1fr) auto auto;gap:10px 26px;padding:18px 0;border-bottom:1px solid var(--line)}
+.dataset h4{font-size:19px;margin-bottom:2px}
+.dataset code{display:inline-block;margin-top:6px;color:var(--gray);font-size:14px}
+.downloads code{overflow-wrap:anywhere}
+.downloads summary{color:var(--link);font-weight:bold}
+.downloads details{margin-bottom:18px}
+.downloads details p{margin-top:8px}
+.download-job{grid-template-columns:minmax(0,1fr) auto;background:var(--pale);padding:14px 18px;margin-top:12px;overflow-wrap:anywhere}
+.download-job progress{width:100%;accent-color:var(--action);grid-column:1/-1}
+.bar nav{flex-wrap:wrap}
+@media(min-width:1051px) and (max-width:1240px){
+ .bar:not(.home .bar) nav{gap:14px}
+ .bar:not(.home .bar){gap:16px}
+ .bar:not(.home .bar) .tools{gap:9px;font-size:12px}
+}
+@media(max-width:735px){
+ .dataset{grid-template-columns:minmax(0,1fr) auto;gap:10px}
+ .dataset>div{grid-column:1/-1}
+ .download-range{padding:10px 12px;gap:10px}
+ .download-range strong{margin-left:0}
+ .catalog-pager{font-size:14px;gap:5px}
+ .catalog-pager button,.catalog-pager input{padding:5px 6px}
+ .catalog-pager input{width:76px}
+ .catalog-pager:after{content:'';flex-basis:100%}
+ .catalog-pager button{order:1}
+ .catalog-pager button[type=submit]{order:0}
+ .catalog-line .catalog-pager,.load .catalog-pager{justify-content:center;width:100%}
+}
 #cards{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(min(100%,286px),1fr))}
 .card{border:1px solid var(--line);padding:14px 16px;position:relative;display:flex;flex-direction:column;min-width:0}
 .card:hover{border-color:var(--accent)}
@@ -197,7 +244,7 @@ footer .brand{margin-right:auto}
  .home .bar nav{flex-wrap:wrap;row-gap:12px;font-size:clamp(12px,3.65vw,16px)}
  .home .bar nav a{white-space:nowrap}
  .wrap{width:92%}.body{padding:24px 0 44px}
- .bar nav,.home nav{width:100%;margin:10px 0 0;justify-content:space-between;gap:6px}
+ .bar nav,.home nav{width:100%;margin:10px 0 0;justify-content:space-between;gap:6px;font-size:clamp(12px,3.5vw,16px)}
  .bar{gap:0}
  .quick{margin-top:12px}
  .home h1{font-size:30px;margin:18px 0}

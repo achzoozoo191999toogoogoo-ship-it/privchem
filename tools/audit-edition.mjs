@@ -12,7 +12,7 @@ const {stride,particleOffset,free,startOf,sizeOf,orders,setCount}=editionIndex;
 const count=expansionCount/parents.length,end=expansionFirst+expansionCount;
 const hash=()=>createHash('sha256');
 const root=new URL('../',import.meta.url);
-const inputs=['expansion.js','data/expansion-templates.js','data/edition-formulas.js',
+const inputs=['expansion.js','fid-ranges.js','data/expansion-templates.js','data/edition-formulas.js',
  'data/edition-sets.js','data/chain-parents.js','data/ring-parents.js','data/polycycles.js','data/particles.js',
  'data/elements.js','data/photons.js','data/rays.js'];
 const sources=()=>Object.fromEntries(inputs.map(f=>[f,hash().update(readFileSync(new URL(f,root))).digest('hex')]));
@@ -22,7 +22,7 @@ function audit(p){
  let rows=0,buf='';
  for(let rank=0;rank<count;rank++){
   const fid=editionFid(p,rank);
-  const cycle=Math.floor((fid-expansionFirst)/parents.length);
+  const cycle=Math.floor(editionIndex.offset(fid)/parents.length);
   // Exactly one FID per cycle for this parent. Two different parents
   // cannot claim the same FID because expandedRecord must return both.
   if(!Number.isSafeInteger(fid)||fid<expansionFirst||fid>=end||seen[cycle])
@@ -60,7 +60,7 @@ if(!isMainThread){
  assert.equal(parents.length,146);
  assert.equal(count,1_000_000);
  assert.equal(stride,7300);
- assert.equal(particleOffset,3650);
+ assert.equal(particleOffset,5344);
  assert.equal(startOf(0),0);
  for(let i=0;i<setCount;i++)assert.equal(startOf(i+1)-startOf(i),orders[sizeOf(i)].length);
  assert.equal(startOf(setCount),count);

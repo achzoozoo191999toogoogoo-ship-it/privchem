@@ -1,4 +1,5 @@
-import {supabaseUrl,publishableKey,session} from './account.js';
+import {supabaseUrl,publishableKey} from './supabase-config.js';
+import {expansionFirst,expansionLast,expansionCount} from './fid-ranges.js';
 import {upgradeSmiles} from './data/elements.js';
 import {normalizeNames,searchNames} from './name-spelling.js';
 
@@ -9,6 +10,21 @@ const integer=n=>Number.isSafeInteger(n)&&n>0;
 const text=s=>typeof s==='string'?s.trim():'';
 const uuid=/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i;
 const epoch=s=>Math.floor(Date.parse(s)/1000)||undefined;
+
+// Keep Supabase's transactional counter independent of the static catalog.
+// The UI, search, exports and duplicate checker only ever see website FIDs.
+function websiteFid(id){
+  const fid=id>=expansionFirst?id+expansionCount:id;
+  if(!integer(fid))throw Error('The catalog returned an invalid FID.');
+  return fid;
+}
+function submissionId(fid){
+  if(!integer(fid))return null;
+  if(fid<expansionFirst)return fid;
+  return fid>expansionLast?fid-expansionCount:null;
+}
+// Every cutoff inside the static block yields the same older submissions.
+const beforeId=fid=>submissionId(fid)??expansionFirst;
 
 function problem(status){
   if(status===401)return 'Sign in again to access this record.';
@@ -23,7 +39,8 @@ function problem(status){
 
 async function request(params,{own=false,method='GET',body,signal}={}){
   signal?.throwIfAborted();
-  const user=await session();
+  // Public exports run in a worker and must not load a browser session.
+  const user=typeof window==='undefined'?null:await (await import('./account.js')).session();
   signal?.throwIfAborted();
   if(own&&(!user?.access_token||!user.user?.id))throw Error('Sign in to access your published compounds.');
   const count=method==='HEAD';
@@ -56,6 +73,7 @@ async function request(params,{own=false,method='GET',body,signal}={}){
   const rows=await response.json().catch(()=>null);
   signal?.throwIfAborted();
   if(!Array.isArray(rows))throw Error('The catalog returned an unreadable response.');
+  for(const row of rows)row.fid=websiteFid(Number(row.fid));
   return rows;
 }
 
@@ -153,8 +171,9 @@ async function payload(record){
 }
 
 export async function getPublic(fid,{signal}={}){
-  if(!integer(Number(fid)))return null;
-  const [row]=await request({fid:'eq.'+Number(fid),limit:1},{signal});
+  const id=submissionId(Number(fid));
+  if(id===null)return null;
+  const [row]=await request({fid:'eq.'+id,limit:1},{signal});
   return row?mapRow(row):null;
 }
 
@@ -165,7 +184,7 @@ export async function* publicCandidates(formula,chemical,signal){
   let before;
   while(true){
     const params={...filter,select:'fid,smiles,diagram',order:'fid.desc',limit:100};
-    if(before)params.fid='lt.'+before;
+    if(before)params.fid='lt.'+beforeId(before);
     const rows=await request(params,{signal});
     if(!rows.length)return;
     const last=Number(rows.at(-1).fid);
@@ -179,8 +198,13 @@ export async function* publicCandidates(formula,chemical,signal){
 function search(params,query){
   const value=text(query);
   if(!value)return;
-  const id=value.match(/^fid\s*[:#]?\s*(\d+)$/i);
-  if(id&&integer(Number(id[1]))){params.fid='eq.'+Number(id[1]);return;}
+  const number=value.match(/^(fid[\s:#-]*)?(\d+|\d{1,3}(?:,\d{3})+)$/i);
+  const id=number?submissionId(Number(number[2].replaceAll(',',''))):null;
+  if(number?.[1]){
+    if(id===null)return false;
+    params.fid='eq.'+id;
+    return;
+  }
   // imatch avoids ILIKE's * / % / _ wildcard translation. Quote for the
   // regex engine first, then for PostgREST's comma-separated OR syntax.
   const terms=searchNames(value).flatMap(term=>{
@@ -190,17 +214,19 @@ function search(params,query){
     const fields=term===value?['title','systematic_name','component_name','formula','smiles']:['title','systematic_name','component_name'];
     return fields.map(c=>c+'.imatch.'+pattern);
   });
-  if(/^\d+$/.test(value)&&integer(Number(value)))terms.push('fid.eq.'+Number(value));
+  if(id!==null)terms.push('fid.eq.'+id);
   params.or='('+terms.join(',')+')';
 }
 
-export async function listPublic({before,limit=16,query,signal,own=false}={}){
-  if(!integer(limit)||before!=null&&!integer(Number(before)))throw Error('Invalid catalog page.');
+export async function listPublic({before,offset=0,limit=16,query,signal,own=false}={}){
+  if(!integer(limit)||!Number.isSafeInteger(offset)||offset<0||before!=null&&!integer(Number(before)))throw Error('Invalid catalog page.');
   const params={order:'fid.desc',limit:limit+1};
-  search(params,query);
+  if(offset)params.offset=offset;
+  if(search(params,query)===false)return {records:[],more:false};
   if(before!=null){
-    if(params.fid&&Number(params.fid.slice(3))>=Number(before))return {records:[],more:false};
-    params.fid??='lt.'+Number(before);
+    const upper=beforeId(Number(before));
+    if(params.fid&&Number(params.fid.slice(3))>=upper)return {records:[],more:false};
+    params.fid??='lt.'+upper;
   }
   const rows=await request(params,{signal,own});
   const records=await Promise.all(rows.slice(0,limit).map(r=>mapRow(r,own)));
@@ -236,10 +262,11 @@ export async function publishRecord(record,submissionKey=crypto.randomUUID()){
 }
 
 export async function editPublic(record,initial){
-  if(!initial?.published||initial.canEdit!==true||initial.diagramInvalid||!integer(initial.fid)||!integer(initial.revision))
+  const id=submissionId(initial?.fid);
+  if(!initial?.published||initial.canEdit!==true||initial.diagramInvalid||id===null||!integer(initial.revision))
     throw Error('Only the original publisher can edit this record.');
   const body=await payload(record);
-  const [row]=await request({fid:'eq.'+initial.fid,revision:'eq.'+initial.revision},{method:'PATCH',own:true,body});
+  const [row]=await request({fid:'eq.'+id,revision:'eq.'+initial.revision},{method:'PATCH',own:true,body});
   if(!row)throw Error('The record changed or is no longer editable. Reopen it before editing.');
   return mapRow(row,true);
 }

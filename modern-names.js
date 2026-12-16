@@ -173,6 +173,13 @@ function hydrogenNames(name){
 
 export function modernName(name){
  if(typeof name!=='string')return name;
+ // PubChem CIDs 68108 and 9217. Only change a complete parent ending,
+ // including in a substituted parent. Keep stems such as phenoxathiin-2-yl.
+ if(/isocoumarin|phenoxathiin|1H-isochromen/i.test(name)){
+  name=name.replace(/isocoumarin(?=\s*(?:;|$))/gi,'isochromen-1-one')
+   .replace(/phenoxathiin(?=\s*(?:;|$))/gi,'phenoxathiine')
+   .replace(/(^|;|\s|-)1H-isochromen-1-one(?=\s*(?:;|$))/gi,(_,lead)=>(lead==='-'?'':lead)+'isochromen-1-one');
+ }
  if(/\((?:[+−-]?[ivx]|[+−-]\d|\d\d?[+−-])/i.test(name))name=oxidationNames(name,false);
  if(/H[0-9₀-₉]/.test(name)&&name.includes('('))name=hydrogenNames(name);
  if(!/\d-(?:cyclo)?[a-z]{2,}(?:en|an|yn)(?:e|ol|one|al|oic acid|amine|amide|e?-\d)/i.test(name))return name;

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {registerHooks} from 'node:module';
 import init from '../vendor/rdkit/RDKit_minimal.js';
-import {expandedRecord,expansionFirst,expansionCount,parents} from '../expansion.js?v=exp1';
+import {expandedRecord,expansionFirst,expansionCount,parents,editionIndex} from '../expansion.js?v=ids2';
 import {properties} from '../molecule.js';
 
 // Run the real duplicate checker offline. Never send test structures to a
@@ -43,7 +43,7 @@ async function check(record,excludeFid=null,rows=[]){
 }
 let counter=0;
 const last=expansionFirst+expansionCount-1;
-const sample=Array.from({length:146},(_,i)=>expandedRecord(expansionFirst+i));
+const sample=Array.from({length:146},(_,i)=>expandedRecord(100000000+i));
 assert.equal(new Set(sample.map(r=>r.parentIndex)).size,parents.length);
 for(const row of sample){
  const raw=rd.get_mol(row.smiles);
@@ -57,7 +57,7 @@ for(const row of sample){
 const plain=sample.find(r=>r.parentIndex<96);
 const chain=sample.find(r=>r.parentIndex>=96&&r.parentIndex<138);
 const metal=sample.find(r=>r.smiles.includes('.'));
-const particle=expandedRecord(expansionFirst+3650);
+const particle=expandedRecord(expansionFirst+editionIndex.particleOffset);
 assert.equal(particle.particleCount,1);
 for(const row of [plain,chain,metal,particle,expandedRecord(last)]){
  const mol=rd.get_mol(row.smiles);

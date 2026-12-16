@@ -36,10 +36,10 @@ export default [
  // Tricyclic rings and fused lactones
  ["c1{}c{}c{}c2c(c1{})Nc1ccccc1O2",[2,3,4,1],"10H-phenoxazine"],
  ["c1{}c{}c{}c2c(c1{})Nc1ccccc1S2",[2,3,4,1],"10H-phenothiazine"],
- ["c1{}c{}c{}c2c(c1{})Oc1ccccc1S2",[3,2,1,4],"phenoxathiin"],
+ ["c1{}c{}c{}c2c(c1{})Oc1ccccc1S2",[3,2,1,4],"phenoxathiine"],
  ["O=c1c{}cc2c{}c{}cc{}c2o1",[3,5,6,8],"2H-chromen-2-one"],
  ["O=c1cc{}oc2c{}cc{}c{}c12",[2,8,6,5],"4H-chromen-4-one"],
- ["O=c1oc{}cc2c{}c{}cc{}c12",[3,5,6,8],"isocoumarin"],
+ ["O=c1oc{}cc2c{}c{}cc{}c12",[3,5,6,8],"isochromen-1-one"],
  ["C1{}=Cc2c{}c{}cc{}c2Oc2ccccc21",[10,1,2,4],"dibenzo[b,f]oxepine"],
  ["C1{}=Cc2c{}c{}cc{}c2Sc2ccccc21",[10,1,2,4],"dibenzo[b,f]thiepine"],
  ["c1{}cc{}c2c(c1{})C{}c1ccccc1-2",[2,4,1,9],"fluorene"],

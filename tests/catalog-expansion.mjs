@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {COUNT,LAST,get,isExpansionFid,page,randomFid,search} from '../catalog.js';
-import {expansionFirst,expansionCount} from '../expansion.js?v=exp1';
+import {expansionFirst,expansionCount} from '../expansion.js?v=ids2';
+import {oldToCurrent} from '../fid-ranges.js';
 
-const first=100_000_000,last=245_999_999;
+const first=10_317_806,last=156_317_805;
 assert.equal(expansionFirst,first);
 assert.equal(expansionCount,last-first+1);
 assert.equal(LAST,10_317_795);
@@ -15,7 +16,7 @@ globalThis.fetch=async url=>{
   return new Response(readFileSync(url));
 };
 
-// Random selection must skip the community sequence and its reserved gap.
+// The static random picker skips the ten existing publications.
 const random=Math.random;
 try{
   for(const [index,fid] of [[0,1],[COUNT-expansionCount,first],[COUNT-1,last]]){
@@ -41,6 +42,10 @@ assert.deepEqual(fetched,[],'generated FIDs must work without downloading the le
 assert.deepEqual(ids(await page(first+2,4)),[first+1,first,LAST,LAST-1]);
 assert.deepEqual(ids(await page(first-1,2)),[LAST,LAST-1]);
 assert.equal(await get(LAST+1),null);
+assert.equal((await get(oldToCurrent(245999999))).smiles,'c1(CF)cnc2c(Oc3ccccc3)csc2c1(c3cccs3)');
+assert.equal((await get(oldToCurrent(156317806))).smiles,'c1(Cl)c(Cc3ccccc3)nc2sc(CCl)c(NCC)c2c1');
+assert.equal((await get(100003650)).particleComposition,'neutron');
+assert.equal((await get(oldToCurrent(245996350))).particleComposition,'protonium');
 
 const cancel=new AbortController();
 const iter=search('expansion',{batchSize:4,signal:cancel.signal});
@@ -83,8 +88,8 @@ assert.equal(previous,COUNT);
 assert.equal(legacy,8);
 assert.equal(particles.size,20_000);
 const order=[...particles].sort((a,b)=>a-b);
-assert.equal(order[0],first+3650);
-assert.equal(order.at(-1),last-3649);
+assert.equal(order[0],first+5344);
+assert.equal(order.at(-1),last-1955);
 for(let i=1;i<order.length;i++)assert.equal(order[i]-order[i-1],7300);
 assert.ok(fetched.every(path=>path.includes('/archive-')));
 

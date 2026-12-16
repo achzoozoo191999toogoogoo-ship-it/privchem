@@ -3,8 +3,8 @@
 importScripts('./vendor/rdkit/RDKit_minimal.js');
 const tools=Promise.all([
  initRDKitModule({locateFile:file=>new URL('./vendor/rdkit/'+file,location.href).href}),
- import('./structure-identity.js?v=names10'),import('./archive-match.js'),import('./catalog.js?v=exp1'),
- import('./local-namer.js?v=names10'),import('./molecule.js?v=names10'),import('./expansion.js?v=exp1')
+ import('./structure-identity.js?v=names10'),import('./archive-match.js'),import('./catalog.js?v=ids2'),
+ import('./local-namer.js?v=names14'),import('./molecule.js?v=names10'),import('./expansion.js?v=ids2')
 ]);
 
 // A parent without its optional branches must occur in the molecule.

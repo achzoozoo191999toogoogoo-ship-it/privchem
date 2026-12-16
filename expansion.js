@@ -1,13 +1,19 @@
 // PrivChem edition 1. The two indices below are a lossless encoding of
 // 146 x 1,000,000 molecular graphs. Decoding one ID needs no database.
-import {templates,branches,particleIds} from './data/expansion-templates.js?v=exp1';
+import {templates,branches,particleIds} from './data/expansion-templates.js?v=ids2';
 import formulas from './data/edition-formulas.js?v=exp1';
 import sets from './data/edition-sets.js?v=exp1';
 import particles from './data/particles.js?v=particles10';
 
-export const expansionFirst=100_000_000,expansionCount=146_000_000;
-const block=1_000_000, stride=7300, particleOffset=stride/2;
-const free=particleIds.map(id=>particles.find(p=>p.id===id));
+import {expansionFirst,expansionCount,oldFirst,oldToCurrent} from './fid-ranges.js';
+export {expansionFirst,expansionCount};
+// The first release used 100,000,000 as its origin. Wrap only its high
+// tail, keeping every structure at the same position in the encoded cycle.
+const offset=fid=>(fid-oldFirst+expansionCount)%expansionCount;
+const block=1_000_000, stride=7300;
+const particleOffset=(oldFirst+stride/2-expansionFirst)%stride;
+const rotation=(offset(expansionFirst+particleOffset)-stride/2)/stride%particleIds.length;
+const free=particleIds.map((_,i)=>particles.find(p=>p.id===particleIds[(i+rotation)%particleIds.length]));
 const alphabet='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
 const elements=['C','H','Br','Cl','F','I','N','O','S'];
 const radix=[128,256,4,8,16,4,16,16,8];
@@ -64,7 +70,7 @@ const shift=cycle=>cycle+Math.floor(cycle/50);
 const salt=p=>p*173539+93187;
 export function editionFid(p,rank){
  const cycle=((rank-salt(p))%block*638493%block+block)%block;
- return expansionFirst+cycle*146+(p-shift(cycle)%146+146)%146;
+ return oldToCurrent(oldFirst+cycle*146+(p-shift(cycle)%146+146)%146);
 }
 function particleFor(fid){
  const d=fid-expansionFirst-particleOffset;
@@ -105,7 +111,7 @@ function build(fid,p,i,j){
 }
 export function expandedRecord(fid){
  if(!Number.isSafeInteger(fid)||fid<expansionFirst||fid>=expansionFirst+expansionCount)return null;
- const d=fid-expansionFirst,cycle=Math.floor(d/146),p=(d+shift(cycle))%146;
+ const d=offset(fid),cycle=Math.floor(d/146),p=(d+shift(cycle))%146;
  const rank=(cycle*706357+salt(p))%block,i=indexOf(rank);
  return build(fid,p,i,rank-startOf(i));
 }
@@ -129,7 +135,7 @@ export function* expansionCandidates(raw){
  }
 }
 export async function* searchExpansion(raw,opts={}){
- const {findRecords}=await import('./edition-search.js?v=exp1');
+ const {findRecords}=await import('./edition-search.js?v=ids2');
  yield* findRecords(raw,opts);
 }
-export const editionIndex={free,stride,particleOffset,keys,delta,groups,formula,setCount,orders,sizeOf,startOf,build,prefixes};
+export const editionIndex={free,stride,particleOffset,offset,keys,delta,groups,formula,setCount,orders,sizeOf,startOf,build,prefixes};

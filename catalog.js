@@ -2,8 +2,8 @@
 // window into rows, never materialize millions of decoded molecules at once.
 import manifest from './data/manifest.js';
 import archive from './data/archive.js';
-import {expansionCount,expansionFirst,expandedRecord,searchExpansion} from './expansion.js?v=exp1';
-import {iupacSpelling,normalizeNames,modernName} from './name-spelling.js?v=names10';
+import {expansionCount,expansionFirst,expandedRecord,searchExpansion} from './expansion.js?v=ids2';
+import {iupacSpelling,normalizeNames,modernName} from './name-spelling.js?v=names14';
 
 // The generated range is dense. Public archive records can have gaps below it
 // and remapped IDs above it, so their positions come from the export index.
@@ -16,8 +16,7 @@ export const ARCHIVE_COUNT = archive.ids.length;
 // current ID. Search can also find the submission under its previous number.
 export const previousFidMatch = fid => archive.remap[Number(fid)];
 export const FIRST = Math.min(GENERATED_FIRST, archive.ids[0] ?? GENERATED_FIRST);
-// LAST is also the starting boundary of the original community sequence.
-// The independent expansion occupies a separate, dense block above it.
+// LAST is the end of the original archive, before the first submissions.
 export const LAST = Math.max(GENERATED_LAST, archive.ids.at(-1) ?? GENERATED_LAST);
 const originalCount=manifest.originalCount + manifest.expansionCount + ARCHIVE_COUNT;
 const expansionLast=expansionFirst+expansionCount-1;

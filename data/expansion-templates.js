@@ -1,6 +1,6 @@
 // Stable structure vocabulary for the 146M edition. Changing the order
 // changes published IDs. New editions must allocate their own ranges.
-import rings from './ring-parents.js?v=exp1';
+import rings from './ring-parents.js?v=ids2';
 import chains from './chain-parents.js?v=exp1';
 import polycycles from './polycycles.js?v=exp1';
 export const branches=[

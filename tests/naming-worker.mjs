@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {runInThisContext} from 'node:vm';
 import init from '../vendor/rdkit/RDKit_minimal.js';
+import {normalizeNames,modernName,searchNames} from '../name-spelling.js';
 
 // Run the actual worker offline using the bundled WASM and OPSIN data.
 const rd=await init();
@@ -38,6 +39,26 @@ for(const [alias,name,key] of [
  assert.equal((await calculate(smiles)).systematicName,name);
  for(const term of [name,name.slice(4)])assert.equal(canonical((await parse(term)).smiles),canonical(smiles));
 }
+for(const [alias,name,key] of [
+ ['isocoumarin','isochromen-1-one','IQZZFVDIZRWADY-UHFFFAOYSA-N'],
+ ['phenoxathiin','phenoxathiine','GJSGGHOYGKMUPT-UHFFFAOYSA-N']
+]){
+ const {smiles}=await parse(alias);
+ const mol=rd.get_mol(smiles);
+ try{assert.equal(rd.get_inchikey_for_inchi(mol.get_inchi()),key);}finally{mol.delete();}
+ assert.equal((await calculate(smiles)).systematicName,name);
+ assert.equal(canonical((await parse(name)).smiles),canonical(smiles));
+ assert.ok(searchNames(alias).includes(name));
+ assert.ok(searchNames(name).includes(alias));
+ const record={name:'Custom title',systematicName:'3-methyl'+alias+';argon'};
+ assert.ok(normalizeNames(record));
+ assert.equal(record.name,'Custom title');
+ assert.equal(record.systematicName,'3-methyl'+name+';argon');
+ assert.equal(normalizeNames(record),false);
+}
+assert.equal(modernName('1H-isochromen-1-one'),'isochromen-1-one');
+assert.equal(modernName('3-(phenoxathiin-2-yl)isocoumarin'),'3-(phenoxathiin-2-yl)isochromen-1-one');
+assert.equal(modernName('phenoxathiin-5-oxide'),'phenoxathiin-5-oxide');
 const input='argon;propylquinolinecarbonylpiperazinecarboxylate;propylpiperazinecarboxylate;propylquinolinecarbonylpiperazinecarboxylate;propylmethylpiperazinecarboxylate';
 const {smiles}=await parse(input);
 const {systematicName}=await calculate(canonical(smiles));

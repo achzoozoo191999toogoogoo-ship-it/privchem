@@ -1,4 +1,5 @@
 import {get,publish,communityFid} from './publishing.js';
+import {oldToCurrent} from './fid-ranges.js';
 import { draw, identifiers } from './molecule.js';
 import { drawDiagram } from './diagram.js';
 import {calculateName,noName,needsNameRefresh,refreshedFields,labelSource} from './naming.js';
@@ -214,6 +215,9 @@ async function display(r){
 async function load(){
  mast();root.textContent='Loading compound…';
  const record=local?localRecord(id):await get(id);
+ if(!local&&record&&id!==record.fid&&oldToCurrent(id)===record.fid){
+  location.replace(routeID(record)+location.hash);return;
+ }
  if(record?.publishedFid){location.replace(routeID({fid:record.publishedFid}));return;}
  if(!record){root.innerHTML='<div><h1>Record unavailable</h1><p>'+esc(local?'This record is available only in the browser where it was saved.':'No public record exists for this FID.')+'</p><a href="./#explore">Browse compounds</a></div>';return;}
  normalizeNames(record);
@@ -228,6 +232,12 @@ async function load(){
   }catch{/* A failed calculation must never prevent viewing a record. */}
  }
  await display(record);
+ if(record.published&&oldToCurrent(id)!==id){
+  const older=document.createElement('a');
+  older.href=routeID({fid:oldToCurrent(id)});
+  older.textContent='Looking for the former FID '+id+'? Open FID '+oldToCurrent(id)+'.';
+  $('#Title-and-Summary').prepend(older);
+ }
 }
 if(!local&&communityFid(id)){
  addEventListener('privchem-auth',()=>location.reload());

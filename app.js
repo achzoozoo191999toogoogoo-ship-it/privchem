@@ -1,5 +1,6 @@
-import { FIRST, COUNT, randomFid, page } from './catalog.js';
-import {expansionCount} from './expansion.js?v=exp1';
+import {COUNT,randomFid} from './catalog.js';
+import {expansionLast,expansionFirst,expansionCount} from './fid-ranges.js';
+import {pageBounds,catalogSlice,latestFid} from './catalog-list.js';
 import {get,publish} from './publishing.js';
 import {listPublic,countPublic} from './remote-records.js';
 import {session,requireLogin} from './account.js';
@@ -13,16 +14,12 @@ let saved=new Set(read('saved',[])),mine=createdRecords(),view=read('view','list
 let cleanup,version=0,shown=0,context='';
 let controller=new AbortController();
 const collections=['Expansion','Heterocycles','Alkanes','Alkenes','Alkynes','Large molecules','Particles','Metals'];
-// Community FIDs and expansion FIDs are separate sequences. Compare the
-// publication time with the first edition's release on GitHub Pages.
-const expansionReleased=Date.parse('2026-12-16T11:53:04Z');
-const sinceRelease=r=>(r.local??r.createdAt*1000)>=expansionReleased;
 const collectionLinks=collections.map(label=>'<a href="#search/'+encodeURIComponent(label)+'">'+label+'</a>').join(' · ');
 function home(){
  const links=[
  ['help','Learn More',[['About PrivChem','about'],['How to Search','help'],['Search History','history']]],
  ['search','Explore Resources',[['Compound Catalog','explore'],['Community Submissions','community'],['Metal Salts','search/Metal%20salts'],['Isotopes','search/Isotopes']]],
- ['export','Access Data',[['Saved Compounds','saved'],['My Publications','mine'],['Data Sources','about'],['Random Compound',randomFid()]]],
+ ['export','Access Data',[['Resources & Downloads','resources'],['Saved Compounds','saved'],['My Publications','mine'],['Data Sources','about'],['Random Compound',randomFid()]]],
  ['draw','Create Compounds',[['Draw a Structure','create/draw'],['All drawing items','create/all'],['Components','create/components'],['Particles','create/particles'],['Import a SMILES String','create'],['Import an IUPAC Name','create/iupac']]]
  ];
  main.innerHTML='<section class="intro"><div><h2>What is PrivChem?</h2><p>PrivChem is a searchable collection of fictional chemical compounds. Search by name, molecular formula, SMILES, or fictional ID (FID). Each compound page brings together its structure, names, identifiers, and calculated properties.</p><p>Draw a compound and publish it with your own FID, or save a draft in this browser.</p>'+
@@ -81,18 +78,65 @@ async function paint(canvas){
 const observer=new IntersectionObserver(entries=>{
  for(const entry of entries)if(entry.isIntersecting){observer.unobserve(entry.target);paint(entry.target);}
 },{rootMargin:'180px'});
-function append(records,before=null){
+function append(records){
  const cards=$('#cards');if(!cards||!records.length)return;
- const items=records.map(card);
- if(before)before.before(...items);else cards.append(...items);
+ cards.append(...records.map(card));
  shown+=records.length;updateSaved();
- return items[0];
 }
 function empty(title,body){
  $('#cards').innerHTML='<div class="empty"><h3>'+esc(title)+'</h3><p>'+esc(body)+'</p><a class="secondary" href="#explore">Explore compounds</a></div>';
 }
 function message(text){const status=$('#status');if(status)status.textContent=text;}
 function load(label,fn){const b=$('#load');if(b){b.hidden=!fn;b.onclick=fn||null;b.textContent=label;b.disabled=false;}}
+async function browse(q,signal){
+ const [number,snapshot]=q.split('/').map(Number);
+ const batchOnly=q==='expansion'||q.startsWith('expansion/');
+ let top=expansionLast,notice='';
+ if(!batchOnly){
+  try{top=await latestFid(signal);}
+  catch(error){
+   if(signal.aborted)return;
+   notice='Community submissions are unavailable. Showing the catalog through FID '+top+'.';
+  }
+  if(Number.isSafeInteger(snapshot)&&snapshot>=expansionLast&&snapshot<top)top=snapshot;
+ }
+ if(signal.aborted)return;
+ const bounds=pageBounds(top,batchOnly?Number(q.split('/')[1]):number,batchOnly?expansionFirst:1);
+ const {index,pages,total,start,stop}=bounds;
+ const dest=n=>batchOnly?'explore/expansion/'+n:n===1?'explore':'explore/'+n+'/'+top;
+ const pager='<form class="catalog-pager" aria-label="Catalog pages">'+
+   '<button type="button" data-page="1" aria-label="First page" '+(index===1?'disabled':'')+'>«</button>'+
+   '<button type="button" data-page="'+(index-1)+'" '+(index===1?'disabled':'')+'>Previous</button>'+
+   '<label>Page <input inputmode="numeric" name="page" aria-label="Page number" value="'+index+'"></label> of '+fmt(pages)+
+   '<button type="submit">Go</button>'+
+   '<button type="button" data-page="'+(index+1)+'" '+(index===pages?'disabled':'')+'>Next</button>'+
+   '<button type="button" data-page="'+pages+'" aria-label="Last page" '+(index===pages?'disabled':'')+'>»</button></form>';
+ $('#catalog-info').innerHTML='<div class="catalog-links">'+
+  (batchOnly?'<a href="#explore">All compounds</a>':'<a href="#explore/expansion">Browse all '+fmt(expansionCount)+' new compounds</a>')+
+  '<a href="#community">Community submissions</a><a href="#resources">Download data</a>'+
+  (mine.length?'<a href="#saved">My drafts ('+fmt(mine.length)+')</a>':'')+'</div>'+
+  '<div class="catalog-line"><strong>'+fmt(start)+'–'+fmt(stop)+' of '+fmt(total)+' compounds</strong>'+pager+'</div>';
+ if(notice)$('#catalog-info').append(notice);
+ if(batchOnly){$('#filter').value='Expansion';main.querySelector('h2').textContent='Expansion compounds';}
+ try{
+  const rows=await catalogSlice(bounds,signal);
+  if(signal.aborted)return;
+  append(rows);message('');
+  $('.load').insertAdjacentHTML('beforeend',pager);
+ }catch(error){
+  if(signal.aborted)return;
+  message(error.message);load('Retry',route);
+ }
+ for(const form of main.querySelectorAll('.catalog-pager')){
+  for(const b of form.querySelectorAll('[data-page]'))b.onclick=()=>navigate(dest(Number(b.dataset.page)));
+  form.onsubmit=e=>{
+   e.preventDefault();
+   const field=form.elements.page,n=Number(field.value.replaceAll(',','').trim());
+   if(!Number.isInteger(n)||n<1||n>pages){tell('Enter a page from 1 to '+fmt(pages)+'.');field.select();return;}
+   navigate(dest(n));
+  };
+ }
+}
 async function render(path){
  const v=++version;
  mine=createdRecords();
@@ -107,6 +151,13 @@ async function render(path){
  const isExplore=area==='explore'||area==='search'||publicOnly;
  mast({home:area==='home',query:area==='search'?q:''});
  if(area==='home'){document.title='PrivChem';home();return;}
+ if(area==='resources'){
+  document.title='Resources | PrivChem';
+  main.textContent='Loading resources…';
+  const {renderResources}=await import('./resources.js?v=ids2');
+  if(!signal.aborted)await renderResources(main,signal);
+  return;
+ }
  if(area==='social'){
   document.title='Social Media | PrivChem';
   main.innerHTML='<a class="back" href="./">← PrivChem home</a><article class="note"><h2>Social Media</h2><p>No social media links yet.</p></article>';
@@ -163,6 +214,10 @@ async function render(path){
   if(q==='rays')main.querySelector('.spectrum-link').click();
   return;
  }
+ if(area==='search'&&q.toLowerCase()==='expansion'){
+  history.replaceState(null,'','#explore/expansion');
+  return render('explore/expansion');
+ }
  if(area==='search'&&q){
   cleanup=renderSearch(main,q,{mine,saved:()=>saved,updateSaved,signal,retry:route});
   return;
@@ -185,7 +240,7 @@ async function render(path){
   $('#filter').add(new Option('Community submissions','community'));
   $('#random').onclick=()=>location.href=routeID({fid:randomFid()});
   const filter=$('#filter');for(const opt of filter.options)if(opt.value.toLowerCase()===q.toLowerCase())opt.selected=true;
-  filter.onchange=()=>navigate(filter.value==='community'?'community':filter.value?'search/'+encodeURIComponent(filter.value):'explore');
+  filter.onchange=()=>navigate(filter.value==='community'?'community':filter.value==='Expansion'?'explore/expansion':filter.value?'search/'+encodeURIComponent(filter.value):'explore');
  }
  main.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{
   setView(b.dataset.view);try{write('view',view);}catch{}
@@ -220,6 +275,7 @@ async function render(path){
   };
   await next();return;
  }
+ if(!publicOnly)return browse(q,signal);
  if(own&&!await session()){
   if(v!==version)return;
   message('Sign in to see and edit the compounds you published.');
@@ -227,51 +283,22 @@ async function render(path){
   return;
  }
  if(v!==version)return;
- let cursor,before=null,firstExpansion;
- // Show the release once, even on a slow or offline community connection.
- // Keep older submissions within reach before continuing the large catalog.
- if(!publicOnly){
-  $('#catalog-info').insertAdjacentHTML('beforebegin','<nav class="catalog-links" aria-label="Compound collections"><a href="#search/Expansion">Browse all '+fmt(expansionCount)+' new compounds</a><a href="#community">Community submissions</a></nav>');
-  const batch=await page(null,16,{signal});
-  if(v!==version)return;
-  append(mine.filter(sinceRelease));
-  firstExpansion=append(batch);
-  before=batch.at(-1)?.fid;
-  append(mine.filter(r=>!sinceRelease(r)));
- }
+ let cursor;
  const community=async()=>{
   load();message('Checking community submissions…');
   try{
    const {records,more}=await listPublic({before:cursor,own,signal});
    if(v!==version)return;
-   if(publicOnly)append(records);
-   else{
-    append(records.filter(sinceRelease),firstExpansion);
-    append(records.filter(r=>!sinceRelease(r)));
-   }
+   append(records);
    cursor=records.at(-1)?.fid;
    message('');
    if(more){load('Load more compounds',community);return;}
-   if(publicOnly){
-    if(!shown)empty(own?'No publications yet':'No community submissions yet','Publish a compound from Create or open a draft in Saved.');
-    return;
-   }
+   if(!shown)empty(own?'No publications yet':'No community submissions yet','Publish a compound from Create or open a draft in Saved.');
   }catch(error){
    if(v!==version)return;
-   if(publicOnly){message(error.message);load('Retry',community);return;}
-   $('#catalog-info').textContent='Community results unavailable. '+error.message;
+   message(error.message);load('Retry',community);
   }
-  message('');
-  load('Load more compounds',moreCatalog);
  };
- async function moreCatalog(){
-  load();message('Loading compounds…');
-  try{
-   const batch=await page(before,16,{signal});if(v!==version)return;
-   append(batch);before=batch.at(-1)?.fid;message('');
-   if(before>FIRST)load('Load more compounds',moreCatalog);
-  }catch(err){if(signal.aborted)return;message('Could not load the catalog. '+err.message);load('Retry',moreCatalog);}
- }
  await community();
 }
 
@@ -291,7 +318,7 @@ addEventListener('privchem-auth',()=>{
 });
 function refreshLocal(){
  saved=new Set(read('saved',[]));mine=createdRecords();
- if(context==='saved'||context==='explore')render(context);else updateSaved();
+ if(context==='saved')render(context);else updateSaved();
 }
 addEventListener('pageshow',e=>{if(e.persisted)refreshLocal();});
 addEventListener('storage',e=>{if(e.key==='privchem.created'||e.key==='privchem.saved')refreshLocal();});

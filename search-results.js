@@ -46,7 +46,7 @@ export function renderSearch(main,query,{mine,saved,updateSaved,signal,retry}){
  const find=q=>main.querySelector(q),all=q=>main.querySelectorAll(q);
  const results=new Map(),scores=new WeakMap(),k=compact(query),terms=searchNames(query).map(compact).filter(Boolean);
  const sort=find('#result-sort'),status=find('#status'),more=find('#load'),pageBox=find('#result-page');
- const w=new Worker(new URL('./search-worker.js?v=exp1',import.meta.url),{type:'module'});
+ const w=new Worker(new URL('./search-worker.js?v=ids2',import.meta.url),{type:'module'});
  let index=0,collection='Compounds',archiveDone=false,waiting=true,communityDone=false,communityBusy=false,before,failed=false,desired=0;
  const indexed=/^(?:particles?|isotopes?|deuterium|deuterio|tritium|tritio|metals?|metal salts?|heavy metals?)$/i.test(query);
  const collections={'Compounds':()=>true,'Community':r=>r.published,'Saved':r=>r.local||saved().has(r.fid)};
