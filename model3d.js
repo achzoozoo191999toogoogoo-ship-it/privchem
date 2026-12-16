@@ -275,7 +275,7 @@ const paths={
   first:'M11 5l-7 7 7 7m8-14-7 7 7 7',prev:'M16 5l-7 7 7 7',
   next:'M8 5l7 7-7 7',last:'M5 5l7 7-7 7m8-14 7 7-7 7'
 };
-const svg=name=>'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+paths[name]+'"/></svg>';
+const svg=name=>'<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+paths[name]+'"/></svg>';
 function controls(canvas,smiles){
   const panel=canvas.parentElement;
   panel.classList.add('conformer');
@@ -311,7 +311,7 @@ function viewer(canvas, model, label, smiles, recordId) {
   const heavy=model.points.filter(p=>p.num!==1);
   hydrogens.disabled=!heavy.length||heavy.length===model.points.length;
   hydrogens.checked=heavy.length!==model.points.length;
-  let current=0,home,shown,style='space',lastTime=0,inView=true;
+  let current=0,home,shown,style='ball',lastTime=0,inView=true;
   find('[value="'+style+'"]').checked=true;
   function updateStyle(){
     shown=hydrogens.checked?model:{points:heavy,bonds:model.bonds.filter(b=>b.a.num!==1&&b.b.num!==1)};
@@ -559,8 +559,34 @@ function viewer(canvas, model, label, smiles, recordId) {
   }
 }
 
-export async function renderModel(canvas,smiles,label,recordId='model') {
+// A cached compound page can load a newer viewer without its layout rules.
+async function prepareViewer(canvas,recordId) {
+  if(!recordId){
+    const params=new URLSearchParams(location.search);
+    const fid=params.get('fid'),local=params.get('local');
+    recordId=fid?'FID-'+fid:local?'draft-'+local:'conformer';
+    const heading=canvas.closest('.model')?.querySelector('#Structure-3D');
+    if(heading?.firstChild?.nodeType===Node.TEXT_NODE){
+      heading.firstChild.nodeValue='1.2 3D Conformer';
+      heading.querySelector('a')?.setAttribute('aria-label','Link to 1.2 3D Conformer');
+    }
+  }
+  if(!getComputedStyle(canvas).getPropertyValue('--conformer-button')){
+    await new Promise((resolve,reject)=>{
+      const link=document.createElement('link');
+      link.rel='stylesheet';
+      link.href=new URL('./compound.css?v=viewer11',import.meta.url).href;
+      link.onload=resolve;
+      link.onerror=reject;
+      document.head.append(link);
+    });
+  }
+  return recordId;
+}
+
+export async function renderModel(canvas,smiles,label,recordId) {
   if (!smiles || /[\s|*]/.test(smiles)) throw new Error('A molecular SMILES is required.');
+  recordId=await prepareViewer(canvas,recordId);
   const large=largeInfo(smiles);
   if(large?.heavyAtoms>=100){
     // Seed the existing 3D solver directly for long chains and macrocycles.

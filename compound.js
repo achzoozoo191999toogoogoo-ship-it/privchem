@@ -77,7 +77,7 @@ async function display(r){
  root.innerHTML='<article id="Title-and-Summary"><div class="kind">'+esc((r.recordType||'Compound').toUpperCase())+'</div><h1 id="molecule-name">'+esc(title)+'</h1>'+
  '<table class="summary"><tbody>'+
  row(r.local?'Local ID':'FID',esc(r.local||r.fid))+
- row('Structure','<div class="thumbs"><a href="'+link('Structure-2D')+'"><canvas id="thumb"></canvas>2D</a>'+(chemical?'<a class="model" href="'+link('Structure-3D')+'"><canvas id="model-thumb"></canvas>3D</a>':'')+'</div>')+
+ row('Structure','<div class="thumbs"><a href="'+link('Structure-2D')+'"><canvas id="thumb"></canvas>2D</a>'+(chemical?'<a class="model" href="'+link('Structure-3D')+'"><canvas id="model-thumb"></canvas>3D Conformer</a>':'')+'</div>')+
  row(r.diagram&&r.unknownMass&&!chemical?'Drawn Atoms':'Molecular Formula',formula(r.formula))+
  row('Drawing Labels',esc(r.drawingLabels))+
  row('IUPAC name','<a id="name-value" href="'+link('IUPAC-Name')+'"></a><small id="name-credit"></small>')+

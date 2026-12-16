@@ -49,9 +49,10 @@ article :is(h2,h3,h4) a{color:inherit;font-size:19px}
 .model-settings legend{border-top:1px solid var(--line);width:100%;font-weight:700;padding:15px 0 6px}
 .model-settings label{cursor:pointer;min-height:34px}
 .model-settings input{accent-color:var(--model-accent);margin:0 2px;height:17px;width:17px}
+.model{--conformer-button:42px}
 .model-stage{position:relative;min-height:0;min-width:0;display:grid;grid-template-columns:minmax(0,1fr)}
-#model{height:clamp(365px,43cqi,480px);background:var(--bg);width:100%;min-width:0;display:block}
-.model-stage button{background:var(--model-control);width:42px;height:42px;justify-content:center}
+#model{height:clamp(365px,43cqi,480px);background:var(--bg);width:calc(100% - var(--conformer-button) - 8px);min-width:0;display:block}
+.model-stage button{background:var(--model-control);width:var(--conformer-button);height:var(--conformer-button);justify-content:center}
 .model-stage [data-viewer=full]{position:absolute;right:8px;top:8px}
 .model-tools{display:grid;gap:4px;position:absolute;right:8px;bottom:8px}
 .model-pages{border-top:1px solid var(--line);justify-content:center}
@@ -70,8 +71,8 @@ body:has(.conformer.expanded){overflow:hidden}
  .model-settings fieldset{margin:4px 0;display:grid;grid-template-columns:1fr 1fr;flex-basis:100%;min-width:0}
  .model-settings legend{padding:4px 0 0}
  .model-settings label{min-height:30px}
+ .model-stage{--conformer-button:34px}
  #model{height:clamp(270px,78cqi,370px)}
- .model-stage button{width:34px;height:34px}
  .model-bar,.model-pages{padding:3px;justify-content:center;gap:3px}
  .model-pages button span{display:none}
  .model-pages button{padding:5px}
