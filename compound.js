@@ -67,6 +67,10 @@ async function display(r){
  const created=r.createdAt?new Date(r.createdAt*1000).toISOString().slice(0,10):r.local?new Date(r.local).toISOString().slice(0,10):null;
  const aliases=[...new Set([r.archivedTitle,...r.aliases||[]].filter(s=>s&&s!==name.name&&s!==title))];
  const chemical=!!r.smiles;
+ const mixed=chemical&&r.particleCount>0;
+ const scope=mixed?' · molecular part only':'';
+ const label=title+scope;
+ const particleNote=mixed?'<p class="source">Free particle · '+esc(r.particleComposition)+'. The molecular view excludes this particle.</p>':'';
  const ownDraft=local&&canEdit(r);
  const ownPublic=r.published&&r.canEdit&&!r.diagramInvalid;
  const editable=ownDraft||ownPublic;
@@ -77,31 +81,33 @@ async function display(r){
  root.innerHTML='<article id="Title-and-Summary"><div class="kind">'+esc((r.recordType||'Compound').toUpperCase())+'</div><h1 id="molecule-name">'+esc(title)+'</h1>'+
  '<table class="summary"><tbody>'+
  row(r.local?'Local ID':'FID',esc(r.local||r.fid))+
- row('Structure','<div class="thumbs"><a href="'+link('Structure-2D')+'"><canvas id="thumb"></canvas>2D</a>'+(chemical?'<a class="model" href="'+link('Structure-3D')+'"><canvas id="model-thumb"></canvas>3D Conformer</a>':'')+'</div>')+
- row(r.diagram&&r.unknownMass&&!chemical?'Drawn Atoms':'Molecular Formula',formula(r.formula))+
+ row('Structure'+scope,'<div class="thumbs"><a href="'+link('Structure-2D')+'"><canvas id="thumb"></canvas>2D</a>'+(chemical?'<a class="model" href="'+link('Structure-3D')+'"><canvas id="model-thumb"></canvas>3D Conformer</a>':'')+'</div>')+
+ row(r.diagram&&r.unknownMass&&!chemical?'Drawn Atoms':'Molecular Formula'+scope,formula(r.formula))+
  row('Drawing Labels',esc(r.drawingLabels))+
  row('IUPAC name','<a id="name-value" href="'+link('IUPAC-Name')+'"></a><small id="name-credit"></small>')+
  row('Other Names',aliases.slice(0,4).map(esc).join('<br>'))+
- row('Molecular Weight','<span id="weight">Calculating…</span>')+
- row('Particle Composition',esc(r.particleComposition))+
+ row('Molecular Weight'+scope,'<span id="weight">Calculating…</span>')+
+ row(mixed?'Free particle':'Particle Composition',esc(r.particleComposition))+
  row('Date Created',esc(created))+
  row('Description',desc)+'</tbody></table>'+
  '<div class="actions">'+(local?'':'<button class="secondary savebtn" id="save"></button>')+
  (ownDraft?'<button class="primary" id="publish-local">Publish to PrivChem</button>':'')+
  ((editable||!local&&(chemical||r.published&&r.diagram))?'<a class="secondary" href="./#create/'+editor+'">'+icon('draw')+(editable?'Edit compound':'Create a copy')+'</a>':'')+
  '<a class="secondary" href="./#explore">Browse compounds</a></div>'+(ownDraft?'<p role="status" id="publication">Publishing checks for duplicates in PrivChem and sends the InChIKey to PubChem when available.</p>':'')+
- section(2,...sections[1])+section(3,'Structure-2D','1.1 2D Structure')+
+ section(2,...sections[1])+section(3,'Structure-2D','1.1 2D Structure'+scope)+particleNote+
  '<div class="figure planar"><canvas id="structure"></canvas></div><div class="zoom"><button id="out" title="Zoom out" aria-label="Zoom out">−</button><button id="reset" title="Fit structure">Fit</button><button id="in" title="Zoom in" aria-label="Zoom in">+</button></div><p class="source" id="diagram-note"></p>'+
- (chemical?'<div class="model">'+section(3,'Structure-3D','1.2 3D Conformer')+'<h4>3D Conformer of Parent</h4><div class="figure"><canvas id="model"></canvas></div><p class="source">Approximate coordinates calculated in your browser. Drag to rotate, scroll to zoom, or double-click to reset.</p></div>':'')+
+ (chemical?'<div class="model">'+section(3,'Structure-3D','1.2 3D Conformer'+scope)+(particleNote||'<h4>3D Conformer of Parent</h4>')+'<div class="figure"><canvas id="model"></canvas></div><p class="source">Approximate coordinates calculated in your browser. Drag to rotate, scroll to zoom, or double-click to reset.</p></div>':'')+
  section(2,...sections[2])+section(3,'Computed-Descriptors','2.1 Computed Descriptors')+
- '<div id="name-details"></div>'+(chemical&&(!name.name||name.custom)?'<div id="online"><button id="lookup-name" class="secondary">Look up IUPAC name</button><p class="source">Sends this structure’s InChIKey to PubChem.</p><p role="status"></p></div>':'')+
- '<div id="identifiers"></div>'+section(3,'Molecular-Formula','2.2 Molecular Formula')+'<p>'+ (formula(r.formula)||esc(r.particleComposition)||'No chemical formula recorded')+'</p>'+
+ '<div id="name-details"></div>'+(chemical&&!mixed&&(!name.name||name.custom)?'<div id="online"><button id="lookup-name" class="secondary">Look up IUPAC name</button><p class="source">Sends this structure’s InChIKey to PubChem.</p><p role="status"></p></div>':'')+
+ (mixed?'<p class="source">The following chemical identifiers describe the molecular part only.</p>':'')+
+ '<div id="identifiers"></div>'+section(3,'Molecular-Formula','2.2 Molecular Formula'+scope)+'<p>'+ (formula(r.formula)||esc(r.particleComposition)||'No chemical formula recorded')+'</p>'+
  (r.composition&&!name.name?item('Composition','Elemental composition',r.composition,'Atom counts only. The structure is shown above.'):'')+
  (r.inventory&&r.inventory!==r.formula?'<p class="source">Original drawing inventory · '+formula(r.inventory)+'</p>':'')+
  (aliases.length?section(3,'Other-Names','2.3 Other Names')+'<p>'+aliases.map(esc).join('<br>')+'</p>':'')+
- section(2,...sections[3])+section(3,'Computed-Properties',chemical?'3.1 Computed Properties':'3.1 Recorded Properties')+
+ section(2,...sections[3])+section(3,'Computed-Properties',chemical?'3.1 Computed Properties'+scope:'3.1 Recorded Properties')+
  '<div id="properties"></div>'+section(2,...sections[4])+'<table class="data"><tbody>'+row('Source',esc(origin(r)))+row('Record type',esc(r.recordType||'Compound'))+
- row('Revision',r.revision)+row('Connectivity screening',esc(r.snapshot))+row('Name source','<span id="provenance">'+esc(name.source||'No systematic name recorded')+'</span>')+
+ (r.expansion?row('Collection','<a href="./#search/Expansion">Expansion</a>')+row('Family',esc(r.family)):'')+
+ row('Revision',r.revision)+row('Connectivity screening',r.expansion?'No full PubChem screening':esc(r.snapshot))+row('Name source','<span id="provenance">'+esc(name.source||'No systematic name recorded')+'</span>')+
  '</tbody></table><p class="source">Fictional records do not establish experimental stability or safety.</p></article>'+
  '<aside class="toc"><div class="toolbar"><button class="secondary" id="cite">'+icon('quote')+' Cite</button><button class="secondary" id="export">'+icon('export')+' Download</button></div>'+
  '<div class="toc-title">Contents</div><nav>'+menu+'</nav></aside>'+
@@ -154,11 +160,11 @@ async function display(r){
  const thumb=$('#thumb'),large=$('#structure');
  try{
   if(!chemical)throw Error();
-  info=await draw(large,r.smiles,{label:title,lineWidth:2.3});
-  await draw(thumb,r.smiles,{label:title,lineWidth:1.2,padding:.035});
+  info=await draw(large,r.smiles,{label,lineWidth:2.3});
+  await draw(thumb,r.smiles,{label,lineWidth:1.2,padding:.035});
   $('#diagram-note').textContent=info.large?'2D structure drawn from the carbon backbone by PrivChem.':r.derived?'2D depiction from drawing connectivity with inferred hydrogens.':'2D depiction calculated from SMILES by RDKit.';
  }catch{
-  if(!drawDiagram(large,r.diagram,title)){large.replaceWith('No structure on file');thumb.parentElement.replaceWith('No structure on file');}
+  if(mixed||!drawDiagram(large,r.diagram,title)){large.replaceWith('Structure unavailable');thumb.parentElement.replaceWith('Structure unavailable');}
   else{drawDiagram(thumb,r.diagram,title);$('#diagram-note').textContent=local?'Original drawing saved in this browser.':'Original drawing published on PrivChem.';}
  }
  if(r.diagram&&info&&r.chemistrySource==='drawing'){
@@ -169,7 +175,7 @@ async function display(r){
  if(info&&chemical){
   try{ids=await identifiers(r.smiles);}catch{}
   import('./model3d.js').then(async({renderModel})=>{
-   await renderModel($('#model'),r.smiles,title,r.fid?'FID-'+r.fid:'draft-'+r.local);
+   await renderModel($('#model'),r.smiles,label,r.fid?'FID-'+r.fid:'draft-'+r.local);
    const small=$('#model-thumb');small.width=240;small.height=240;
    const model=$('#model'),scale=240/Math.max(model.width,model.height);
    const width=model.width*scale,height=model.height*scale;
@@ -194,7 +200,7 @@ async function display(r){
    factor=next;large.style.width=(100*factor)+'%';
    view.scrollLeft=view.scrollWidth*center-view.clientWidth/2;
    $('#in').disabled=factor>=8;$('#out').disabled=factor<=1;
-   if(info)draw(large,r.smiles,{label:title,lineWidth:2.3,padding:.025,scale:Math.min(2,14000/large.clientWidth)}).catch(()=>drawDiagram(large,r.diagram,title));
+   if(info)draw(large,r.smiles,{label,lineWidth:2.3,padding:.025,scale:Math.min(2,14000/large.clientWidth)}).catch(()=>{if(!mixed)drawDiagram(large,r.diagram,title);});
    else drawDiagram(large,r.diagram,title);
   }
   $('#out').disabled=true;

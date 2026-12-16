@@ -3,20 +3,48 @@
 importScripts('./vendor/rdkit/RDKit_minimal.js');
 const tools=Promise.all([
  initRDKitModule({locateFile:file=>new URL('./vendor/rdkit/'+file,location.href).href}),
- import('./structure-identity.js?v=names10'),import('./archive-match.js'),import('./catalog.js?v=names10'),
- import('./local-namer.js?v=names10'),import('./molecule.js?v=names10')
+ import('./structure-identity.js?v=names10'),import('./archive-match.js'),import('./catalog.js?v=exp1'),
+ import('./local-namer.js?v=names10'),import('./molecule.js?v=names10'),import('./expansion.js?v=exp1')
 ]);
+
+// A parent without its optional branches must occur in the molecule.
+// If a query cannot be built, fall through to the full identity comparison.
+function hasParent(rd,mol,template){
+ let query;
+ try{
+  if(!template)return true;
+  query=rd.get_mol(template.replaceAll('{}',''));
+  return !query?.is_valid()||mol.get_substruct_match(query)!=='{}';
+ }catch{return true;}
+ finally{query?.delete();}
+}
+
+async function expansionMatch(rd,{expansionCandidates,parents},identity,key,formula,smiles,particleCount,excludeFid){
+ const mol=rd.get_mol(smiles),possible=new Map();
+ try{
+  for(const row of expansionCandidates(formula)){
+   if(row.fid===excludeFid||(row.particleCount||0)!==particleCount)continue;
+   const id=row.parentIndex;
+   if(!possible.has(id))possible.set(id,hasParent(rd,mol,parents[id]?.template));
+   if(possible.get(id)&&identity(rd,row)===key)return row;
+  }
+  return null;
+ }finally{mol?.delete();}
+}
 
 let receive;
 const candidates=new Promise(resolve=>{receive=resolve;});
 async function check({record,excludeFid}){
- const [rd,{identity,smilesIdentity},{archiveMatch},{archivedRecords},{pubchemMatch},{properties}]=await tools;
+ const [rd,{identity,smilesIdentity},{archiveMatch},{archivedRecords},{pubchemMatch},{properties},expansion]=await tools;
  const key=identity(rd,record);
  if(!key)throw Error('This structure could not be compared. Check the atoms and bonds.');
  const chemical=key.startsWith('s:');
- const smiles=chemical?key.slice(2):null;
+ // Expansion rows can have one additional free particle. Use only the
+ // chemical part for the formula, then require the complete particle key.
+ const [core,particles]=key.startsWith('p:')?JSON.parse(key.slice(2)):[key,[]];
+ const smiles=core?.startsWith('s:')&&particles.length<=1?core.slice(2):null;
  let formula=record.formula;
- if(chemical){
+ if(smiles){
   const mol=rd.get_mol(smiles);
   try{formula=properties(mol).formula;}finally{mol.delete();}
  }
@@ -25,15 +53,16 @@ async function check({record,excludeFid}){
   if(!Array.isArray(rows))throw Error('Catalog unavailable');
   return rows.find(r=>Number(r.fid)!==excludeFid&&identity(rd,r)===key);
  };
- const [pub,community,game,generated]=await Promise.allSettled([
+ const [pub,community,game,generated,expanded]=await Promise.allSettled([
   chemical?pubchemMatch(rd,smiles):{unsupported:true},
   candidates.then(find),
   archivedRecords().then(find),
-  chemical?archiveMatch(formula,s=>smilesIdentity(rd,s)===key):null
+  chemical?archiveMatch(formula,s=>smilesIdentity(rd,s)===key):null,
+  smiles?expansionMatch(rd,expansion,identity,key,formula,smiles,particles.length,excludeFid):null
  ]);
- const fid=community.value?.fid||game.value?.fid||generated.value?.fid;
+ const fid=community.value?.fid||game.value?.fid||generated.value?.fid||expanded.value?.fid;
  return {fid:fid?Number(fid):undefined,cid:pub.value?.cid,unsupported:!!pub.value?.unsupported,
-  privError:!fid&&[game,generated,community].some(r=>r.status==='rejected'),
+  privError:!fid&&[game,generated,expanded,community].some(r=>r.status==='rejected'),
   pubError:pub.status==='rejected'};
 }
 

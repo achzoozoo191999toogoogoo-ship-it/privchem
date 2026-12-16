@@ -2,6 +2,7 @@
 // window into rows, never materialize millions of decoded molecules at once.
 import manifest from './data/manifest.js';
 import archive from './data/archive.js';
+import {expansionCount,expansionFirst,expandedRecord,searchExpansion} from './expansion.js?v=exp1';
 import {iupacSpelling,normalizeNames,modernName} from './name-spelling.js?v=names10';
 
 // The generated range is dense. Public archive records can have gaps below it
@@ -15,8 +16,13 @@ export const ARCHIVE_COUNT = archive.ids.length;
 // current ID. Search can also find the submission under its previous number.
 export const previousFidMatch = fid => archive.remap[Number(fid)];
 export const FIRST = Math.min(GENERATED_FIRST, archive.ids[0] ?? GENERATED_FIRST);
+// LAST is also the starting boundary of the original community sequence.
+// The independent expansion occupies a separate, dense block above it.
 export const LAST = Math.max(GENERATED_LAST, archive.ids.at(-1) ?? GENERATED_LAST);
-export const COUNT = manifest.originalCount + manifest.expansionCount + ARCHIVE_COUNT;
+const originalCount=manifest.originalCount + manifest.expansionCount + ARCHIVE_COUNT;
+const expansionLast=expansionFirst+expansionCount-1;
+export const isExpansionFid=fid=>Number.isSafeInteger(fid)&&fid>=expansionFirst&&fid<=expansionLast;
+export const COUNT = originalCount + expansionCount;
 const LEGACY = 1_000_000_000_000;
 const files = manifest.files.map(([file, offset, count, min, max]) => {
   const compact = file.startsWith('ext');
@@ -92,6 +98,7 @@ function unpack(row, fid, compact) {
 
 export function randomFid() {
   const i = Math.floor(Math.random() * COUNT);
+  if(i>=originalCount)return expansionFirst + i - originalCount;
   return i < ARCHIVE_COUNT ? archive.ids[i] : GENERATED_FIRST + i - ARCHIVE_COUNT;
 }
 
@@ -112,8 +119,10 @@ export async function archivedRecords(signal){
 }
 
 export async function get(fid, {signal} = {}) {
+  check(signal);
   const key = Number(fid);
   if (!Number.isSafeInteger(key)) return null;
+  if (isExpansionFid(key)) return expandedRecord(key);
   if (key >= LEGACY) {
     const alias = key - LEGACY;
     const chunk = files.find(c => c.min <= alias && alias <= c.max);
@@ -135,9 +144,13 @@ export async function get(fid, {signal} = {}) {
 }
 
 export async function page(before = null, limit = 24, {signal} = {}) {
-  let end = before == null ? LAST : Math.min(LAST, Number(before) - 1);
+  check(signal);
+  let end = before == null ? expansionLast : Math.min(expansionLast, Number(before) - 1);
   if (!Number.isSafeInteger(end) || !Number.isSafeInteger(limit) || limit <= 0) return [];
   const records = [];
+  while(end>=expansionFirst&&records.length<limit)records.push(expandedRecord(end--));
+  if(records.length===limit)return records;
+  end=Math.min(end,LAST);
   let index = ARCHIVE_COUNT - 1;
   async function addArchiveRecords(floor) {
     for (; index >= 0 && archive.ids[index] >= floor && records.length < limit; index--) {
@@ -196,25 +209,13 @@ function archiveMatcher(q, raw) {
     || r.inchiKey?.toLowerCase().includes(q) || r.inchi?.includes(raw);
 }
 
-export async function* search(query, opts = {}) {
-  const {signal} = opts;
-  const raw = String(query ?? '').trim(), q = iupacSpelling(modernName(raw).toLowerCase());
-  const size = Math.max(1, Math.min(512, Number(opts.batchSize) || 24));
+async function* searchOriginal(q,raw,signal,size) {
   let scanned = 0, records = [];
-  check(signal);
-  const id = q.match(/^(?:fid[\s:#-]*)?(\d+|\d{1,3}(?:,\d{3})+)$/);
-  if (id) {
-    const fid = Number(id[1].replaceAll(',',''));
-    const previous = previousFidMatch(fid);
-    const keys = previous ? [fid,previous] : [fid];
-    const results = await Promise.all(keys.map(key=>get(key,{signal})));
-    yield {records:results.filter(Boolean), scanned:COUNT};
-    return;
-  }
+  const particleQuery=/^particles?$/.test(q);
   const filter = specialMatcher(q,raw);
   if (ARCHIVE_COUNT) {
     const rows = await rowsFor(archiveIndex, signal);
-    const match = filter || archiveMatcher(q,raw);
+    const match = particleQuery ? r=>r.particleNames?.length : filter || archiveMatcher(q,raw);
     for (let i = rows.length - 1; i >= 0; i--) {
       check(signal);
       const item = archiveRecord(rows[i], i);
@@ -226,10 +227,11 @@ export async function* search(query, opts = {}) {
       }
     }
   }
-  if (records.length) {
-    yield {records, scanned};
-    records = [];
-  }
+  // Explicitly yield the small index first, even on a miss. This keeps
+  // archive hits fast and starts the expansion before any bulk downloads.
+  yield {records, scanned:particleQuery?originalCount:scanned};
+  if(particleQuery)return;
+  records=[];
   if (filter) {
     const selected = await rowsFor(special, signal);
     for (const row of selected) {
@@ -244,7 +246,7 @@ export async function* search(query, opts = {}) {
         records = [];
       }
     }
-    yield {records, scanned:COUNT};
+    yield {records, scanned:originalCount};
     return;
   }
   const archivedQuery=q.replaceAll('aluminium','aluminum').replaceAll('caesium','cesium');
@@ -267,5 +269,54 @@ export async function* search(query, opts = {}) {
     }
     yield {records, scanned};
     records = [];
+  }
+}
+
+const expansionCollections=new Set(['expansion','heterocycles','alkanes','alkenes','alkynes','large molecules']);
+export async function* search(query,{signal,batchSize}={}) {
+  const raw=String(query??'').trim(),q=iupacSpelling(modernName(raw).toLowerCase());
+  const size=Math.max(1,Math.min(512,Math.floor(Number(batchSize)||24)));
+  check(signal);
+  const id=q.match(/^(?:fid[\s:#-]*)?(\d+|\d{1,3}(?:,\d{3})+)$/);
+  if(id){
+    const fid=Number(id[1].replaceAll(',','')),previous=previousFidMatch(fid);
+    const keys=previous?[fid,previous]:[fid];
+    const results=await Promise.all(keys.map(key=>get(key,{signal})));
+    yield {records:results.filter(Boolean),scanned:COUNT};
+    return;
+  }
+  // Keep at most one pending batch per source. A selective match in the
+  // expansion needn't wait for the full legacy archive, or vice versa.
+  const lifetime=new AbortController();
+  const stop=signal?AbortSignal.any([signal,lifetime.signal]):lifetime.signal;
+  const original=searchOriginal(q,raw,stop,size);
+  const expansion=searchExpansion(raw,{signal:stop,batchSize:size});
+  const sources=[original,expansion],counts=[originalCount,expansionCount],progress=[0,0];
+  const pending=new Map();
+  const advance=i=>pending.set(i,sources[i].next().then(step=>({i,step}),error=>({i,error})));
+  try{
+    if(expansionCollections.has(q))progress[0]=originalCount;
+    else{
+      const {value}=await original.next();
+      progress[0]=value.scanned;
+      if(value.records.length)yield value;
+      check(stop);
+      if(progress[0]<originalCount)advance(0);
+    }
+    advance(1);
+    while(pending.size){
+      const {i,step,error}=await Promise.race(pending.values());
+      pending.delete(i);
+      check(stop);
+      if(error)throw error;
+      progress[i]=step.done?counts[i]:step.value.scanned;
+      const scanned=progress[0]+progress[1];
+      if(!step.done||scanned===COUNT)yield {records:step.value?.records||[],scanned};
+      check(stop);
+      if(progress[i]<counts[i])advance(i);
+    }
+  }finally{
+    lifetime.abort();
+    for(const source of sources)source.return?.();
   }
 }

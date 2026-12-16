@@ -2,7 +2,7 @@
 
 [Open the compound explorer](https://achzoozoo191999toogoogoo-ship-it.github.io/privchem/)
 
-PrivChem combines 10,317,794 archived fictional chemical records with public community submissions. Search by FID, name fragment, molecular formula, or SMILES. The generated collections include 8,315 salts across 33 metals, 8,315 deuterium labels and 2,494 tritium labels.
+PrivChem combines 156,317,794 catalog records with public community submissions. Search by FID, name fragment, molecular formula or SMILES. [Browse the expansion](https://achzoozoo191999toogoogoo-ship-it.github.io/privchem/#search/Expansion) or [explore particle combinations](https://achzoozoo191999toogoogoo-ship-it.github.io/privchem/#search/Particles).
 
 ## Hosting and ownership
 
@@ -20,14 +20,19 @@ To preview a clone, run `python -m http.server 8080 --bind 127.0.0.1` in the roo
 | Original | 2,969–2,002,968 | 2,000,000 |
 | Expansion | 2,002,969–10,317,616 | 8,314,648 |
 | Later submissions | 10,317,617–10,317,795 | 179 |
+| SMILES edition | 100,000,000–245,999,999 | 146,000,000 |
 
 The 3,146 submitted records are included in the total. FID 2,821 was empty. Some older numbers now refer to two records. Search “FID 2003147” to see both matches. Each page uses its current FID. Search also accepts the original trillion-based FIDs.
 
 Submitted records preserve the title, structure and available calculated name separately. FIDs 3 and 4 retain the original drawings without a verified systematic name. The archive uses 128 rows per gzip chunk with a compact search index.
 
-The first batch uses OpenClatura with OPSIN checks. The expansion uses 56 parent structures with named substituent positions and explicit salt records. Individual OPSIN checks covered each salt, every D/T record and a sample of the other entries. Templates may give alternative systematic names. The catalog makes no claim that a structure has been made, is stable, is safe, or remains absent from PubChem.
+The first batch uses OpenClatura with OPSIN checks. The 8,314,648-record expansion uses 56 parent structures with named substituent positions and explicit salt records. Individual OPSIN checks covered each salt, every D/T record and a sample of the other entries. Templates may give alternative systematic names. The catalog makes no claim that a structure has been made, is stable, is safe, or remains absent from PubChem.
 
-The batches were screened by InChIKey connectivity against [PubChem reference data](https://ftp.ncbi.nlm.nih.gov/pubchem/Compound/Extras/) from December 11 and 12, 2026. The expansion was also deduplicated and screened against the original two million entries. Formula displays count all hydrogen isotopes together. SMILES, structure drawings and mass calculations preserve isotope distinctions.
+The first two generated batches were screened by InChIKey connectivity against [PubChem reference data](https://ftp.ncbi.nlm.nih.gov/pubchem/Compound/Extras/) from December 11 and 12, 2026. The second was also deduplicated and screened against the original two million entries. Formula displays count all hydrogen isotopes together. SMILES, structure drawings and mass calculations preserve isotope distinctions.
+
+The 146 million new records combine 146 SMILES parents with one million ordered substitutions per parent. They include 8 million metal salts of organic acids. Every 7,300th record starting at FID 100,003,650 includes one free particle. Its molecular formula, mass and structure views describe the molecular part. These combinations are fictional. The [exhaustive audit](data/edition-audit.json) checks the mapping, record fields, digests and particle distribution. The edition has no exhaustive chemical deduplication or PubChem screening. Names come from templates with sample OPSIN checks.
+
+The [decoder](expansion.js) and the tables listed in the audit encode the catalog without a running service. Keep those tables and their ordering unchanged to preserve FIDs. Run `node tools/audit-edition.mjs` to reproduce the audit. The new static range leaves existing community IDs unchanged. For an existing Supabase installation, [reserve the range](database/reserve-edition.sql) before the community counter reaches 100,000,000. New installations use the updated setup script.
 
 [Search results](https://achzoozoo191999toogoogoo-ship-it.github.io/privchem/#search/hectenyl%20coa) highlight the best match in the loaded records. Sort, filter and download apply to the loaded set. Choose **Show more results** to retrieve the next batch. Counts marked with a plus sign are lower bounds.
 
@@ -35,7 +40,7 @@ The browser retrieves compressed data chunks as needed. FID lookups and special 
 
 ## Drawing library
 
-[Components](https://achzoozoo191999toogoogoo-ship-it.github.io/privchem/#create/components) contains 522 editable structures in 15 categories, including porphyrin and corrin. Click a template to add it to the canvas. Drag a bond to connect atoms. Clean layout repositions atoms while preserving bonds and labels. Undo restores the previous drawing. Search by name, alias, category or SMILES. The editor rejects common valence errors. It cannot predict physical stability.
+[Components](https://achzoozoo191999toogoogoo-ship-it.github.io/privchem/#create/components) contains 524 editable structures in 15 categories, including porphyrin and corrin. Click a template to add it to the canvas. Drag a bond to connect atoms. Clean layout repositions atoms while preserving bonds and labels. Undo restores the previous drawing. Search by name, alias, category or SMILES. The editor rejects common valence errors. It cannot predict physical stability.
 
 Choose [All](https://achzoozoo191999toogoogoo-ship-it.github.io/privchem/#create/all) to search elements, components, particles and isotopes together. Rays and anti-elements appear once each. The Anti-elements filter lists antihydrogen through antigalileum. **Hookium** (Hₖ) represents [Hooke’s atom](https://rsc.anu.edu.au/~pgill/papers/091HookCorr.pdf) as a free particle. Find it by either name or by “harmonium”.
 

@@ -1,7 +1,7 @@
 -- PrivChem public submissions for a NEW Supabase project.
 -- Run once in SQL Editor as the project owner. No existing records are imported.
--- Static FIDs through 10317795 stay on GitHub Pages. All subsequent FIDs
--- must be allocated here. Do not publish drafts or secrets to this table.
+-- GitHub Pages reserves FIDs through 10317795 and 100000000–245999999.
+-- Only public submissions belong in this table.
 begin;
 
 create schema privchem_internal;
@@ -17,7 +17,7 @@ insert into privchem_internal.fid_counter (last_fid) values (10317795);
 revoke all on privchem_internal.fid_counter from public, anon, authenticated;
 
 create table public.privchem_submissions (
-  fid bigint primary key check (fid > 10317795),
+  fid bigint primary key check (fid > 10317795 and fid not between 100000000 and 245999999),
   creator_id uuid default auth.uid() references auth.users(id) on delete set null,
   submission_key uuid not null default gen_random_uuid(),
   title text not null check (length(btrim(title)) > 0),
@@ -67,7 +67,8 @@ create function privchem_internal.assign_fid() returns trigger
   language plpgsql security definer set search_path = '' as $$
 begin
   if TG_OP = 'INSERT' then
-    update privchem_internal.fid_counter set last_fid = last_fid + 1
+    update privchem_internal.fid_counter set last_fid =
+      case when last_fid = 99999999 then 246000000 else last_fid + 1 end
       where singleton returning last_fid into strict new.fid;
   else
     new.revision := old.revision + 1;

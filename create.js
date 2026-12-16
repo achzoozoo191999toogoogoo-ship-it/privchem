@@ -542,9 +542,12 @@ export function renderCreate(container,{onSave,initial,updating=false}={}) {
       }
       find('.cr-name strong').textContent='Calculating name…';
       find('.cr-name div').textContent=find('.cr-name small').textContent='';
-      const weight=!diagramOnly&&!record.unknownMass&&Number.isFinite(parsed.weight)?parsed.weight.toFixed(3)+' g/mol':'Unavailable';
+      const moleculeWithParticles=!!(record.particleCount&&parsed.smiles);
+      const weight=(!diagramOnly||moleculeWithParticles)&&!record.unknownMass&&Number.isFinite(parsed.weight)?parsed.weight.toFixed(3)+' g/mol':'Unavailable';
       const output=[record.formula||'—',weight,chargeLabel(drawing?record.chargeThirds:parsed.charge*3)];
-      find('.cr-results dt').textContent=drawing?.fictional?'Drawn atoms':'Formula';
+      const [formulaTitle,weightTitle]=result.querySelectorAll('dt');
+      formulaTitle.textContent=drawing?.fictional?'Drawn atoms':moleculeWithParticles?'Formula (molecule only)':'Formula';
+      weightTitle.textContent=moleculeWithParticles?'Weight (molecule only)':'Molecular weight';
       result.querySelectorAll('dd').forEach((el,i)=>el.textContent=output[i]);
       find('.cr-results .cr-heading').textContent=diagramOnly?'Drawing components':parsed.large?'SMILES':'Canonical SMILES';
       find('.cr-results code').textContent=diagramOnly?[record.drawingLabels,record.particleComposition].filter(Boolean).join('; '):parsed.smiles;
@@ -599,7 +602,26 @@ export function renderCreate(container,{onSave,initial,updating=false}={}) {
     }
   };
   smiles.oninput=iupac.oninput=schedule;
-  if(initial?.diagram&&(initial.local||initial.published)){
+  if(initial?.expansion&&initial.particleCount){
+    // The expansion stores the chemical graph as SMILES and only the free
+    // particle metadata in its diagram. Neither field on its own is a copy.
+    smiles.value='';
+    switchMode('draw');
+    root.inert=true;
+    notify('Opening the molecule and free particle…');
+    preload().then(rd=>{
+      if(!active)return;
+      const free=initial.diagram?.particles;
+      if(!initial.smiles||free?.length!==initial.particleCount||free.some(p=>!p.kind||!p.name||!p.symbol))
+        throw Error('Incomplete particle or molecule data.');
+      // sketchFor checks isomeric SMILES round-trip before importParts commits.
+      editor.importParts(rd,{smiles:initial.smiles,free});
+    }).catch(err=>{
+      if(!active)return;
+      title.value='';
+      notify('Could not copy the entire compound. '+(err.message||'The editor could not preserve all components.'),true);
+    }).finally(()=>{if(active)root.inert=false;});
+  }else if(initial?.diagram&&(initial.local||initial.published)){
     editor.restore(initial.diagram);
     switchMode('draw');
   }else switchMode('smiles');

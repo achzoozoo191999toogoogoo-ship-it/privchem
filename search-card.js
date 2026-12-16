@@ -59,13 +59,14 @@ export function disposeSearchCards(){observer.disconnect();}
 export function searchCard(r,query,{best=false,index=1,total=null}={}){
  query=String(query||'').trim();
  const base=routeID(r);
+ const mixed=!!(r.smiles&&r.particleComposition);
  const link=(text,section='')=>{
   const el=node('a','',text);el.href=base+(section?'#'+section:'');return el;
  };
  const card=node('article','search-card'+(best?' search-card-best':''));
  const thumbnail=link('','Structure-2D'),canvas=node('canvas');
  thumbnail.className='search-thumbnail';
- thumbnail.setAttribute('aria-label','2D structure of '+(r.name||toID(r)));
+ thumbnail.setAttribute('aria-label',(mixed?'Molecular part of ':'2D structure of ')+(r.name||toID(r)));
  thumbnail.append(canvas);
  const text=node('div','search-details');
  card.append(thumbnail,text);
@@ -111,6 +112,10 @@ export function searchCard(r,query,{best=false,index=1,total=null}={}){
  const id=link('');
  id.append(highlighted(r.local||r.fid,query.replace(/^fid[\s:#-]*/i,'').replaceAll(',','')));
  field(text,r.local?'Draft ID':'Compound FID')(id);
+ if(mixed){
+  field(text,'Free particle')(r.particleComposition);
+  text.append(node('div','search-position','Structure, formula, weight and identifiers describe the molecular part only.'));
+ }
  const stats=node('div','search-stats');text.append(stats);
  if(r.formula){
   const mf=link('','Molecular-Formula');
@@ -130,7 +135,7 @@ export function searchCard(r,query,{best=false,index=1,total=null}={}){
  showKey(r.inchiKey);showID(r.inchi);
  const created=r.createdAt?new Date(r.createdAt*1000):r.local?new Date(r.local):null;
  if(created&&Number.isFinite(created.getTime()))field(text,'Create Date')(created.toISOString().slice(0,10));
- if(r.particleComposition)field(text,'Particles')(r.particleComposition);
+ if(!mixed&&r.particleComposition)field(text,'Particles')(r.particleComposition);
  if(r.drawingLabels)field(text,'Drawing labels')(r.drawingLabels);
  if(drawn&&term){
   const terms=aliases.filter(s=>compact(s).includes(term)&&!names.includes(s)&&!r.drawingLabels?.includes(s)&&!r.particleComposition?.includes(s));
@@ -148,7 +153,7 @@ export function searchCard(r,query,{best=false,index=1,total=null}={}){
    if(!card.isConnected)return;
    showWeight(info.weight);
   }catch{
-   if(card.isConnected&&!drawDiagram(canvas,r.diagram,title))thumbnail.replaceWith(node('span','search-unavailable','Structure unavailable'));
+   if(card.isConnected&&(mixed||!drawDiagram(canvas,r.diagram,title)))thumbnail.replaceWith(node('span','search-unavailable','Structure unavailable'));
    return;
   }
   if(r.inchiKey&&r.inchi)return;

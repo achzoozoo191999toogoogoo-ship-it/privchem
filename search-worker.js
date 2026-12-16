@@ -1,19 +1,21 @@
-import { search, COUNT } from './catalog.js?v=names10';
+import { search, COUNT } from './catalog.js?v=exp1';
 let pages;
 onmessage = async ({data}) => {
   try {
     if (data.query) pages = search(data.query, {batchSize: 16});
-    let matches = [], scanned = 0, start = performance.now(), done = false;
-    while (!done && matches.length < 16) {
+    let matches = [], scanned = 0, start = performance.now(), lastTick=start, done = false;
+    while (!done) {
       const step = await pages.next();
       if (step.done) { done = true; break; }
       scanned = step.value.scanned;
-      matches.push(...step.value.records);
+      matches = step.value.records;
       done = scanned === COUNT;
-      if (!matches.length && performance.now() - start > 350) {
-        postMessage({scanned,progress:true}); start = performance.now();
-      }
-      if (matches.length && (matches[0].catalogEntry || scanned >= 100000)) break;
+      if (matches.length || done) break;
+      const now=performance.now();
+      if(now-start>350){postMessage({scanned,progress:true});start=now;}
+      // Let outstanding archive fetches resolve while the expansion streams
+      // progress-only batches for selective searches.
+      if(now-lastTick>35){await new Promise(resolve=>setTimeout(resolve,0));lastTick=now;}
     }
     // Structured cloning drops non-enumerable properties on archive hits.
     postMessage({matches:matches.map(r=>r.catalogEntry?{fid:r.fid,catalogEntry:true}:r),scanned,done});

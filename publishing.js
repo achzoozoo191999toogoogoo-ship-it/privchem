@@ -1,4 +1,4 @@
-import {get as archived,LAST} from './catalog.js';
+import {get as archived,LAST,isExpansionFid} from './catalog.js';
 import {getPublic,publishRecord,editPublic,bySubmissionKey} from './remote-records.js';
 import {checkDuplicates,checkMessage} from './duplicate-check.js';
 import {checkDraft,linkDraft} from './local-records.js';
@@ -6,7 +6,7 @@ import {requireLogin} from './account.js';
 import {read,write} from './common.js';
 
 // The original catalog also accepts its old trillion-offset identifiers.
-export const communityFid=id=>Number.isSafeInteger(+id)&&+id>LAST&&+id<1_000_000_000_000;
+export const communityFid=id=>Number.isSafeInteger(+id)&&+id>LAST&&+id<1_000_000_000_000&&!isExpansionFid(+id);
 export const get=(id,options)=>(communityFid(id)?getPublic:archived)(id,options);
 
 export async function publish(draft,{initial,signal}={}){

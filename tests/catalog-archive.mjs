@@ -22,7 +22,7 @@ globalThis.fetch=async url=>{
 
 const index=await archivedRecords();
 assert.equal(ARCHIVE_COUNT,3146);
-assert.equal(COUNT,10_317_794);
+assert.equal(COUNT,156_317_794);
 assert.equal(index.length,ARCHIVE_COUNT);
 assert.equal(new Set(index.map(r=>r.fid)).size,ARCHIVE_COUNT);
 for(const {fid,name} of index){
