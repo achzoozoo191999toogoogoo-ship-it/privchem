@@ -86,12 +86,26 @@ canvas{background:white}
 .examples{display:flex;align-items:baseline;gap:5px 23px;margin-top:12px;flex-wrap:wrap;font-size:14px}
 .examples a{color:white;text-decoration:underline;text-underline-offset:2px}
 .home .tools{font-size:18px;margin:48px 0 0;gap:21px}
+.search-mast .quick{margin-top:14px}
+.search-mast .tools{font-size:14px;margin:10px 0 0 3px;gap:17px}
+.search-mast #q{font-size:28px;padding:0 8px}
+.search-mast #q::-webkit-search-cancel-button{appearance:none}
+#lookup #clear-search{width:44px;margin:0;color:inherit;background:none}
+#lookup #clear-search svg{width:26px;height:26px}
+#lookup #clear-search:hover{color:var(--link);background:var(--pale)}
+.search-mast .menu label{display:flex;align-items:center;gap:5px;padding:9px 16px;position:relative;cursor:pointer}
+.search-mast .menu label:is(:hover,:focus-within){background:var(--pale);text-decoration:underline}
 #pin{position:fixed;top:0;width:100%;background:var(--bg);box-shadow:0 4px 17px #0003;z-index:10;color:var(--ink)}
 #pin .wrap{height:59px;display:flex;align-items:center;gap:15px}
 #pin .brand,footer .brand{font-size:23px}
 #pin form{height:34px;box-shadow:none;flex:1;padding-left:5px;min-width:0}
 .pin-title{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:18px;flex:1}
-#pin button{display:grid;justify-items:center;font-size:13px;border:1px solid var(--line);background:var(--soft);padding:4px 10px}
+#pin .wrap>button{display:grid;justify-items:center;font-size:13px;border:1px solid var(--line);background:var(--soft);padding:4px 10px}
+#pin form button{height:100%}
+#pin form button:hover{color:var(--link)}
+.dark .search-mast #pin{background:#1e1410}
+.dark .search-mast #pin form{background:transparent;color:#ffe1d1;border-color:#795443}
+.dark .search-mast #pin .wrap>button{background:#32241e}
 .intro{display:grid;grid-template-columns:minmax(0,1fr) 23%;gap:4%;font-size:20px;padding:8px 0}
 .intro h2{color:var(--gray);margin:0 0 21px}
 .intro p{margin-bottom:16px;max-width:55em}
@@ -192,6 +206,9 @@ footer .brand{margin-right:auto}
  .home #q{font-size:18px}
  .examples{gap:4px 13px}
  .home .tools,.tools{font-size:clamp(12px,3.6vw,15px);margin:18px 0 0;gap:5px;justify-content:space-between;flex-wrap:wrap}
+ .search-mast .tools{margin:10px 0 0}
+ .search-mast #q{font-size:20px}
+ #lookup #clear-search{width:36px}
  .tools{margin:6px 0 0}
  .tools svg{width:14px}
  .intro,.resources a{font-size:17px}
@@ -210,4 +227,9 @@ footer .brand{margin-right:auto}
  footer .brand{width:100%}
  #pin .wrap{gap:6px}
  #pin .brand{font-size:18px}
+}
+@media(max-width:385px){
+ .search-mast .tools{font-size:12px;gap:4px}
+ .search-mast .tools :is(a,summary){gap:2px}
+ .search-mast .tools>a svg{display:none}
 }

@@ -54,24 +54,31 @@ function theme(){
 }
 theme();
 export function mast({home=false,query='',compound=''}={}){
- const host=$('#mast');
- host.className=home?'home':'';
- const search='<form role="search" id="lookup"><input id="q" type="search" aria-label="Search PrivChem" autocomplete="off" spellcheck="false" placeholder="'+(home?'':'Quick Search PrivChem')+'" value="'+esc(query)+'">'+
- '<a href="./#create/draw" title="Draw structure" aria-label="Draw structure">'+icon('draw',21)+'<span>Draw</span></a>'+
- '<label title="Load a list of FIDs" for="file">'+icon('file',20)+'<span>ID File</span><input id="file" type="file" accept=".txt,.csv,.tsv" aria-label="Open ID file"></label>'+
- '<button aria-label="Submit search">'+icon('search',44)+'</button></form>'+
+ const host=$('#mast'),results=!!query,wide=home||results;
+ host.className=results?'home search-mast':home?'home':'';
+ const inputs='<a href="./#create/draw" title="Draw structure" aria-label="Draw structure">'+icon('draw',21)+'<span>Draw</span></a>'+
+ '<label title="Load a list of FIDs" for="file">'+icon('file',20)+'<span>ID File</span><input id="file" type="file" accept=".txt,.csv,.tsv" aria-label="Open ID file"></label>';
+ const search='<form role="search" id="lookup"><input id="q" type="search" aria-label="Search PrivChem" autocomplete="off" spellcheck="false" placeholder="'+(home?'':results?'Search PrivChem':'Quick Search PrivChem')+'" value="'+esc(query)+'">'+
+ (results?'<button type="button" id="clear-search" title="Clear search" aria-label="Clear search">'+icon('close',26)+'</button>':inputs)+
+ '<button type="submit" aria-label="Submit search">'+icon('search',44)+'</button></form>'+
  (home?'<div class="examples">Try <a href="./#search/hectenyl%20coa">Hectenyl-CoA</a><a href="./#search/deuterium">deuterium</a><a href="./compound/?fid=2969">FID:2969</a><a href="./#search/benzamide">benzamide</a><a href="./#search/platinum">platinum</a><a href="./#search/tritium">tritium</a><a href="./#search/C12H17">C12H17</a><a href="./#search/OC%28%3DO%29">OC(=O)</a></div>':'')+
- '<div class="tools"><details><summary>Advanced Search '+icon('down')+'</summary><div class="menu"><a href="./#explore">All compounds</a><a href="./#community">Community submissions</a><a href="./#mine">My publications</a><a href="./#search/Metal%20salts">Metal salts</a><a href="./#search/Heavy%20metals">Heavy metals</a><a href="./#search/Isotopes">Isotopes</a><a href="./#create/iupac">Import IUPAC name</a></div></details><a href="./#history">Search History '+icon('history')+'</a><a href="./#help">'+(home?'How to Search':'Help')+' '+icon('help')+'</a></div>';
+ '<div class="tools"><details><summary>Advanced Search '+icon('down')+'</summary><div class="menu"><a href="./#explore">All compounds</a><a href="./#community">Community submissions</a><a href="./#mine">My publications</a><a href="./#search/Metal%20salts">Metal salts</a><a href="./#search/Heavy%20metals">Heavy metals</a><a href="./#search/Isotopes">Isotopes</a><a href="./#create/iupac">Import IUPAC name</a>'+(results?inputs:'')+'</div></details><a href="./#history">Search History '+icon('history')+'</a><a href="./#help">'+(wide?'How to Search':'Help')+' '+icon('help')+'</a></div>';
  host.innerHTML='<div class="band"><div class="wrap"><a href="./">'+icon('draw',29)+'<span>PrivChem <small>Fictional Chemical Database</small></span></a><div id="account-slot"></div></div></div>'+
- '<div class="wrap bar">'+brand+'<nav aria-label="Main"><a href="./#about">About</a><a href="./#explore">Compounds</a><a href="./#create">Create</a><a href="./#saved">Saved<span id="saved-count"></span></a>'+(home?'<a href="./#social">Social Media</a>':'')+'<button id="theme" aria-label="Toggle light and dark theme" title="Theme">'+icon('sun',31)+'</button></nav><div class="quick">'+(home?'<h1>Quickly find chemical information</h1>':'')+search+'</div></div>'+
- '<div id="pin" hidden><div class="wrap">'+brand+(compound?'<span class="pin-title">'+esc(compound)+' (Compound)</span>':'<form>'+icon('search',23)+'<input type="search" aria-label="Quick search"></form>')+'<button>'+icon('top',20)+'Top</button></div></div>';
+ '<div class="wrap bar">'+brand+'<nav aria-label="Main"><a href="./#about">About</a><a href="./#explore">Compounds</a><a href="./#create">Create</a><a href="./#saved">Saved<span id="saved-count"></span></a>'+(wide?'<a href="./#social">Social Media</a>':'')+'<button id="theme" aria-label="Toggle light and dark theme" title="Theme">'+icon('sun',31)+'</button></nav><div class="quick">'+(home?'<h1>Quickly find chemical information</h1>':'')+search+'</div></div>'+
+ '<div id="pin" hidden><div class="wrap">'+brand+(compound?'<span class="pin-title">'+esc(compound)+' (Compound)</span>':'<form>'+(results?'<button type="submit" aria-label="Submit quick search">'+icon('search',23)+'</button>':icon('search',23))+'<input type="search" aria-label="Quick search" value="'+esc(query)+'"></form>')+'<button>'+icon('top',20)+'Top</button></div></div>';
  mountAccount();
  $('#saved-count').textContent=read('saved',[]).length+read('created',[]).filter(r=>!r.publishedFid).length||'';
  $('#theme').onclick=()=>{try{write('dark',!read('dark',false));theme();}catch{tell('Site storage is disabled.');}};
- $('#lookup').onsubmit=e=>{e.preventDefault();submit($('#q').value);};
- const pinned=$('#pin form');
- if(pinned)pinned.onsubmit=e=>{e.preventDefault();submit(pinned.querySelector('input').value);};
- $('#pin button').onclick=()=>window.scrollTo(0,0);
+ const field=$('#q'),pinned=$('#pin input');
+ field.form.onsubmit=e=>{e.preventDefault();submit(field.value);};
+ if(pinned)pinned.form.onsubmit=e=>{e.preventDefault();submit(pinned.value);};
+ if(results){
+  const clear=$('#clear-search');
+  const sync=value=>{field.value=pinned.value=value;clear.hidden=!value;};
+  field.oninput=pinned.oninput=e=>sync(e.target.value);
+  clear.onclick=()=>{sync('');field.focus();};
+ }
+ $('#pin .wrap>button').onclick=()=>window.scrollTo(0,0);
  $('#file').onchange=async(e)=>{
   const file=e.target.files[0];if(!file)return;
   try{
@@ -89,5 +96,6 @@ function updatePin(){
  if(pin)pin.hidden=$('#mast').getBoundingClientRect().bottom>0;
 }
 addEventListener('scroll',updatePin,{passive:true});
+addEventListener('resize',updatePin);
 document.addEventListener('click',e=>{if(!e.target.closest('.tools details'))$('#mast details')?.removeAttribute('open');});
 $('#footer').innerHTML='<div class="wrap">'+brand+'<a href="./#about">About the data</a><a href="./#help">Help</a><a href="https://github.com/achzoozoo191999toogoogoo-ship-it/privchem">GitHub</a></div>';

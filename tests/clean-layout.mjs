@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import init from '../vendor/rdkit/RDKit_minimal.js';
 import {cleanLayout} from '../clean-layout.js';
+import {prepareDepiction} from '../depiction.js';
 import {sketchFor} from '../create.js';
 import {smilesFor} from '../sketch-smiles.js';
 import library from '../data/fragments.js';
@@ -26,6 +27,49 @@ function arrange(smiles){
  return next;
 }
 function near(x,y){assert.ok(Math.abs(x-y)<1e-6,x+' vs '+y);}
+const gridError=angle=>Math.abs(angle-30*Math.round(angle/30));
+function svgAngles(mol,rotate){
+ const svg=mol.get_svg_with_highlights(JSON.stringify({width:700,height:300,rotate}));
+ const paths=svg.matchAll(/class='bond-[^']*' d='M ([\d.]+),([\d.]+) L ([\d.]+),([\d.]+)/g);
+ return [...paths].map(([,x,y,u,v])=>Math.atan2(y-v,u-x)*180/Math.PI);
+}
+// Both atom orders of 1-methyl-2-(2-methylpropyl)cyclohexane previously
+// rendered 5.87 degrees off the grid in the preview, even after cleanup.
+const cyclohexanes=['CC1CCCCC1CC(C)C','CC(C)CC1CCCCC1C'];
+for(const s of [...cyclohexanes,'CC(=C)CCC#N','CCCC','C=C=C','c1cccc2ccccc12']){
+ const mol=rd.get_mol(s);
+ try{
+  const initial=svgAngles(mol,0);
+  const {degrees}=prepareDepiction(mol);
+  const final=svgAngles(mol,degrees);
+  assert.ok(final.length>=mol.get_num_bonds());
+  assert.ok(final.every(a=>gridError(a)<.3),s+' '+final);
+  if(cyclohexanes.includes(s)){
+   assert.ok(initial.every(a=>gridError(a)>5));
+   assert.ok(final.some(a=>Math.abs(Math.abs(a)-90)<.1));
+  }
+ }finally{mol.delete();}
+ const {atoms,bonds}=arrange(s);
+ for(const {a,b} of bonds){
+  const angle=Math.atan2(atoms[b].y-atoms[a].y,atoms[b].x-atoms[a].x)*180/Math.PI;
+  assert.ok(gridError(angle)<.001,s+' '+angle);
+ }
+}
+for(const s of ['C[C@H](O)Cl','F/C=C\\F','C/C=C/C','C1CCCC1','C1CC2CCCC2C1','[2H]C(C)OC']){
+ const mol=rd.get_mol(s);
+ try{
+  const original=mol.get_smiles();
+  mol.set_new_coords();
+  const before=JSON.parse(mol.get_json()).molecules[0].conformers[0].coords;
+  const {xy}=prepareDepiction(mol);
+  if(s==='C1CC2CCCC2C1')near(xy[2].x,xy[6].x);
+  assert.equal(mol.get_smiles(),original);
+  // Rigid motion preserves all pair distances, including the diagonals
+  // of five-membered rings whose angles must stay off the 30-degree grid.
+  for(const [i,[x,y]] of before.entries())for(let j=0;j<i;j++)
+   near(distance(xy[i],xy[j]),32*Math.hypot(x-before[j][0],y-before[j][1]));
+ }finally{mol.delete();}
+}
 for(const [smiles,angle] of [['CCC',120],['C=C=C',180],['CC#N',180],['C#CC',180],['C=C=C=C',180]]){
  const {atoms:[a,b,c]}=arrange(smiles);
  near(distance(a,b),48);near(distance(b,c),48);

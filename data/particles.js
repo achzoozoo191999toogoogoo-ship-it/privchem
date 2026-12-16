@@ -10,7 +10,7 @@
 // Symbols include informal drawing abbreviations, e.g. Sph and Eɢ. Identify by ID.
 // Charge in thirds of e, omitted when unspecified or model dependent.
 import {elements} from './elements.js';
-import {photons,fixedWavelength} from './photons.js?v=rays2';
+import {photons,fixedWavelength} from './photons.js?v=rays3';
 import additionalRays from './rays.js?v=rays1';
 
 // Use the same ID and overbar convention as the original particle drawings.

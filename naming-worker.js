@@ -24,7 +24,7 @@ async function initParser(){
  const parse=text=>{try{return opsin.parseToSmiles(text)||null;}catch{return null;}};
  return input=>{
   const parsed=parse(input);
-  if(parsed||!/\([+−-]\d/.test(input))return parsed;
+  if(parsed||!/\((?:[+−-]\d|\d\d?[+−-])/.test(input))return parsed;
   const roman=opsinMetalName(input);
   return roman===input?null:parse(roman);
  };
@@ -64,6 +64,21 @@ const parts=exclusive;
 const asName=(name,source)=>({systematicName:name,systematicNameSource:source});
 const asGame=(name,source=exclusive)=>({componentName:name,componentNameSource:source});
 const cache=new Map();
+function combine(records){
+ if(!records.length||records.some(r=>!r))return null;
+ if(records.length===1)return records[0];
+ const values=records.map(r=>r.systematicName||r.componentName||r.structureLabel);
+ if(values.some(x=>!x))return null;
+ const text=values.sort().join(';');
+ if(records.some(r=>r.structureLabel))return {structureLabel:text};
+ if(records.some(r=>r.componentName))return asGame(text);
+ return asName(text,'PrivChem · named separately from each connected structure');
+}
+function drawingGraph({atoms,bonds}){
+ const ids=new Map(atoms.map((atom,i)=>[atom.id,i]));
+ return {atoms:atoms.map(a=>({el:a.symbol,number:a.element,iso:a.isotope,rad:a.radical,charge:a.charge,h:a.hydrogens})),
+  bonds:bonds.map(b=>({a:ids.get(b.a),b:ids.get(b.b),order:b.style==='dative'?9:b.order})),rings:[]};
+}
 async function compute({smiles,diagram,input}){
  const [rd,cages,coord,extended,{elements}]=await tools;
  const canonical=s=>withMol(rd,s,m=>m.get_smiles());
@@ -92,7 +107,7 @@ async function compute({smiles,diagram,input}){
   const metal=coordination(s);
   if(metal)return asName(metal,'PrivChem · coordination and ion rules');
  };
- const mixed=hit=>particles.length&&!hit.composition?asGame([hit.systematicName||hit.componentName,...particles].sort().join(';'),hit.componentNameSource||parts):hit;
+ const mixed=hit=>particles.length?combine([hit,...particles.map(p=>asGame(p))]):hit;
  const numerical=s=>{
   const info=largeInfo(s);
   return info&&asName(info.name,'PrivChem · numerical prefixes and carbon backbone');
@@ -154,11 +169,15 @@ async function compute({smiles,diagram,input}){
   const parsed=structures.map(read);
   if(parsed.some(r=>!r))return null;
   if(parsed.length===1&&parsed[0].diagram)return {...parsed[0],free};
+  if(parsed.some(r=>r.diagram))return {pieces:parsed,free};
   if(!parsed.every(r=>r.smiles))return null;
   return {smiles:parsed.map(r=>r.smiles).join('.'),free,note:parsed.map(r=>r.note).filter(Boolean).join(' ')};
  }
  octet??=initOctet();
- const {graphCandidates}=await load('graph-fallback.js');
+ const [{graphCandidates},{piperazineCandidates},{searchGraph},{graphLabel}]=await Promise.all([
+  load('graph-fallback.js'),load('piperazine.js'),load('name-search.js'),load('graph-label.js')
+ ]);
+ const deadline=performance.now()+1800;
  const standard=s=>{
   if(!s)return null;
   if(cache.has(s))return cache.get(s);
@@ -195,34 +214,42 @@ async function compute({smiles,diagram,input}){
   if(!s||s.includes('.'))return null;
   return withMol(rd,s,mol=>{
    const expected=mol.get_smiles();
-   for(const candidate of graphCandidates(toGraph(mol,elements))){
-    if(canonical(parse(candidate))===expected)return asName(candidate,'PrivChem · graph rules checked with OPSIN and RDKit');
-   }
-   return null;
+   const candidate=searchGraph(toGraph(mol,elements),{
+    suggest:g=>octet.iupacName(g),verify:name=>canonical(parse(name))===expected,
+    candidates:[piperazineCandidates,graphCandidates],deadline
+   });
+   return candidate?asName(candidate,'PrivChem · graph rules checked with OPSIN and RDKit'):null;
   });
  };
- let hit=identify(smiles,diagram);
- if(!hit){
-  const {fromMol,separate}=await load('composition.js');
-  const composition=info=>info&&{composition:info.name};
-  const join=arr=>{
-   if(!arr.length||!arr.every(Boolean))return null;
-   if(arr.length===1)return arr[0];
-   const text=arr.map(c=>c.systematicName||c.componentName||c.composition).sort().join(';');
-   return arr.some(c=>c.composition)?{composition:text}:asGame(text,parts);
-  };
-  if(smiles){
-   hit=join(smiles.split('.').map(s=>(s!==smiles&&identify(s))||composition(withMol(rd,s,fromMol))));
-  }else if(diagram?.atoms?.length){
-   const groups=separate(diagram),results=[];
-   for(const group of groups){
-    const resolved=groups.length>1?await compute({diagram:group.diagram}):null;
-    results.push(resolved?.systematicName||resolved?.componentName?resolved:composition(group.composition));
+ // Prefer a whole salt or complex. Retain duplicate fragments, but do
+ // the expensive parent and locant search only once per distinct graph.
+ if(smiles){
+  const whole=identify(smiles,diagram);
+  if(whole)return mixed(whole);
+  const unique=new Map(),results=[];
+  for(const s of smiles.split('.')){
+   if(!unique.has(s)){
+    const found=s!==smiles&&identify(s);
+    const label=!found&&withMol(rd,s,m=>graphLabel(toGraph(m,elements)));
+    unique.set(s,found||(label?{structureLabel:label}:null));
    }
-   hit=join(results);
+   results.push(unique.get(s));
+  }
+  const hit=combine(results);
+  return hit?mixed(hit):{};
+ }
+ const {separate}=await load('composition.js');
+ const groups=separate(diagram),results=[];
+ for(const group of groups){
+  const found=groups.length>1?await compute({diagram:group.diagram}):identify(null,group.diagram);
+  if(found?.systematicName||found?.componentName||found?.structureLabel)results.push(found);
+  else{
+   const label=graphLabel(drawingGraph(group.diagram));
+   if(!label)return {};
+   results.push({structureLabel:label});
   }
  }
- return hit?mixed(hit):{};
+ return mixed(combine(results))||{};
 }
 self.onmessage=async({data})=>{
  try{self.postMessage({id:data.id,result:await compute(data)});}

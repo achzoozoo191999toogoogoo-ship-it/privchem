@@ -1,14 +1,15 @@
 import {draw,preload} from './molecule.js';
+import {prepareDepiction} from './depiction.js';
 import {largeInfo,shortRingTitle} from './numbers.js';
 import {largeSketch} from './large-layout.js';
-import {calculateName,parseName,noName} from './naming.js';
+import {calculateName,parseName,noName,labelSource} from './naming.js';
 import {smilesFor} from './sketch-smiles.js';
 import {checkSketch} from './structure-check.js';
 import fragments from './data/fragments.js';
 
 import { speciesPicker, symbolFor } from './species.js';
 import { drawDiagram } from './diagram.js';
-import {defaultWavelength} from './data/photons.js';
+import {defaultWavelength,formatWavelength} from './data/photons.js';
 import {checkMessage} from './duplicate-check.js';
 import { drawingRecord, restoreSketch, chargeLabel } from './drawing-record.js';
 const colors = {N:'#1653bd', O:'#d23a32', S:'#a37600', P:'#bd5208', Cl:'#077a60', F:'#077a60', Br:'#aa3530'};
@@ -21,6 +22,7 @@ export function sketchFor(rd,smiles) {
   if(/[@/\\]/.test(smiles)) throw Error('Keep editing this structure as SMILES to preserve its stereochemistry.');
   const mol=rd.get_mol(smiles);
   try {
+    const layout=prepareDepiction(mol);
     const block=mol.get_v3Kmolblock();
     const atoms=[], bonds=[];
     for(const line of block.split('\n')) {
@@ -37,6 +39,7 @@ export function sketchFor(rd,smiles) {
     if(!atoms.length || smilesFor(rd,{atoms,bonds})!==mol.get_smiles()) {
       throw Error('This sketch would lose molecular detail. Keep editing the SMILES to preserve it.');
     }
+    if(layout&&layout.xy.length===atoms.length)atoms.forEach((a,i)=>Object.assign(a,layout.xy[i]));
     const xs=atoms.map(a=>a.x),ys=atoms.map(a=>a.y);
     const cx=(Math.max(...xs)+Math.min(...xs))/2,cy=(Math.max(...ys)+Math.min(...ys))/2;
     for(const a of atoms) {a.x+=260-cx;a.y+=155-cy;}
@@ -124,7 +127,7 @@ function sketchEditor(pane,changed) {
       if(v.wavelength&&!defaultWavelength(v.wavelength)){
         ctx.save();
         ctx.font='600 11px Lato, sans-serif';
-        ctx.fillText(v.wavelength.value+' '+v.wavelength.unit,x,y+17,76);
+        ctx.fillText(formatWavelength(v.wavelength),x,y+17,76);
         ctx.restore();
       }
     }
@@ -184,7 +187,7 @@ function sketchEditor(pane,changed) {
     cleaning=clean.disabled=true;
     notice.textContent='Arranging the drawing…';
     try{
-      const [rd,{cleanLayout}]=await Promise.all([preload(),import('./clean-layout.js?v=names9')]);
+      const [rd,{cleanLayout}]=await Promise.all([preload(),import('./clean-layout.js?v=names10')]);
       if(!canvas.isConnected||canvas.closest('[inert]')||original!==sketch)return;
       const layout=cleanLayout(rd,original);
       if(layout?.atoms?.length!==original.atoms.length)throw Error();
@@ -325,8 +328,19 @@ function sketchEditor(pane,changed) {
     read(){return drawingRecord(sketch);},
     get empty(){return !sketch.atoms.length;},
     restore(diagram){sketch=restoreSketch(diagram);fit(sketch);paint();},
-    importParts(rd,{smiles,diagram,free=[]}){
+    importParts(rd,{smiles,diagram,free=[],pieces}){
       const next=diagram?restoreSketch(diagram):smiles?sketchFor(rd,smiles):{atoms:[],bonds:[]};
+      if(pieces){
+        let left=0;
+        for(const piece of pieces){
+          const part=piece.diagram?restoreSketch(piece.diagram):sketchFor(rd,piece.smiles);
+          const shift=next.atoms.length,dx=left-Math.min(...part.atoms.map(a=>a.x));
+          for(const atom of part.atoms)next.atoms.push({...atom,x:atom.x+dx});
+          for(const edge of part.bonds)next.bonds.push({...edge,a:edge.a+shift,b:edge.b+shift});
+          left=80+dx+Math.max(...part.atoms.map(a=>a.x));
+        }
+        for(const a of next.atoms)a.x+=260-(left-80)/2;
+      }
       const right=next.atoms.reduce((max,a)=>Math.max(max,a.x),180);
       free.forEach((p,i)=>next.atoms.push({...p,x:right+72+80*(i%3),y:155+60*Math.floor(i/3)}));
       fit(next);commit(next);
@@ -469,7 +483,7 @@ export function renderCreate(container,{onSave,initial,updating=false}={}) {
         const imported=await parseName(name);
         if(!current())return;
         if(!imported)throw Error('The local parser could not resolve this name. Check the spelling or enter the structure.');
-        if(imported.diagram||imported.free?.length){
+        if(imported.diagram||imported.pieces||imported.free?.length){
           const rd=await preload();
           if(!current())return;
           editor.importParts(rd,imported);
@@ -524,9 +538,9 @@ export function renderCreate(container,{onSave,initial,updating=false}={}) {
       try{Object.assign(record,await calculateName(record));}catch{failed=true;}
       if(!current())return;
       const calculated=record.systematicName||record.componentName;
-      find('.cr-name strong').textContent='IUPAC name';
-      find('.cr-name div').textContent=calculated||(failed?'The local calculator could not finish. Reopen the saved compound to retry.':noName);
-      find('.cr-name small').textContent=record.systematicNameSource||record.componentNameSource||(record.composition?'Elemental composition · '+record.composition:'');
+      find('.cr-name strong').textContent=record.structureLabel?'Structure label':'IUPAC name';
+      find('.cr-name div').textContent=calculated||record.structureLabel||(failed?'The local calculator could not finish. Reopen the saved compound to retry.':noName);
+      find('.cr-name small').textContent=record.structureLabel?labelSource:record.systematicNameSource||record.componentNameSource||'';
       const suggested=diagramOnly||drawing?.atoms.length===1&&record.drawingLabels?drawing.title:record.formula;
       props={...record,defaultName:(parsed.large?shortRingTitle(calculated):calculated)||suggested};
       publish.disabled=save.disabled=saving;

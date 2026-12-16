@@ -1,4 +1,5 @@
 import {largeSketch} from './large-layout.js';
+import {orient,prepareDepiction} from './depiction.js';
 import {elements} from './data/elements.js?v=isotopes5';
 
 const symbols=new Set(elements.filter(e=>e.number<=118).map(e=>e.symbol));
@@ -32,10 +33,9 @@ function depict(rd,atoms,ids,edges){
   let mol;
   try{
    mol=rd.get_mol(block,JSON.stringify({sanitize,removeHs:false}));
-   if(!mol||mol.get_num_atoms()!==ids.length||!mol.set_new_coords())continue;
-   const xy=JSON.parse(mol.get_json()).molecules[0].conformers[0].coords;
-   if(xy.length===ids.length&&xy.every(([x,y])=>Number.isFinite(x)&&Number.isFinite(y)))
-    return xy.map(([x,y])=>({x:x*32,y:-y*32}));
+   if(!mol||mol.get_num_atoms()!==ids.length)continue;
+   const layout=prepareDepiction(mol);
+   if(layout)return layout;
   }finally{mol?.delete();}
  }
  throw invalid();
@@ -72,24 +72,6 @@ function backbone(ids,links){
  return ids.map(id=>byId.get(id));
 }
 
-// Rotate each component as a rigid body. Prefer horizontal chains and
-// regular bond directions, with no independent x/y stretching.
-function orient(ids,points){
- let best;
- for(const degrees of [0,90,30,-30,60,-60]){
-  const angle=degrees*Math.PI/180,c=Math.cos(angle),s=Math.sin(angle);
-  let l=Infinity,r=-Infinity,t=Infinity,b=-Infinity;
-  const xy=points.map(p=>{
-   const x=p.x*c-p.y*s,y=p.x*s+p.y*c;
-   l=Math.min(x,l);r=Math.max(x,r);t=Math.min(y,t);b=Math.max(y,b);
-   return {x,y};
-  });
-  const w=r-l,h=b-t,score=(w+48)*(h+48)*(h>w?1.2:1);
-  if(!best||score<best.score-.01)best={ids,xy,w,h,l,t,score};
- }
- return best;
-}
-
 export function cleanLayout(rd,sketch){
  const next=structuredClone(sketch);
  const {atoms,bonds}=next;
@@ -111,7 +93,8 @@ export function cleanLayout(rd,sketch){
   if(ids.length===1){parts.push({ids,xy:[{x:0,y:0}],l:0,t:0,w:0,h:0});continue;}
   ids.sort((a,b)=>a-b);
   const points=ids.length>=100&&backbone(ids,links);
-  parts.push(orient(ids,points||depict(rd,atoms,ids,edges)));
+  const layout=points?orient(points):depict(rd,atoms,ids,edges);
+  parts.push({ids,...layout});
  }
  // Pack disconnected fragments and free particles into separate rows.
  // The editor fits the result using one uniform zoom for the whole sheet.

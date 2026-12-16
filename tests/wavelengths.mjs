@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
-import {photons,photonAt,defaultWavelength,fixedWavelength,wavelengthKey} from '../data/photons.js';
+import {photons,photonAt,defaultWavelength,fixedWavelength,wavelengthKey,formatWavelength} from '../data/photons.js';
 import {rays} from '../data/particles.js';
+import {normalizeNames} from '../name-spelling.js';
+import {createdRecords} from '../local-records.js';
 
 for(const {wavelength,name} of photons){
  const p=photonAt(wavelength.value,wavelength.unit);
@@ -18,15 +20,37 @@ for(const [name,value,unit] of [
  assert.equal(defaultWavelength(p.wavelength),true);
  assert.deepEqual(p.wavelength,{value,unit});
 }
-for(const [name,value,unit] of [
- ['visible light',531,'nm'],['visible light',530.0000000000001,'nm'],
- ['infrared light',4.2,'µm'],['x-rays',101,'pm'],['gamma rays',2,'pm']
+for(const [name,value,unit,label] of [
+ ['visible light',531,'nm','531 nm'],['visible light',530.0000000000001,'nm','530 nm'],
+ ['infrared light',4.2,'µm','4.2 µm'],['x-rays',101,'pm','101 pm'],['gamma rays',2,'pm','2 pm'],
+ ['radio waves',3003,'cm','30.03 m'],['radio waves',3003.5,'cm','30.04 m'],
+ ['radio waves',999.999,'m','1 km'],['radio waves',300.001,'cm','3 m'],
+ ['microwaves',15.31,'mm','1.53 cm'],['visible light',5555.5,'Å','555.55 nm'],
+ ['infrared light',0.000014567,'m','14.57 µm'],['gamma rays',Number.MIN_VALUE,'fm','5e-324 fm'],
+ ['radio waves',Number.MAX_VALUE,'km','1.8e308 km']
 ]){
  const p=photonAt(value,unit);
  assert.equal(defaultWavelength(p.wavelength),false);
- assert.equal(p.name,name+' ('+value+' '+unit+')');
+ assert.equal(formatWavelength(p.wavelength),label);
+ assert.equal(p.name,name+' ('+label+')');
  assert.deepEqual(p.wavelength,{value,unit});
+ const hit={componentName:p.name};
+ normalizeNames(hit,{particles:[p]});
+ assert.equal(hit.componentName,p.name);
 }
+const old='radio waves (3003 cm)',updated='radio waves (30.03 m)';
+const draft={local:1,name:old,componentName:old,diagram:{atoms:[],bonds:[],
+ particles:[{name:old,kind:'photon',wavelength:{value:3003,unit:'cm'}}]}};
+const store=new Map([['privchem.created',JSON.stringify([draft,{...draft,local:2,name:'Custom title'}])]]);
+globalThis.localStorage={getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v)};
+const [a,b]=createdRecords();
+assert.equal(a.name,updated);
+assert.equal(a.componentName,updated);
+assert.equal(a.particleComposition,updated);
+assert.equal(a.diagram.particles[0].name,updated);
+assert.deepEqual(a.diagram.particles[0].wavelength,{value:3003,unit:'cm'});
+assert.equal(b.name,'Custom title');
+assert.deepEqual(createdRecords(),[a,b]);
 for(const [kind,value,name] of [['planck-ray',2,'planck rays'],['ethereal-ray',1,'ethereal rays']]){
  const entry=rays.find(p=>p.id===kind);
  assert.equal(entry.name,name);

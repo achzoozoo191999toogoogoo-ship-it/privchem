@@ -1,7 +1,7 @@
 import {get,publish,communityFid} from './publishing.js';
 import { draw, identifiers } from './molecule.js';
 import { drawDiagram } from './diagram.js';
-import {calculateName,noName,needsNameRefresh,refreshedFields} from './naming.js';
+import {calculateName,noName,needsNameRefresh,refreshedFields,labelSource} from './naming.js';
 import {normalizeNames,installName,isotopeLabel} from './name-spelling.js';
 import {localRecord,createdRecords,canEdit,storeName} from './local-records.js';
 import { $, icon, esc, formula, toID, routeID, read, write, tell, download, mast } from './common.js';
@@ -15,6 +15,7 @@ const section=(level,slug,title)=>'<h'+level+' id="'+slug+'">'+esc(title)+'<a hr
 const row=(label,value)=>value==null||value===''?'':'<tr><th scope="row">'+esc(label)+'</th><td>'+value+'</td></tr>';
 const colors={pubchem:'PubChem',orthonym:'Orthonym',openclatura:'OpenClatura',fullerene:'PrivChem fullerene nomenclature',components:'PrivChem naming convention'};
 function naming(r){
+ if(r.structureLabel&&!r.systematicName&&!r.componentName)return {name:r.structureLabel,source:labelSource,custom:true,label:true};
  if(r.systematicName)return {name:r.systematicName,source:colors[r.systematicNameSource]||r.systematicNameSource||'PrivChem',cid:r.pubchemNameCid};
  if(r.componentName)return {name:r.componentName,source:r.published&&!r.namingVersion?'Community submission · PrivChem naming convention':
   (/component list/i.test(r.componentNameSource)||!r.componentNameSource?'PrivChem naming convention':r.componentNameSource),custom:true};
@@ -31,10 +32,14 @@ function item(slug,title,value,source){
  return section(4,slug,title)+'<div class="value"><span>'+esc(value)+'</span><button title="Copy" aria-label="Copy '+esc(title)+'" data-copy>'+icon('copy')+'</button></div><p class="source">'+esc(source)+'</p>';
 }
 function nameHTML(data){
+ if(data.label)return item('IUPAC-Name','2.1.1 Structure label',data.name,data.source);
  return data.name?item('IUPAC-Name','2.1.1 IUPAC name',data.name,data.source)+(data.cid?'<a class="source-link" rel="noreferrer" href="https://pubchem.ncbi.nlm.nih.gov/compound/'+Number(data.cid)+'">PubChem CID '+Number(data.cid)+'</a>':''):
  section(4,'IUPAC-Name','2.1.1 IUPAC name')+'<p>'+esc(data.message||noName)+'</p>';
 }
 function updateName(data){
+ const title=data.label?'Structure label':'IUPAC name';
+ $('#name-value').closest('tr').querySelector('th').textContent=title;
+ $('.toc .sub').textContent='2.1.1 '+title;
  $('#name-details').innerHTML=nameHTML(data);
  $('#name-value').textContent=data.name||'Name unavailable';
  $('#name-credit').textContent=data.source||'';
@@ -87,7 +92,7 @@ async function display(r){
  '<a class="secondary" href="./#explore">Browse compounds</a></div>'+(ownDraft?'<p role="status" id="publication">Publishing checks for duplicates in PrivChem and sends the InChIKey to PubChem when available.</p>':'')+
  section(2,...sections[1])+section(3,'Structure-2D','1.1 2D Structure')+
  '<div class="figure planar"><canvas id="structure"></canvas></div><div class="zoom"><button id="out" title="Zoom out" aria-label="Zoom out">−</button><button id="reset" title="Fit structure">Fit</button><button id="in" title="Zoom in" aria-label="Zoom in">+</button></div><p class="source" id="diagram-note"></p>'+
- (chemical?'<div class="model">'+section(3,'Structure-3D','1.2 3D Model')+'<div class="figure"><canvas id="model"></canvas></div><p class="source">Approximate geometry calculated in your browser. Drag to rotate, click and scroll to zoom, or double-click to reset.</p></div>':'')+
+ (chemical?'<div class="model">'+section(3,'Structure-3D','1.2 3D Conformer')+'<h4>3D Conformer of Parent</h4><div class="figure"><canvas id="model"></canvas></div><p class="source">Approximate coordinates calculated in your browser. Drag to rotate, scroll to zoom, or double-click to reset.</p></div>':'')+
  section(2,...sections[2])+section(3,'Computed-Descriptors','2.1 Computed Descriptors')+
  '<div id="name-details"></div>'+(chemical&&(!name.name||name.custom)?'<div id="online"><button id="lookup-name" class="secondary">Look up IUPAC name</button><p class="source">Sends this structure’s InChIKey to PubChem.</p><p role="status"></p></div>':'')+
  '<div id="identifiers"></div>'+section(3,'Molecular-Formula','2.2 Molecular Formula')+'<p>'+ (formula(r.formula)||esc(r.particleComposition)||'No chemical formula recorded')+'</p>'+
@@ -134,7 +139,7 @@ async function display(r){
    const {lookupName}=await import('./local-namer.js');
    const hit=await lookupName(r.smiles);
    if(!hit){msg.textContent='No exact match with a systematic name was found.';return;}
-   Object.assign(name,hit,{custom:false});updateName(name);$('#provenance').textContent=name.source;$('#online').remove();
+   Object.assign(name,hit,{custom:false,label:false});updateName(name);$('#provenance').textContent=name.source;$('#online').remove();
    if(local&&canEdit(r))storeName(r,{systematicName:hit.name,systematicNameSource:hit.source,pubchemNameCid:hit.cid});
   }catch{msg.textContent='The name lookup failed. Try again later.';}finally{b.disabled=false;}
  };
@@ -163,9 +168,8 @@ async function display(r){
  }
  if(info&&chemical){
   try{ids=await identifiers(r.smiles);}catch{}
-  if(info.large)$('#model').parentElement.nextElementSibling.prepend('Hydrogens are implicit in this large model. ');
   import('./model3d.js').then(async({renderModel})=>{
-   await renderModel($('#model'),r.smiles,title);
+   await renderModel($('#model'),r.smiles,title,r.fid?'FID-'+r.fid:'draft-'+r.local);
    const small=$('#model-thumb');small.width=240;small.height=240;
    const model=$('#model'),scale=240/Math.max(model.width,model.height);
    const width=model.width*scale,height=model.height*scale;

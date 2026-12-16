@@ -2,7 +2,7 @@
 // https://publications.iupac.org/books/rbook/Red_Book_2005.pdf#page=164
 // Do not infer coordination from disconnected ligands or 2D positions.
 import {elements} from './data/elements.js?v=isotopes5';
-import {metalAnions as anionic,modernName,signedState} from './modern-names.js?v=names9';
+import {metalAnions as anionic,modernName,signedState} from './modern-names.js?v=names10';
 
 const names=new Map(elements.map(e=>[e.number,e.name]));
 const fixed={3:1,4:2,11:1,12:2,13:3,19:1,20:2,30:2,37:1,38:2,48:2,55:1,56:2};
@@ -37,7 +37,7 @@ function supported(z,state){
 function monoIon(a){
   if(a.impHs||a.isotope)return null;
   if(a.chg===-1&&halides[a.z])return [halides[a.z],-1];
-  if(!supported(a.z,a.chg)||a.chg<=0)return null;
+  if(!metal(a.z)||!a.chg||!(a.chg===-1||supported(a.z,a.chg)))return null;
   return [names.get(a.z)+(fixed[a.z]===a.chg?'':'('+signedState(a.chg)+')'),a.chg];
 }
 function readGraph(rd,s){
@@ -217,9 +217,9 @@ for(const {number:z,symbol,name} of elements){
   if(!metal(z))continue;
   centres.push({name,z,symbol});
   if(anionic[z])centres.push({name:anionic[z],z,symbol});
-  for(const charge of states[z]||[fixed[z]||3]){
+  for(const charge of new Set([-1,...(states[z]||[fixed[z]||3])])){
     const ion=monoIon({z,chg:charge});
-    if(ion)positive.set(normalize(ion[0]),{smiles:'['+symbol+chargeMark(charge)+']',charge});
+    if(ion)(charge>0?positive:negative).set(normalize(ion[0]),{smiles:'['+symbol+chargeMark(charge)+']',charge});
   }
 }
 centres.sort((a,b)=>b.name.length-a.name.length);
@@ -242,9 +242,9 @@ for(const [name,[branch,charge]] of Object.entries({
 }
 ligandTokens.sort((a,b)=>b.text.length-a.text.length);
 function parseComplex(text){
-  const suffix=text.match(/\((0|[+-][1-9]\d?)\)$/);
+  const suffix=text.match(/\((0|[1-9]\d?[+-])\)$/);
   if(!suffix)return null;
-  const oxidation=Number(suffix[1]);
+  const oxidation=parseInt(suffix[1],10)*(suffix[1].endsWith('-')?-1:1);
   text=text.slice(0,-suffix[0].length);
   const centre=centres.find(c=>text.endsWith(c.name));
   if(!centre||!supported(centre.z,oxidation))return null;
@@ -292,7 +292,7 @@ export function coordinationSmiles(rd,input){
       return canonical&&normalize(coordinationName(rd,canonical)||'')===name?canonical:null;
     }catch{return null;}
   };
-  const single=validate(positive.get(name)?.smiles||parseComplex(name)?.smiles);
+  const single=validate(positive.get(name)?.smiles||negative.get(name)?.smiles||parseComplex(name)?.smiles);
   if(single)return single;
   for(const [prefix,cation] of positive){
     if(!name.startsWith(prefix))continue;

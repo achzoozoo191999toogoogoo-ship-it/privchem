@@ -3,11 +3,15 @@
 import {preload} from './molecule.js';
 import {largeInfo} from './numbers.js';
 import {largeSketch} from './large-layout.js';
+import {elements} from './data/elements.js';
+import {conformers} from './conformer.js';
 
-const colors = {1:0xf5f7ff,5:0xf9ad93,6:0x485466,7:0x3267f5,8:0xff3833,9:0x75dd50,
+const colors = {1:0xf5f7ff,5:0xf9ad93,6:0x959595,7:0x3267f5,8:0xe51410,9:0x75dd50,
   11:0x9c65ed,12:0x8ee435,14:0xdca771,15:0xff8a21,16:0xffd72c,17:0x39c842,
   19:0x9b4dd7,20:0x69db51,26:0xde701c,29:0xc87d47,35:0xb1372b,53:0x9349bd};
 const radii = {1:.32,5:.84,6:.76,7:.71,8:.66,9:.57,14:1.11,15:1.07,16:1.05,17:1.02,35:1.2,53:1.39};
+// Approximate van der Waals radii in angstroms for space-filling display.
+const shells={1:1.20,5:1.92,6:1.70,7:1.55,8:1.52,9:1.47,14:2.10,15:1.80,16:1.80,17:1.75,35:1.85,53:1.98};
 
 // A planar layout of fullerenes typically folds back on itself. Seed a carbon
 // cage from the three slowest nonconstant modes of its adjacency matrix.
@@ -64,7 +68,7 @@ function geometry(mol) {
     const num=atom.z ?? 6;
     if (!num) throw new Error('No element for wildcard atom');
     const color = num===1 && atom.isotope>=2 ? (atom.isotope===2?0xb5e2ff:0x7ac4f5) : colors[num] || 0x7ca3bb;
-    return {i,num,x:coords[i][0],y:coords[i][1],z:.38*Math.sin((i+1)*2.32),
+    return {i,num,isotope:atom.isotope,charge:atom.chg,radical:atom.nRad,x:coords[i][0],y:coords[i][1],z:.38*Math.sin((i+1)*2.32),
       color,r:num===1 ? .255 : num>16 ? .52 : .41, cov:radii[num] || 1.24, links:[], near:new Set()};
   });
   const angles=[], chiral=[], planar=[], straight=[];
@@ -130,21 +134,23 @@ function geometry(mol) {
       });
     }
   }
-  // Keep distant atoms apart. Sorting along x avoids a complete all-pairs
-  // scan on every pass for extended structures.
-  const sorted=points.slice();
+  // Bucket nearby points in the XY plane. Long folded carbon chains can
+  // have thousands of points at the same X position but separated in Y.
+  const cells=new Map(),cellSize=3.1;
+  const next=new Int32Array(points.length);
   for (let pass=0;pass<90;pass++) {
     if (pass<78 && !(pass%2)) {
-      sorted.sort((a,b)=>a.x-b.x);
-      for (let i=0;i<sorted.length;i++) {
-        const a=sorted[i];
-        for (let j=i+1;j<sorted.length;j++) {
-          const b=sorted[j];
-          if (b.x-a.x>3) break;
-          if (a.near.has(b)) continue;
-          const min=1.1+(a.r+b.r)*1.9;
-          if ((b.x-a.x)**2+(b.y-a.y)**2+(b.z-a.z)**2 < min*min) constrain(a,b,min,.38);
+      cells.clear();
+      for (const a of points) {
+        const cell=Math.floor(a.x/cellSize)*1048576+Math.floor(a.y/cellSize);
+        for(let x=cell-1048576;x<=cell+1048576;x+=1048576)for(let k=x-1;k<=x+1;k++){
+          for(let j=cells.get(k);j>=0;j=next[j]){
+            const b=points[j],min=1.1+(a.r+b.r)*1.9;
+            if((b.x-a.x)**2+(b.y-a.y)**2+(b.z-a.z)**2 < min*min&&!a.near.has(b))constrain(a,b,min,.38);
+          }
         }
+        next[a.i]=cells.get(cell)??-1;
+        cells.set(cell,a.i);
       }
     }
     for (const c of chiral) orient(c);
@@ -170,7 +176,7 @@ function geometry(mol) {
 
 // Orthographic sphere/cylinder intersections with a shared depth buffer. Unlike
 // painting whole bonds back-to-front, this also handles crossed and end-on bonds.
-function paint(ctx, model, scale, pixels, depth) {
+function paint(ctx, model, scale, pixels, depth, style) {
   const {width:w,height:h,data}=pixels;
   data.fill(0);
   depth.fill(-Infinity);
@@ -189,7 +195,8 @@ function paint(ctx, model, scale, pixels, depth) {
     data[k+3]=255;
   }
   for (const p of model.points) {
-    const x=p.u=w/2+p.x*scale, y=p.v=h/2-p.y*scale, r=p.r*scale, z=p.z*scale;
+    const x=p.u=w/2+p.x*scale, y=p.v=h/2-p.y*scale, z=p.z*scale;
+    const r=Math.max(1,style==='wire'&&p.links.length?1.45:p.radius*scale);
     const right=Math.min(w-1,x+r),bottom=Math.min(h-1,y+r);
     for (let j=Math.max(0,Math.ceil(y-r));j<=bottom;j++) {
       const dy=(j-y)/r;
@@ -201,12 +208,12 @@ function paint(ctx, model, scale, pixels, depth) {
       }
     }
   }
-  for (const {a,b,order} of model.bonds) {
+  if(style!=='space')for (const {a,b,order} of model.bonds) {
     const dx=b.u-a.u,dy=b.v-a.v,dz=(b.z-a.z)*scale,len=Math.hypot(dx,dy);
     if (len<.1) continue;
     const ux=dx/len,uy=dy/len,d=Math.hypot(len,dz),sin=dz/d,cos=len/d;
-    const count=order===2||order===3?order:1;
-    const r=Math.max(.65,scale*(count===1 ? .123 : .076));
+    const count=style!=='sticks'&&(order===2||order===3)?order:1;
+    const r=style==='wire'?1.4:Math.max(.65,scale*(style==='sticks'?.21:count===1?.123:.076));
     for (let k=0;k<count;k++) {
       const off=(k-(count-1)/2)*r*2.55;
       const x=a.u-uy*off,y=a.v+ux*off;
@@ -226,7 +233,92 @@ function paint(ctx, model, scale, pixels, depth) {
   ctx.putImageData(pixels,0,0);
 }
 
-function viewer(canvas, model, label) {
+// Export the selected geometry in its molecular reference frame, independent
+// of the camera, zoom and hydrogen visibility. V3000 also covers large models.
+function coordinates(model,xyz,id,smiles){
+  const lines=[id,'  PrivChem          3D','Approximate geometry generated locally (angstroms)',
+    '  0  0  0  0  0  0  0  0  0  0999 V3000'];
+  const row=(...values)=>lines.push('M  V30 '+values.join(' '));
+  row('BEGIN CTAB');
+  row('COUNTS',model.points.length,model.bonds.length,0,0,0);
+  row('BEGIN ATOM');
+  for(const p of model.points){
+    const {x,y,z}=xyz[p.i],flags=[];
+    if(p.charge)flags.push('CHG='+p.charge);
+    if(p.isotope)flags.push('MASS='+p.isotope);
+    if(p.radical)flags.push('RAD='+(p.radical===1?2:3));
+    row(p.i+1,elements[p.num-1].symbol,x.toFixed(6),y.toFixed(6),z.toFixed(6),0,...flags);
+  }
+  row('END ATOM');
+  if(model.bonds.length){
+    row('BEGIN BOND');
+    model.bonds.forEach(({a,b,order},i)=>row(i+1,order,a.i+1,b.i+1));
+    row('END BOND');
+  }
+  row('END CTAB');
+  return [...lines,'M  END','>  <SOURCE_SMILES>',smiles,'','>  <GEOMETRY>',
+    'Approximate 3D conformer. Use the source SMILES for the specified stereochemistry.','','$$$$',''].join('\n');
+}
+function saveFile(blob,name){
+  const a=document.createElement('a');
+  a.download=name;a.href=URL.createObjectURL(blob);a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),10000);
+}
+const paths={
+  search:'M16 16l6 6 M18 10a8 8 0 1 1-16 0a8 8 0 1 1 16 0',
+  image:'M2 3h20v18H2z M2 16l6-6 10 11 M13 15l4-4 5 5 M17 7a1 1 0 1 1-2 0a1 1 0 1 1 2 0',
+  download:'M12 2v14m-6-6 6 6 6-6M3 21h18',
+  full:'M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5',
+  shrink:'M4 9h5V4m6 0v5h5m0 6h-5v5m-6 0v-5H4',
+  reset:'M3 10a9 9 0 0 1 16-4l2 3m0-6v6h-6m6 5a9 9 0 0 1-16 4l-2-3m0 6v-6h6',
+  plus:'M3 12h18M12 3v18',minus:'M3 12h18',
+  first:'M11 5l-7 7 7 7m8-14-7 7 7 7',prev:'M16 5l-7 7 7 7',
+  next:'M8 5l7 7-7 7',last:'M5 5l7 7-7 7m8-14 7 7-7 7'
+};
+const svg=name=>'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+paths[name]+'"/></svg>';
+function controls(canvas,smiles){
+  const panel=canvas.parentElement;
+  panel.classList.add('conformer');
+  const action=(name,title)=>'<button type="button" data-viewer="'+name+'" aria-label="'+title+'" title="'+title+'">'+svg(name)+'</button>';
+  const option=(key,label)=>'<label><input type="radio" name="model-style" value="'+key+'">'+label+'</label>';
+  const step=(key,label,back)=>'<button type="button" data-viewer="'+key+'" aria-label="'+label+' conformer">'+
+    (back?svg(key):'')+'<span>'+label+'</span>'+(back?'':svg(key))+'</button>';
+  panel.innerHTML='<div class="model-bar">'+
+    '<a title="Search PrivChem by SMILES">'+svg('search')+'Structure Search</a>'+
+    '<button type="button" data-viewer="image">'+svg('image')+'Get Image</button>'+
+    '<button type="button" data-viewer="download" title="Download a 3D SDF, including hydrogens">'+svg('download')+'Download Coordinates</button></div>'+
+    '<div class="model-body"><div class="model-settings">'+
+    '<div>Conformer ID<output aria-live="polite"></output></div>'+
+    '<fieldset><legend>Display options</legend>'+
+    option('ball','Ball and Stick')+option('sticks','Sticks')+option('wire','Wire-Frame')+option('space','Space-Filling')+
+    '</fieldset><label><input type="checkbox" name="hydrogens" checked>Show Hydrogens</label>'+
+    '<label><input type="checkbox" name="animate">Animate</label></div>'+
+    '<div class="model-stage">'+action('full','Full screen')+'<div class="model-tools">'+
+    action('reset','Reset view')+action('plus','Zoom in')+action('minus','Zoom out')+'</div></div></div>'+
+    '<div class="model-pages">'+step('first','First',true)+step('prev','Previous',true)+
+    '<label>Conformer <input type="number" aria-label="Conformer number" min="1" step="1" value="1"></label><span></span>'+
+    step('next','Next',false)+step('last','Last',false)+'</div>';
+  panel.querySelector('.model-stage').prepend(canvas);
+  panel.querySelector('.model-bar a').href='./#search/'+encodeURIComponent(smiles);
+  return panel;
+}
+
+function viewer(canvas, model, label, smiles, recordId) {
+  const frames=conformers(model),panel=controls(canvas,smiles);
+  const find=selector=>panel.querySelector(selector);
+  const control=name=>find('[data-viewer="'+name+'"]');
+  const hydrogens=find('[name=hydrogens]'),animate=find('[name=animate]'),input=find('.model-pages input');
+  const heavy=model.points.filter(p=>p.num!==1);
+  hydrogens.disabled=!heavy.length||heavy.length===model.points.length;
+  hydrogens.checked=heavy.length!==model.points.length;
+  let current=0,home,shown,style='space',lastTime=0,inView=true;
+  find('[value="'+style+'"]').checked=true;
+  function updateStyle(){
+    shown=hydrogens.checked?model:{points:heavy,bonds:model.bonds.filter(b=>b.a.num!==1&&b.b.num!==1)};
+    for(const p of shown.points){
+      p.radius=style==='space'?(shells[p.num]||p.cov+.8):style==='ball'||!p.links.length?p.r:style==='sticks'?.21:.04;
+    }
+  }
   const ctx=canvas.getContext('2d');
   const controller=new AbortController(), pointers=new Map();
   const on=(type,handler,options)=>canvas.addEventListener(type,handler,{signal:controller.signal,...options});
@@ -234,24 +326,27 @@ function viewer(canvas, model, label) {
   const oldAttrs=['aria-label','role','tabindex'].map(k=>[k,canvas.getAttribute(k)]);
   let pixels,depth,zoom=1,frame=0;
   let fitX,fitY;
-  function draw() {
+  function draw(now=0) {
     frame=0;
+    const spin=animate.checked&&inView&&!pointers.size;
+    if(spin&&lastTime)rotate(Math.min(now-lastTime,80)*.00052,0);
+    lastTime=spin?now:0;
     const w=canvas.clientWidth||360,h=canvas.clientHeight||260;
-    const ratio=Math.min(2.5,Math.max(2,globalThis.devicePixelRatio||1),Math.sqrt(1.6e6/(w*h)));
-    const width=Math.round(w*ratio),height=Math.round(h*ratio);
+    const moving=spin||pointers.size;
+    const ratio=Math.min(moving?1.2:2.5,Math.max(2,globalThis.devicePixelRatio||1),Math.sqrt((moving?420000:1.6e6)/(w*h)));
+    const width=Math.max(1,Math.round(w*ratio)),height=Math.max(1,Math.round(h*ratio));
     if (!pixels || width!==pixels.width || height!==pixels.height) {
       canvas.width=width;canvas.height=height;
-      if (canvas.clientWidth===width) canvas.style.width=w+'px';
-      if (canvas.clientHeight===height) canvas.style.height=h+'px';
       pixels=ctx.createImageData(width,height);
       depth=new Float32Array(width*height);
     }
     // Keep the same scale on rotation unless a long end would be clipped.
     let scale=Math.min(130*ratio,.44*width/fitX,.43*height/fitY);
-    for (const p of model.points) {
-      scale=Math.min(scale,.48*width/(Math.abs(p.x)+p.r),.48*height/(Math.abs(p.y)+p.r));
+    for (const p of shown.points) {
+      scale=Math.min(scale,.48*width/(Math.abs(p.x)+p.radius),.48*height/(Math.abs(p.y)+p.radius));
     }
-    paint(ctx,model,zoom*scale,pixels,depth);
+    paint(ctx,shown,zoom*scale,pixels,depth,style);
+    if(spin)schedule();
   }
   function schedule() { if (!frame) frame=requestAnimationFrame(draw); }
   function rotate(dx,dy) {
@@ -297,14 +392,28 @@ function viewer(canvas, model, label) {
     if (!view) throw new Error('Could not generate finite coordinates.');
     return view;
   }
-  const home=initialView();
-  function reset() {
+  function fit(){
+    fitX=fitY=0;
+    for (const p of shown.points) {
+      fitX=Math.max(fitX,Math.abs(home[p.i].x)+p.radius);
+      fitY=Math.max(fitY,Math.abs(home[p.i].y)+p.radius);
+    }
+  }
+  function reset(){
     zoom=1;
     model.points.forEach((p,i)=>Object.assign(p,home[i]));
-    fitX=fitY=0;
-    for (const p of model.points) {
-      fitX=Math.max(fitX,Math.abs(p.x)+p.r);fitY=Math.max(fitY,Math.abs(p.y)+p.r);
-    }
+    fit();
+  }
+  const id=()=>recordId+'-'+(current+1);
+  function select(index){
+    current=index;
+    model.points.forEach((p,i)=>Object.assign(p,frames[index][i]));
+    home=initialView();
+    input.value=index+1;
+    find('output').textContent=id();
+    control('first').disabled=control('prev').disabled=index===0;
+    control('last').disabled=control('next').disabled=index===frames.length-1;
+    reset();
   }
   function magnify(by) {
     zoom=Math.min(6,Math.max(.35,zoom*by));
@@ -318,7 +427,7 @@ function viewer(canvas, model, label) {
   canvas.style.cursor='grab';
   canvas.tabIndex=0;
   canvas.setAttribute('role','img');
-  canvas.setAttribute('aria-label',(label || 'Approximate 3D model')+'. Drag or use arrow keys to rotate. Pinch or use plus and minus to zoom. Double-click or press Home to reset.');
+  canvas.setAttribute('aria-label',(label || 'Approximate 3D conformer')+'. Drag or use arrow keys to rotate. Pinch or use plus and minus to zoom. Double-click or press Home to reset.');
   on('pointerdown',e=>{
     if (e.button!==0) return;
     canvas.focus({preventScroll:true});
@@ -338,6 +447,7 @@ function viewer(canvas, model, label) {
   const release=e=>{
     pointers.delete(e.pointerId);
     if (!pointers.size) canvas.style.cursor='grab';
+    schedule();
   };
   for (const event of ['pointerup','pointercancel','lostpointercapture']) on(event,release);
   on('wheel',e=>{
@@ -361,9 +471,69 @@ function viewer(canvas, model, label) {
     e.preventDefault();
     schedule();
   });
+  const listen=(node,event,fn)=>node.addEventListener(event,fn,{signal:controller.signal});
+  function fullState(){
+    const active=document.fullscreenElement===panel||panel.classList.contains('expanded');
+    const button=control('full');
+    button.innerHTML=svg(active?'shrink':'full');
+    button.title=active?'Exit full screen':'Full screen';
+    button.setAttribute('aria-label',button.title);
+    schedule();
+  }
+  async function fullscreen(){
+    if(document.fullscreenElement===panel)return document.exitFullscreen();
+    if(!panel.classList.contains('expanded')&&document.fullscreenEnabled){
+      try{await panel.requestFullscreen();return;}catch{/* Use the viewport on unsupported devices. */}
+    }
+    panel.classList.toggle('expanded');
+    fullState();
+  }
+  listen(document,'fullscreenchange',fullState);
+  listen(document,'keydown',e=>{
+    if(e.key==='Escape'&&panel.classList.contains('expanded'))fullscreen();
+  });
+  listen(panel,'change',({target})=>{
+    if(target.name==='model-style')style=target.value;
+    if(target===input){
+      if(input.checkValidity()&&Number.isInteger(input.valueAsNumber))select(input.valueAsNumber-1);
+      else input.value=current+1;
+    }
+    updateStyle();fit();schedule();
+  });
+  listen(input,'keydown',e=>{if(e.key==='Enter')input.blur();});
+  listen(panel,'click',e=>{
+    switch(e.target.closest('button')?.dataset.viewer){
+      case 'full':fullscreen();return;
+      case 'plus':magnify(1.2);return;
+      case 'minus':magnify(1/1.2);return;
+      case 'reset':reset();break;
+      case 'first':select(0);break;
+      case 'prev':select(current-1);break;
+      case 'next':select(current+1);break;
+      case 'last':select(frames.length-1);break;
+      case 'image':{
+        const name=id()+'.png';
+        canvas.toBlob(blob=>{if(blob)saveFile(blob,name);});
+        return;
+      }
+      case 'download':{
+        const sdf=coordinates(model,frames[current],id(),smiles);
+        saveFile(new Blob([sdf],{type:'chemical/x-mdl-sdfile'}),id()+'.sdf');
+        return;
+      }
+      default:return;
+    }
+    schedule();
+  });
+  input.max=frames.length;input.disabled=frames.length===1;
+  find('.model-pages>span').textContent='of '+frames.length;
   const observer=new ResizeObserver(schedule);
+  const visibility=new IntersectionObserver(([entry])=>{
+    inView=entry.isIntersecting;
+    if(animate.checked)schedule();
+  });
   function cleanup() {
-    observer.disconnect();
+    observer.disconnect();visibility.disconnect();
     controller.abort();
     cancelAnimationFrame(frame);
     for (const id of pointers.keys()) if (canvas.hasPointerCapture(id)) canvas.releasePointerCapture(id);
@@ -373,11 +543,15 @@ function viewer(canvas, model, label) {
       if (value==null) canvas.removeAttribute(key);
       else canvas.setAttribute(key,value);
     }
+    panel.classList.remove('conformer','expanded');
+    panel.replaceChildren(canvas);
   }
   try {
-    reset();
+    updateStyle();
+    select(0);
     draw();
     observer.observe(canvas);
+    visibility.observe(canvas);
     return cleanup;
   } catch (error) {
     cleanup();
@@ -385,20 +559,26 @@ function viewer(canvas, model, label) {
   }
 }
 
-export async function renderModel(canvas,smiles,label) {
-  if (!smiles || /[\s|*>]/.test(smiles)) throw new Error('A molecular SMILES is required.');
+export async function renderModel(canvas,smiles,label,recordId='model') {
+  if (!smiles || /[\s|*]/.test(smiles)) throw new Error('A molecular SMILES is required.');
   const large=largeInfo(smiles);
   if(large?.heavyAtoms>=100){
     // Seed the existing 3D solver directly for long chains and macrocycles.
-    // Keep hydrogen implicit so the viewer scales to thousands of carbons.
     const {atoms,bonds}=largeSketch(large);
     const atomic={C:6,F:9,Cl:17,Br:35,I:53};
+    const remaining=atoms.map(a=>a.symbol==='C'?4:1);
+    for(const {a,b,order} of bonds){remaining[a]-=order;remaining[b]-=order;}
+    for(const [i,n] of remaining.entries())for(let j=0;j<n;j++){
+      const angle=2.4*i+2*Math.PI*j/n;
+      bonds.push({a:i,b:atoms.length,order:1});
+      atoms.push({symbol:'H',x:atoms[i].x+32*Math.cos(angle),y:atoms[i].y+32*Math.sin(angle)});
+    }
     const model=geometry({
-      atoms:atoms.map(a=>({z:atomic[a.symbol]})),
+      atoms:atoms.map(a=>({z:a.symbol==='H'?1:atomic[a.symbol]})),
       bonds:bonds.map(b=>({atoms:[b.a,b.b],bo:b.order})),
-      conformers:[{coords:atoms.map(a=>[(a.x-260)/32,(155-a.y)/32])}],implicitH:true
+      conformers:[{coords:atoms.map(a=>[(a.x-260)/32,(155-a.y)/32])}]
     });
-    return viewer(canvas,model,label);
+    return viewer(canvas,model,label,smiles,recordId);
   }
   const rd=await preload();
   let mol,model;
@@ -411,5 +591,5 @@ export async function renderModel(canvas,smiles,label) {
   } finally {
     mol?.delete();
   }
-  return viewer(canvas,model,label);
+  return viewer(canvas,model,label,smiles,recordId);
 }

@@ -1,0 +1,43 @@
+.search-card{
+ position:relative;display:grid;grid-template-columns:104px minmax(0,1fr);
+ gap:14px;padding:14px 8px 18px 0;border-bottom:1px solid var(--line);
+ color:var(--ink);font-size:16px;line-height:1.45;overflow-wrap:anywhere;min-width:0;
+}
+.search-card-best{padding:16px 10px 22px;border-bottom:0}
+.search-card .bookmark{right:4px;top:9px;min-width:34px;min-height:34px}
+.search-card .bookmark:hover{background:var(--pale)}
+.search-card .search-position{font-size:.86em;color:var(--gray);padding-right:34px}
+.search-card h3{font-size:1.14em;line-height:1.4;font-weight:700;padding-right:36px}
+.search-card mark{
+ color:inherit;background-color:#fff1a9;
+ border-bottom:2px solid #dc8f00;box-decoration-break:clone;-webkit-box-decoration-break:clone;
+}
+.dark .search-card mark{background-color:#493400;border-color:#ffcf3c}
+.search-thumbnail{display:block;align-self:start;min-width:0}
+.search-thumbnail canvas{display:block;width:100%;height:auto;aspect-ratio:1}
+.dark .search-thumbnail canvas{filter:invert(1) hue-rotate(180deg)}
+.search-unavailable{align-self:start;text-align:center;padding:15px 0;font-size:.85em;color:var(--gray)}
+.search-details{min-width:0}
+.search-details>*+*{margin-top:8px}
+.search-stats{display:flex;gap:8px 22px;flex-wrap:wrap}
+.search-stats:not(:has(.search-field:not([hidden]))){display:none}
+.search-field{min-width:0}
+.search-field strong{white-space:nowrap}
+.search-value{margin-left:.2em}
+.search-help{display:inline-flex;vertical-align:middle;margin-left:.33em;color:var(--gray)}
+.search-help:hover,.search-help:focus-visible{color:var(--link)}
+.search-field sub{line-height:0}
+.search-links{display:flex;flex-wrap:wrap;gap:5px 20px;border-top:1px solid var(--line);padding-top:8px;margin-top:14px}
+@media(max-width:760px){
+ .search-card{grid-template-columns:82px minmax(0,1fr);gap:10px;font-size:15px;padding-inline:0}
+ .search-card .bookmark{right:0}
+ .search-links{gap:5px 14px}
+}
+@media(max-width:540px){
+ .search-card{display:flow-root;padding-block:14px 18px}
+ .search-thumbnail,.search-unavailable{float:left;width:72px;margin:0 12px 6px 0}
+ .search-stats{display:block}
+ .search-stats .search-field{display:inline-block;margin-right:14px}
+ .search-field strong{white-space:normal}
+ .search-links{clear:left}
+}

@@ -1,0 +1,54 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {runInThisContext} from 'node:vm';
+import init from '../vendor/rdkit/RDKit_minimal.js';
+
+// Run the actual worker offline using the bundled WASM and OPSIN data.
+const rd=await init();
+globalThis.self=globalThis;
+globalThis.location=new URL('../naming-worker.js',import.meta.url);
+const asset=path=>readFileSync(new URL(path,location));
+globalThis.fetch=async path=>new Response(asset(path));
+globalThis.importScripts=path=>{
+ if(path.endsWith('RDKit_minimal.js'))globalThis.initRDKitModule=async()=>rd;
+ else runInThisContext(asset(path).toString());
+};
+await import('../naming-worker.js');
+async function request(data){
+ let reply;
+ self.postMessage=message=>reply=message;
+ await self.onmessage({data});
+ assert.equal(reply.error,undefined);
+ return reply.result;
+}
+const parse=input=>request({input});
+const calculate=smiles=>request({smiles});
+function canonical(s){
+ const mol=rd.get_mol(s);
+ try{return mol.get_smiles();}finally{mol.delete();}
+}
+
+const input='argon;propylquinolinecarbonylpiperazinecarboxylate;propylpiperazinecarboxylate;propylquinolinecarbonylpiperazinecarboxylate;propylmethylpiperazinecarboxylate';
+const {smiles}=await parse(input);
+const {systematicName}=await calculate(canonical(smiles));
+const repeated='2-propyl-2-(quinoline-2-carbonyl)piperazine-1-carboxylate';
+assert.deepEqual(systematicName.split(';').sort(),[
+ 'argon',repeated,repeated,'propyl piperazine-1-carboxylate','2-methyl-2-propylpiperazine-1-carboxylate'
+].sort());
+assert.equal(canonical((await parse(systematicName)).smiles),canonical(smiles));
+assert.equal(await parse('cyclohexaheptaene'),null);
+for(const [smiles,name,old] of [['[Pt-]','platinum(1-)','platinum(-1)'],['[Pt+]','platinum(1+)','platinum(+1)']]){
+ assert.equal((await calculate(smiles)).systematicName,name);
+ assert.equal((await parse(name)).smiles,smiles);
+ assert.equal((await parse(old)).smiles,smiles);
+}
+
+const ion='O=C([O-])N1CCCC1';
+const name=(await calculate(ion)).systematicName;
+assert.equal(name,'pyrrolidine-1-carboxylate');
+assert.equal(canonical((await parse(name)).smiles),canonical(ion));
+
+const mixed=await calculate('[Co]1(CCNCC1)Cl.O');
+assert.equal(mixed.systematicName,undefined);
+assert.match(mixed.structureLabel,/cobalt.*skeleton.*chlorine;water$/);
+console.log('Verified five-part name and ion round trips, invalid input and mixed structure labels in the worker.');

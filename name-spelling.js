@@ -1,11 +1,12 @@
-import {modernName,opsinMetalName} from './modern-names.js?v=names9';
+import {modernName,opsinMetalName} from './modern-names.js?v=names10';
 import {elements,isotopes} from './data/elements.js?v=isotopes5';
-import {photonAt,units,photons} from './data/photons.js?v=rays2';
-import {alkylName} from './fictional-alkyl.js?v=names9';
+import {photonAt,units,photons} from './data/photons.js?v=rays3';
+import {alkylName} from './fictional-alkyl.js?v=names10';
 export {modernName};
 export function searchNames(value){
   const modern=modernName(value);
-  return [...new Set([value,modern,opsinMetalName(modern)])];
+  const legacy=modern.replace(/(\d{1,2})([+-])(?=[,)])/g,(text,n,sign,i)=>/[a-z]\([\d+,-]*$/i.test(modern.slice(0,i))?sign+n:text);
+  return [...new Set([value,modern,opsinMetalName(modern),legacy])];
 }
 const atomByNumber=new Map(elements.map(e=>[e.number,e]));
 const labels=new Map(),isotopeNames=new Map();
@@ -32,7 +33,7 @@ export function iupacSpelling(value){
   if(typeof value!=='string')return value;
   return value.replace(/aluminum|cesium/gi,word=>word.toLowerCase()==='cesium'?'caesium':'aluminium');
 }
-export function normalizeNames(record){
+export function normalizeNames(record,diagram=record.diagram){
   let changed=false;
   // Update generated labels by atomic number. Never reinterpret a saved
   // element 174 drawing as the new Yb-187 isotope with its old name.
@@ -79,12 +80,22 @@ export function normalizeNames(record){
     delete record.namingVersion;
     changed=true;
   }
+  // A custom wavelength can round to the same text as a preset. Regenerate
+  // from the saved quantity before interpreting a rounded label as input.
+  const waves=new Map();
+  for(const p of Array.isArray(diagram?.particles)?diagram.particles:[]){
+    const w=p?.wavelength;
+    if(!Number.isFinite(w?.value)||w.value<=0||!Object.hasOwn(units,w.unit))continue;
+    const label=photonAt(w.value,w.unit).name;
+    waves.set(p.name,label);
+    waves.set(label,label);
+  }
   for(const key of ['systematicName','componentName']){
     const before=record[key];
     if(typeof before!=='string')continue;
     const bare=key==='componentName'&&Array.isArray(record.diagram?.atoms)&&Array.isArray(record.diagram.bonds)&&alkylName(record.diagram);
     const parts=bare?[bare,...(record.diagram.particles||[]).map(p=>p.name)].sort():before.split(';');
-    const terms=parts.map(term=>isotopeNames.get(term)||lightTerm(term)).join(';');
+    const terms=parts.map(term=>isotopeNames.get(term)||waves.get(term)||lightTerm(term)).join(';');
     const after=modernName(iupacSpelling(terms))
       .replace(/\bukrainium-1434\b/gi,'ukrainium-311').replace(/\bvaticanium-4271\b/gi,'vaticanium-300')
       .replace(/\b1434Uk\b/g,'311Uk').replace(/\b4271Va\b/g,'300Va');
@@ -97,7 +108,7 @@ export function normalizeNames(record){
 }
 export function installName(record,fields){
   // The systematic, PrivChem and composition fields are mutually exclusive.
-  for(const key of ['systematicName','systematicNameSource','pubchemNameCid','componentName','componentNameSource','composition','namingVersion']){
+  for(const key of ['systematicName','systematicNameSource','pubchemNameCid','componentName','componentNameSource','structureLabel','composition','namingVersion']){
     delete record[key];
   }
   Object.assign(record,fields);

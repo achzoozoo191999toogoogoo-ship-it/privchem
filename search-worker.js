@@ -1,4 +1,4 @@
-import { search, COUNT } from './catalog.js?v=names9';
+import { search, COUNT } from './catalog.js?v=names10';
 let pages;
 onmessage = async ({data}) => {
   try {
@@ -15,6 +15,7 @@ onmessage = async ({data}) => {
       }
       if (matches.length && (matches[0].catalogEntry || scanned >= 100000)) break;
     }
-    postMessage({matches,scanned,done});
+    // Structured cloning drops non-enumerable properties on archive hits.
+    postMessage({matches:matches.map(r=>r.catalogEntry?{fid:r.fid,catalogEntry:true}:r),scanned,done});
   } catch (e) {postMessage({error:e.message});}
 };

@@ -1,6 +1,6 @@
 // Shared by all input modes and the saved-record repair path.
 import {normalizeNames,iupacSpelling,modernName} from './name-spelling.js';
-export const namingVersion='names9';
+export const namingVersion='names10';
 let worker,sequence=0;
 const pending=new Map();
 function stop(error){
@@ -40,8 +40,8 @@ export async function parseName(input){
 export async function calculateName({smiles,diagram,structureSmiles}){
   const hit=await request({smiles:smiles||structureSmiles,diagram});
   if(hit){
-    normalizeNames(hit);
-    if(hit.systematicName||hit.componentName||hit.composition)hit.namingVersion=namingVersion;
+    normalizeNames(hit,diagram);
+    if(hit.systematicName||hit.componentName||hit.structureLabel)hit.namingVersion=namingVersion;
   }
   return hit;
 }
@@ -62,4 +62,5 @@ export function refreshedFields(record,next){
   if(old&&record.name===old&&!record.catalogEntry&&fresh)fields.name=fresh;
   return fields;
 }
-export const noName='This structure is outside the local naming rules. Its drawing and identifiers are still available.';
+export const noName='A name could not be verified for this structure. Check the bonds and formal charges.';
+export const labelSource='PrivChem structure label · numbered atoms and bonds, unverified by IUPAC rules';

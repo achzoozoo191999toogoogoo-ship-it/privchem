@@ -1,7 +1,7 @@
 import {elements} from './data/elements.js?v=isotopes5';
 
-// Keep the centre names shared with the coordination parser. A signed
-// oxidation state belongs to a metal, unlike a trailing ion charge (2+).
+// PrivChem displays magnitude first for ions and metal states. Keep
+// the original sign and distinguish the centre from the net graph charge.
 export const metalAnions={
   4:'beryllate',12:'magnesate',13:'aluminate',20:'calciate',
   21:'scandate',22:'titanate',23:'vanadate',24:'chromate',25:'manganate',
@@ -20,16 +20,18 @@ const metalNames=elements.filter(({number:z,name})=>
 // "tin" in biotin or converting ordinary parenthetical labels elsewhere.
 const centre=new RegExp('(?:^|ido|ato|ito|yl|aqua|amm?ine|chloro|bromo|fluoro|iodo|oxo|hydroxo|cyano|di|tri|tetra|penta|hexa|hepta|octa|nona|deca)(?:'+metalNames.join('|')+')$','i');
 const roman=['0','I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII'];
-export const signedState=n=>(n>0?'+':'')+n;
+export const signedState=n=>n?Math.abs(n)+(n>0?'+':'-'):'0';
 function oxidationNames(name,reverse){
- return name.replace(/\b([a-z]+) *\(([+−-]?(?:[ivx]{1,4}|\d\d?)(?:, ?[+−-]?(?:[ivx]{1,4}|\d\d?))*)\)/gi,(original,word,states)=>{
+ return name.replace(/\b([a-z]+) *\(([ivx\d+−,-]+(?: [ivx\d+−,-]+)*)\)/gi,(original,word,states)=>{
   if(!centre.test(word))return original;
   const values=[];
   for(const term of states.split(/, ?/)){
    if(term==='0'){values.push(term);continue;}
-   const negative=/^[−-]/.test(term);
-   if(reverse&&!/^[+−-][1-9]\d?$/.test(term))return original;
-   const n=reverse?Number(term.slice(1)):roman.indexOf(term.replace(/^[+−-]/,'').toUpperCase());
+   const negative=/[−-]/.test(term);
+   const signed=/^(?:[+−-][1-9]\d?|[1-9]\d?[+−-])$/.test(term);
+   if(!signed&&(reverse||!/^[-+−]?[ivx]{1,4}$/i.test(term)))return original;
+   const value=term.replace(/[+−-]/,'');
+   const n=signed?Number(value):roman.indexOf(value.toUpperCase());
    if(n<1||n>=roman.length)return original;
    values.push(reverse?(negative?'-':'')+roman[n]:signedState(negative?-n:n));
   }
@@ -37,7 +39,7 @@ function oxidationNames(name,reverse){
  });
 }
 export function opsinMetalName(name){
- return typeof name==='string'&&/\([+−-]\d/.test(name)?oxidationNames(name,true):name;
+ return typeof name==='string'&&/\((?:[+−-]\d|\d\d?[+−-])/.test(name)?oxidationNames(name,true):name;
 }
 
 // Place locants next to the feature they describe, IUPAC P-14.3.2.
@@ -171,7 +173,7 @@ function hydrogenNames(name){
 
 export function modernName(name){
  if(typeof name!=='string')return name;
- if(/\([+−-]?[ivx]/i.test(name))name=oxidationNames(name,false);
+ if(/\((?:[+−-]?[ivx]|[+−-]\d|\d\d?[+−-])/i.test(name))name=oxidationNames(name,false);
  if(/H[0-9₀-₉]/.test(name)&&name.includes('('))name=hydrogenNames(name);
  if(!/\d-(?:cyclo)?[a-z]{2,}(?:en|an|yn)(?:e|ol|one|al|oic acid|amine|amide|e?-\d)/i.test(name))return name;
  return name.includes(';')?name.split(';').map(component).join(';'):component(name);

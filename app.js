@@ -2,14 +2,14 @@ import { FIRST, COUNT, randomFid, page } from './catalog.js';
 import {get,publish} from './publishing.js';
 import {listPublic,countPublic} from './remote-records.js';
 import {session,requireLogin} from './account.js';
-import {iupacSpelling,searchNames} from './name-spelling.js';
+import {renderSearch} from './search-results.js';
 import { draw } from './molecule.js';
 import { drawDiagram } from './diagram.js';
 import {createdRecords,canEdit,saveLocal} from './local-records.js';
 import { $, icon, esc, fmt, formula, toID, routeID, read, write, tell, download, mast } from './common.js';
 const main=$('#main');
 let saved=new Set(read('saved',[])),mine=createdRecords(),view=read('view','list');
-let worker,cleanup,version=0,shown=0,context='';
+let cleanup,version=0,shown=0,context='';
 let controller=new AbortController();
 function home(){
  const links=[
@@ -42,11 +42,6 @@ function toggle(id){
  if(context==='saved') render('saved');
  tell(saved.has(id)?'Saved in this browser':'Removed from saved');}
  catch{tell('Allow site storage to save compounds.');}
-}
-function newWorker(){
- worker?.terminate();
- worker=new Worker(new URL('./search-worker.js?v=names9',import.meta.url),{type:'module'});
- return worker;
 }
 function navigate(hash){
  if(location.hash==='#'+hash) route();else location.hash=hash;
@@ -84,14 +79,10 @@ function empty(title,body){
 }
 function message(text){const status=$('#status');if(status)status.textContent=text;}
 function load(label,fn){const b=$('#load');if(b){b.hidden=!fn;b.onclick=fn||null;b.textContent=label;b.disabled=false;}}
-function labelFor(q){
- const titles={'deuterium':'Deuterium compounds','tritium':'Tritium compounds','metal salts':'Metal salts','heavy metals':'Heavy metals'};
- return titles[q.toLowerCase()]||'Results for “'+q+'”';
-}
 async function render(path){
  const v=++version;
  mine=createdRecords();
- worker?.terminate();worker=null;cleanup?.();cleanup=null;observer.disconnect();
+ cleanup?.();cleanup=null;observer.disconnect();
  controller.abort();controller=new AbortController();
  const signal=controller.signal;
  shown=0;
@@ -155,14 +146,18 @@ async function render(path){
   if(q==='rays')main.querySelector('.spectrum-link').click();
   return;
  }
- const isSaved=area==='saved',searching=area==='search'&&q;
- const title=area==='file'?'FID file results':own?'My publications':publicOnly?'Community submissions':isSaved?'Saved compounds':searching?labelFor(q):'Latest compounds';
+ if(area==='search'&&q){
+  cleanup=renderSearch(main,q,{mine,saved:()=>saved,updateSaved,signal,retry:route});
+  return;
+ }
+ const isSaved=area==='saved';
+ const title=area==='file'?'FID file results':own?'My publications':publicOnly?'Community submissions':isSaved?'Saved compounds':'Latest compounds';
  const tabs='<div class="view" aria-label="View"><button aria-label="Grid view" title="Grid view" data-view="grid">'+icon('grid')+'</button><button aria-label="List view" title="List view" data-view="list">'+icon('list')+'</button></div>';
  const mineLink='<a class="smallbtn" href="#mine">My publications</a>';
  const controls=isSaved?mineLink+'<button class="smallbtn" id="backup">'+icon('export',16)+'Export</button>':
  publicOnly?(own?'<a class="smallbtn" href="#community">Community submissions</a>':mineLink):
  '<button class="smallbtn" id="random">'+icon('dice',17)+'Random</button><label class="select"><select id="filter" aria-label="Filter by collection"><option value="">All types</option><option>Metal salts</option><option>Heavy metals</option><option>Deuterium</option><option>Tritium</option></select>'+icon('down',15)+'</label>';
- main.innerHTML=(isSaved||searching||publicOnly?back:'')+'<div class="heading"><h2>'+esc(title)+'</h2><div class="toolset">'+controls+tabs+'</div></div><div id="catalog-info" role="status"></div><div id="cards"></div><div class="load"><div class="status" id="status" role="status">Loading compounds…</div><button id="load" hidden class="secondary"></button></div>';
+ main.innerHTML=(isSaved||publicOnly?back:'')+'<div class="heading"><h2>'+esc(title)+'</h2><div class="toolset">'+controls+tabs+'</div></div><div id="catalog-info" role="status"></div><div id="cards"></div><div class="load"><div class="status" id="status" role="status">Loading compounds…</div><button id="load" hidden class="secondary"></button></div>';
  const setView=mode=>{
   view=mode;$('#cards').classList.toggle('list',view==='list');
   main.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.view===view)));
@@ -218,14 +213,10 @@ async function render(path){
  // A page of public results can fill before we reach the archive.
  // Include this browser's matches once, independently of cloud availability.
  if(area==='explore')append(mine);
- if(searching&&!publicOnly){
-  const terms=searchNames(q).map(s=>iupacSpelling(s.toLowerCase()));
-  append(mine.filter(x=>[x.name,x.formula,x.smiles,x.systematicName,x.componentName,x.particleComposition,x.drawingLabels,...(x.aliases||[])].some(s=>s&&terms.some(term=>iupacSpelling(s.toLowerCase()).includes(term)))));
- }
  const community=async()=>{
   load();message('Checking community submissions…');
   try{
-   const {records,more}=await listPublic({before:cursor,query:searching?q:'',own,signal});
+   const {records,more}=await listPublic({before:cursor,own,signal});
    if(v!==version)return;
    append(records);cursor=records.at(-1)?.fid;
    message('');
@@ -242,21 +233,6 @@ async function render(path){
   await archive();
  };
  async function archive(){
- if(searching){
-  const w=newWorker();
-  const advance=()=>{load();message('Searching the catalog…');w.postMessage({});};
-  w.onmessage=({data})=>{
-   if(v!==version)return;
-   if(data.error){message('Search interrupted. '+data.error);load('Try again',()=>render(path));return;}
-   if(data.progress){message('Searched '+fmt(data.scanned)+' of '+fmt(COUNT)+' records…');return;}
-   append(data.matches);
-   message(shown?fmt(shown)+' shown'+(data.done?' · Search complete':''):'');
-   if(!shown&&data.done)empty('No matches','Try a shorter name, a formula or an FID.');
-   if(data.done)w.terminate();else load('Show more results',advance);
-  };
-  w.onerror=()=>message('Search could not start. Please reload this page.');
-  message('Searching the catalog…');w.postMessage({query:q});return;
- }
  let before=null;
  const more=async()=>{
   load();message('Loading compounds…');

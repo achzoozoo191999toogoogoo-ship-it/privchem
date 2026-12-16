@@ -3,8 +3,8 @@
 importScripts('./vendor/rdkit/RDKit_minimal.js');
 const tools=Promise.all([
  initRDKitModule({locateFile:file=>new URL('./vendor/rdkit/'+file,location.href).href}),
- import('./structure-identity.js?v=names9'),import('./archive-match.js'),import('./catalog.js?v=names9'),
- import('./local-namer.js?v=names9'),import('./molecule.js?v=names9')
+ import('./structure-identity.js?v=names10'),import('./archive-match.js'),import('./catalog.js?v=names10'),
+ import('./local-namer.js?v=names10'),import('./molecule.js?v=names10')
 ]);
 
 let receive;

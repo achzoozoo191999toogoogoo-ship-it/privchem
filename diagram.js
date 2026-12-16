@@ -1,5 +1,5 @@
 // Use the saved Cartesian coordinates for drawings outside RDKit's vocabulary.
-import {defaultWavelength} from './data/photons.js';
+import {defaultWavelength,formatWavelength} from './data/photons.js';
 const ink = '#1c2e45';
 const colors = {H:'#38425a', C:ink, N:'#1f52d4', O:'#d92333', F:'#008a70',
   P:'#ed630a', S:'#c78505', Cl:'#088742', Br:'#b3381a', I:'#7d2eb0'};
@@ -107,7 +107,7 @@ export function drawDiagram(canvas, diagram, label) {
     bottom = Math.min(bottom,v.y); top = Math.max(top,v.y);
     v.width = ctx.measureText(v.text).width;
     if(v.wavelength&&!defaultWavelength(v.wavelength)){
-      v.caption=v.wavelength.value+' '+v.wavelength.unit;
+      v.caption=formatWavelength(v.wavelength);
       v.width=Math.max(v.width,ctx.measureText(v.caption).width*.7);
     }
     widest = Math.max(widest,v.width);

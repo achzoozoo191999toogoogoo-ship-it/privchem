@@ -28,7 +28,61 @@ article :is(h2,h3,h4) a{color:inherit;font-size:19px}
 #IUPAC-Name{margin-top:21px}
 .figure{display:grid;place-items:center;padding:8px;border:1px solid var(--line)}
 .figure canvas{width:100%;height:clamp(285px,43vw,510px);display:block;min-width:0}
-#model{height:clamp(285px,39vw,480px)}
+.model h4{font-size:15px;border:0;font-weight:700;margin:10px 0 7px}
+.figure.conformer{
+ --model-bar:#eff1f4;--model-control:#e7eaee;--model-accent:var(--action);
+ display:block;place-items:stretch;padding:0;position:relative;background:var(--bg);color:var(--gray);
+ font-size:13px;container-type:inline-size
+}
+.dark .conformer{--model-bar:#432f26;--model-control:#30241e;--model-accent:var(--orange);color:#f7f4f2}
+.conformer svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.model-bar,.model-pages,.model-pages label,.model-settings label,.conformer a,.conformer button{display:flex;align-items:center;gap:5px}
+.model-bar,.model-pages{background:var(--model-bar);padding:4px 12px;min-height:39px;flex-wrap:wrap}
+.model-bar{justify-content:flex-end;border-bottom:1px solid var(--line)}
+.model-bar a,.model-bar button,.model-pages button{color:inherit;padding:5px 6px}
+.conformer button:enabled:hover,.model-bar a:hover{background:var(--pale);color:var(--link)}
+.conformer button:disabled{cursor:default;opacity:.42}
+.model-body{display:grid;grid-template-columns:clamp(166px,19cqi,212px) minmax(0,1fr)}
+.model-settings{border-right:1px solid var(--line);padding:10px 14px;background:var(--bg)}
+.model-settings output{display:block;margin-top:4px}
+.model-settings fieldset{border:0;margin:16px 0 10px;padding:0}
+.model-settings legend{border-top:1px solid var(--line);width:100%;font-weight:700;padding:15px 0 6px}
+.model-settings label{cursor:pointer;min-height:34px}
+.model-settings input{accent-color:var(--model-accent);margin:0 2px;height:17px;width:17px}
+.model-stage{position:relative;min-height:0;min-width:0;display:grid;grid-template-columns:minmax(0,1fr)}
+#model{height:clamp(365px,43cqi,480px);background:var(--bg);width:100%;min-width:0;display:block}
+.model-stage button{background:var(--model-control);width:42px;height:42px;justify-content:center}
+.model-stage [data-viewer=full]{position:absolute;right:8px;top:8px}
+.model-tools{display:grid;gap:4px;position:absolute;right:8px;bottom:8px}
+.model-pages{border-top:1px solid var(--line);justify-content:center}
+.model-pages input{border:1px solid var(--line);width:54px;height:31px;background:var(--bg);padding:3px}
+.conformer:is(.expanded,:fullscreen){display:flex;flex-direction:column;width:100%;height:100%}
+.conformer.expanded{position:fixed;inset:0;z-index:15}
+body:has(.conformer.expanded){overflow:hidden}
+.conformer:is(.expanded,:fullscreen) .model-body{flex:1;min-height:0}
+.conformer:is(.expanded,:fullscreen) .model-settings{overflow:auto}
+.conformer:is(.expanded,:fullscreen) #model{height:100%;position:absolute;inset:0}
+@container (max-width:580px){
+ .model-body{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}
+ .model-settings{grid-row:2;display:flex;flex-wrap:wrap;gap:0 18px;border:0;border-top:1px solid var(--line);padding:6px 10px}
+ .model-settings div{flex-basis:100%}
+ .model-settings output{display:inline;margin:0 0 0 8px}
+ .model-settings fieldset{margin:4px 0;display:grid;grid-template-columns:1fr 1fr;flex-basis:100%;min-width:0}
+ .model-settings legend{padding:4px 0 0}
+ .model-settings label{min-height:30px}
+ #model{height:clamp(270px,78cqi,370px)}
+ .model-stage button{width:34px;height:34px}
+ .model-bar,.model-pages{padding:3px;justify-content:center;gap:3px}
+ .model-pages button span{display:none}
+ .model-pages button{padding:5px}
+ .model-pages input{width:40px}
+ .model-bar a,.model-bar button{font-size:12px;padding:5px;flex-direction:column;gap:2px}
+}
+@container (max-width:345px){
+ .model-bar a,.model-bar button{padding:5px 2px;font-size:11px}
+ .model-settings{font-size:12px}
+ .model-pages button{padding:3px}
+}
 .figure.planar{display:block;overflow:auto}
 .zoom{display:flex;justify-content:end;gap:4px;margin-top:6px}
 .zoom button{min-width:36px;min-height:32px;border:1px solid var(--line);background:var(--soft)}

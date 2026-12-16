@@ -41,10 +41,31 @@ export function defaultWavelength(wavelength){
   return presets.has(wavelengthKey(wavelength));
 }
 
+// Display only. Keep the input quantity for band selection, preset matching,
+// duplicate checks and saved drawings. Å remains available for input.
+const scales=['km','m','cm','mm','µm','nm','pm','fm'].map(unit=>[unit,Math.log10(units[unit])]);
+const decimal=new Intl.NumberFormat('en',{maximumFractionDigits:2,useGrouping:false});
+export function formatWavelength(wavelength){
+  const key=wavelengthKey(wavelength);
+  if(!key)return wavelength?.unit==='ℓₚ'?wavelength.value+' ℓₚ':'';
+  // Shift the exponent before rounding so small inputs never underflow.
+  const [digits,power]=key.split('e');
+  let i=scales.findIndex(([,exponent])=>+power>=exponent);
+  if(i<0)i=scales.length-1;
+  const shift=+power-scales[i][1];
+  if(shift < -2 || shift >= 6){
+    const rounded=decimal.format(digits);
+    return (rounded==='10'?'1e'+(shift+1):rounded+'e'+shift)+' '+scales[i][0];
+  }
+  const shown=decimal.format(digits+'e'+shift);
+  if(i>0&&+shown>=10**(scales[i-1][1]-scales[i][1]))return '1 '+scales[i-1][0];
+  return shown+' '+scales[i][0];
+}
+
 export function photonAt(value,unit){
   const wavelength={value,unit};
   const nm=value*units[unit];
   const band=nm>1e8?0:nm>=1e6?1:nm>700?2:nm>=400?3:nm>=10?4:nm>=0.01?5:6;
-  const name=presets.get(wavelengthKey(wavelength))??bands[band][0]+' ('+value+' '+unit+')';
+  const name=presets.get(wavelengthKey(wavelength))??bands[band][0]+' ('+formatWavelength(wavelength)+')';
   return {kind:'photon',symbol:'γ',name,category:photonCategory,chargeThirds:0,wavelength};
 }

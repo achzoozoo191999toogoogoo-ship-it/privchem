@@ -2,6 +2,7 @@
 // to this module so a GitHub Pages project path works without a base tag.
 import {largeInfo} from './numbers.js';
 import {drawLarge} from './large-layout.js';
+import {prepareDepiction} from './depiction.js';
 import {unknownMass} from './data/elements.js?v=isotopes5';
 const base = new URL('./vendor/rdkit/', import.meta.url);
 const symbols = ('* H He Li Be B C N O F Ne Na Mg Al Si P S Cl Ar K Ca Sc Ti V Cr Mn Fe Co Ni Cu Zn Ga Ge As Se Br Kr Rb Sr Y Zr Nb Mo Tc Ru Rh Pd Ag Cd In Sn Sb Te I Xe Cs Ba La Ce Pr Nd Pm Sm Eu Gd Tb Dy Ho Er Tm Yb Lu Hf Ta W Re Os Ir Pt Au Hg Tl Pb Bi Po At Rn Fr Ra Ac Th Pa U Np Pu Am Cm Bk Cf Es Fm Md No Lr Rf Db Sg Bh Hs Mt Ds Rg Cn Nh Fl Mc Lv Ts Og').split(' ');
@@ -118,17 +119,19 @@ export async function draw(canvas, smiles, options = {}) {
   const width = Math.round(options.width || canvas.clientWidth || canvas.width || 300);
   const height = Math.round(options.height || canvas.clientHeight || canvas.height || 180);
   const size = Math.min(width, height);
-  const {svg, props} = await inspect(smiles, mol => ({
-    props: properties(mol),
-    svg: mol.get_svg_with_highlights(JSON.stringify({
-      width, height, clearBackground: false, atomColourPalette: options.palette || palette,
+  const {svg, props} = await inspect(smiles, mol => {
+    const props=properties(mol);
+    const layout=prepareDepiction(mol);
+    const svg=mol.get_svg_with_highlights(JSON.stringify({
+      width, height, rotate:layout?.degrees??0, clearBackground: false, atomColourPalette: options.palette || palette,
       bondLineWidth: options.lineWidth ?? Math.max(1, Math.min(2.6, size * 0.011)),
       padding: options.padding ?? 0.075,
       maxFontSize: Math.max(12, Math.min(32, Math.round(size * 0.19))),
       minFontSize: Math.max(5, Math.min(12, Math.round(size * 0.05))),
       fixedBondLength: options.bondLength ?? 58
-    }))
-  }));
+    }));
+    return {svg,props};
+  });
   if (jobs.get(canvas) !== job) return props;
   const url = URL.createObjectURL(new Blob([svg], {type:'image/svg+xml'}));
   try {
