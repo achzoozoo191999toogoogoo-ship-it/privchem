@@ -1,5 +1,5 @@
-import {modernName} from './modern-names.js?v=names14';
-import {parents,expansionFirst,expansionCount,editionIndex,expandedRecord,editionFid,expansionCandidates} from './expansion.js?v=ids2';
+import {modernName} from './modern-names.js?v=names15';
+import {parents,expansionFirst,expansionCount,editionIndex,expandedRecord,editionFid,expansionCandidates} from './expansion.js?v=ring15';
 const {free,stride,particleOffset,keys,delta,groups,formula,setCount,orders,sizeOf,startOf,build,prefixes}=editionIndex;
 const end=expansionFirst+expansionCount;
 const metalNames=new Set('silver potassium sodium lithium caesium rubidium'.split(' '));
@@ -101,7 +101,7 @@ function* scan(raw,q,k){
 }
 
 export async function* findRecords(raw,{signal,batchSize=24}={}){
- const q=modernName(raw.toLowerCase().replace(/\bcesium\b/g,'caesium')),k=compact(q);
+ const q=modernName(raw).toLowerCase().replace(/\bcesium\b/g,'caesium'),k=compact(q);
  let records=[],scanned=0;
  const particle=/^particles?$/.test(q);
  const metal=/^(?:metals?|metal salts?|heavy metals?)$/.test(q)||metalNames.has(q)||/^\[[A-Z][a-z]?\+\]$/.test(raw);

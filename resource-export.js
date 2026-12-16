@@ -1,6 +1,6 @@
 // The source catalog pages run newest first. Export ascending FIDs in
 // bounded windows so a range can be downloaded independently and joined.
-import {FIRST,LAST,page} from './catalog.js?v=ids2';
+import {FIRST,LAST,page} from './catalog.js?v=ring15';
 import {expansionFirst,expansionLast,recordCount} from './fid-ranges.js';
 import {listPublic} from './remote-records.js?v=ids2';
 

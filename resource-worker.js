@@ -1,4 +1,4 @@
-import {exportGzip} from './resource-export.js?v=ids2';
+import {exportGzip} from './resource-export.js?v=ring15';
 
 // Keep at most one pending write. Combine the small chunks emitted by gzip
 // so a large download does not require hundreds of thousands of messages.

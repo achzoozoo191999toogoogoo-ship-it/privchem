@@ -176,7 +176,7 @@ add('Fused heterocycles',[
   ["2H-chromene","C1=Cc2ccccc2OC1"],
   ["4H-chromene","C1=COc2ccccc2C1"],
   ["chromane","c1ccc2c(c1)CCCO2"],
-  ["isochromane","c1ccc2c(c1)CCOC2"],
+  ["3,4-dihydro-1H-isochromene","c1ccc2c(c1)CCOC2",null,["isochromane","isochroman"]],
   ["quinoxaline","c1ccc2nccnc2c1"],
   ["quinazoline","c1ccc2ncncc2c1"],
   ["cinnoline","c1ccc2nnccc2c1"],

@@ -2,8 +2,8 @@
 // window into rows, never materialize millions of decoded molecules at once.
 import manifest from './data/manifest.js';
 import archive from './data/archive.js';
-import {expansionCount,expansionFirst,expandedRecord,searchExpansion} from './expansion.js?v=ids2';
-import {iupacSpelling,normalizeNames,modernName} from './name-spelling.js?v=names14';
+import {expansionCount,expansionFirst,expandedRecord,searchExpansion} from './expansion.js?v=ring15';
+import {iupacSpelling,normalizeNames,modernName} from './name-spelling.js?v=names15';
 
 // The generated range is dense. Public archive records can have gaps below it
 // and remapped IDs above it, so their positions come from the export index.

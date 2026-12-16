@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {COUNT,LAST,get,isExpansionFid,page,randomFid,search} from '../catalog.js';
-import {expansionFirst,expansionCount} from '../expansion.js?v=ids2';
+import {expansionFirst,expansionCount} from '../expansion.js?v=ring15';
 import {oldToCurrent} from '../fid-ranges.js';
 
 const first=10_317_806,last=156_317_805;

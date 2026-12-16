@@ -21,7 +21,7 @@ export default [
  ["C1=C{}c2cc{}cc{}c2OC1{}",[4,6,8,2],"2H-chromene"],
  ["C1=C{}Oc2c{}cc{}cc2C1{}",[2,8,6,4],"4H-chromene"],
  ["c1{}cc{}c2c(c1)C{}CC{}O2",[6,8,4,2],"chromane"],
- ["c1{}cc{}c2c(c1)C{}COC2{}",[6,8,4,1],"isochromane"],
+ ["c1{}cc{}c2c(c1)C{}COC2{}",[6,8,4,1],"3,4-dihydro-1H-isochromene"],
  ["c1{}cc{}c2nc{}ncc2c1{}",[6,8,2,5],"quinazoline"],
  ["c1{}cc{}c2nnc{}cc2c1{}",[6,8,3,5],"cinnoline"],
  ["c1{}c{}nc2nc{}nc{}c2n1",[6,7,2,4],"pteridine"],

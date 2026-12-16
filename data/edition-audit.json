@@ -45,13 +45,13 @@
   },
   "format": "Each SHA-256 hashes UTF-8 rows by ascending rank within a parent. Fields are FID, SMILES, formula, name, particle ID (empty if absent), separated by tabs, followed by LF.",
   "sources": {
-    "expansion.js": "04437d82c2230286d620f87a3cc43b2aa08529acab38dab209f0c9ebfce6bb6b",
+    "expansion.js": "439c7ae61f084a1aa4a9d6fb93de2e876c77a278570bd05acdc5cf771ab53b87",
     "fid-ranges.js": "85ffad7544dbd288599c317804afa75bf9524892be99cffda9bab6fbefa17362",
-    "data/expansion-templates.js": "b1343ebc0a439c253e535c17e4df4d87e174b30cda23e1500cc90a98419e4dfb",
+    "data/expansion-templates.js": "64225cfa4d1cb3065b9081733b827785f573163aa614084bd109aaab554cfd04",
     "data/edition-formulas.js": "7596a0e27c54a22b569b36564bdbf88f32f9d4fbabd2aa3e35e31ac2f4552f77",
     "data/edition-sets.js": "fd735b4a3c1f59d46e42c2e0c4d9fad391e25893583f8203531e1de1ec32a945",
     "data/chain-parents.js": "5e97a3729762d18aa34cf5a79250efb89b1af0683e15bffe9298a67001ef3826",
-    "data/ring-parents.js": "f0c5409c55c320a660149503520b907545b492e3fdd580ceda297e81862db08b",
+    "data/ring-parents.js": "38dd494ab7302d37d4727123f60b830e55fbe8ae5c8c9fc4df72c5c7cce67886",
     "data/polycycles.js": "f9fdd4779736142dc7d44c0a1046b02d608dc01e9e520d5d8ab2783258b2dce9",
     "data/particles.js": "1db17b8de20eb707f6a82befe32b26d235ed370595f959c628f6296e7da6e011",
     "data/elements.js": "91fffdace9d8df7a9104dc5a8ace824eae4ca3367feb521a8bb8ff8e7164a460",
@@ -175,7 +175,7 @@
       "parentIndex": 16,
       "family": "carbocycles",
       "rows": 1000000,
-      "sha256": "2635b2df92fbd7c758eeb20062e4803fd4e0b42712c58182c34989ae6fe67f2c",
+      "sha256": "42764ddaa925982b28ba5894ab84c6b2fbeb53202dc46588c4fcdf75b239a888",
       "particleCount": 137
     },
     {

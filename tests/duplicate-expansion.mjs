@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {registerHooks} from 'node:module';
 import init from '../vendor/rdkit/RDKit_minimal.js';
-import {expandedRecord,expansionFirst,expansionCount,parents,editionIndex} from '../expansion.js?v=ids2';
+import {expandedRecord,expansionFirst,expansionCount,parents,editionIndex} from '../expansion.js?v=ring15';
 import {properties} from '../molecule.js';
 
 // Run the real duplicate checker offline. Never send test structures to a

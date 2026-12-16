@@ -1,4 +1,4 @@
-import {FIRST,LAST,page} from './catalog.js?v=ids2';
+import {FIRST,LAST,page} from './catalog.js?v=ring15';
 import {listPublic} from './remote-records.js?v=ids2';
 import {expansionFirst,expansionLast,missingFid,recordCount} from './fid-ranges.js';
 

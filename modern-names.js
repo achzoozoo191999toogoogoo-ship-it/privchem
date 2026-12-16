@@ -173,6 +173,12 @@ function hydrogenNames(name){
 
 export function modernName(name){
  if(typeof name!=='string')return name;
+ // CID 96266. The numeric parent needs a separator after substituents.
+ // Only match a complete parent ending so isochroman-1-one stays distinct.
+ if(/isochroman/i.test(name)){
+  name=name.replace(/-?isochromane?(?=\s*(?:;|$))/gi,(_,i,s)=>
+   (i&&!/[\s;]/.test(s[i-1])?'-':'')+'3,4-dihydro-1H-isochromene');
+ }
  // PubChem CIDs 68108 and 9217. Only change a complete parent ending,
  // including in a substituted parent. Keep stems such as phenoxathiin-2-yl.
  if(/isocoumarin|phenoxathiin|1H-isochromen/i.test(name)){

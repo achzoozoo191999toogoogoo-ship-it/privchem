@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {gunzipSync} from 'node:zlib';
-import {get,LAST} from '../catalog.js?v=ids2';
+import {get,LAST} from '../catalog.js?v=ring15';
 import {expansionFirst as start,expansionLast as end,recordCount} from '../fid-ranges.js';
 import {exportRows,exportGzip,purifiedName} from '../resource-export.js';
 

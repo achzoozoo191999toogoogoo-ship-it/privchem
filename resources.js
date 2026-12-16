@@ -1,5 +1,5 @@
 import {fmt,icon} from './common.js';
-import {latestFid} from './catalog-list.js';
+import {latestFid} from './catalog-list.js?v=ring15';
 import {expansionFirst,expansionLast,recordCount} from './fid-ranges.js';
 
 const files=[
@@ -113,7 +113,7 @@ export async function renderResources(root,signal){
    sink=await output(name,rows);
    if(cancelled)throw new DOMException('Cancelled','AbortError');
    addEventListener('beforeunload',preventClose);
-   worker=new Worker(new URL('./resource-worker.js?v=ids2',import.meta.url),{type:'module'});
+   worker=new Worker(new URL('./resource-worker.js?v=ring15',import.meta.url),{type:'module'});
    await new Promise((resolve,reject)=>{
     stop=reject;
     worker.onerror=()=>reject(Error('The export worker could not start. Reload this page and try again.'));

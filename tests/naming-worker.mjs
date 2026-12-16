@@ -59,6 +59,28 @@ for(const [alias,name,key] of [
 assert.equal(modernName('1H-isochromen-1-one'),'isochromen-1-one');
 assert.equal(modernName('3-(phenoxathiin-2-yl)isocoumarin'),'3-(phenoxathiin-2-yl)isochromen-1-one');
 assert.equal(modernName('phenoxathiin-5-oxide'),'phenoxathiin-5-oxide');
+// PubChem CID 96266 and a substituted ring (CID 14530780).
+const isochromene='3,4-dihydro-1H-isochromene';
+const parentSmiles=(await parse(isochromene)).smiles;
+const parentMol=rd.get_mol(parentSmiles);
+try{assert.equal(rd.get_inchikey_for_inchi(parentMol.get_inchi()),'HEBMCVBCEDMUOF-UHFFFAOYSA-N');}
+finally{parentMol.delete();}
+assert.equal((await calculate(parentSmiles)).systematicName,isochromene);
+for(const alias of ['isochromane','isochroman']){
+ assert.equal(canonical((await parse(alias)).smiles),canonical(parentSmiles));
+ assert.ok(searchNames(alias).includes(isochromene));
+ assert.ok(searchNames(isochromene).includes(alias));
+ const old='6-methoxy'+alias,current='6-methoxy-'+isochromene;
+ assert.equal(modernName(old),current);
+ assert.equal(modernName(current),current);
+ assert.equal(canonical((await parse(old)).smiles),canonical((await parse(current)).smiles));
+ const record={name:'Custom title',systematicName:old+';argon'};
+ assert.ok(normalizeNames(record));
+ assert.equal(record.name,'Custom title');
+ assert.equal(record.systematicName,current+';argon');
+}
+assert.equal(modernName('4-(pyrrolidin-2-yl)isochromane'),'4-(pyrrolidin-2-yl)-'+isochromene);
+for(const term of ['isochroman-1-one','isochroman-4-yl','chromane'])assert.equal(modernName(term),term);
 const input='argon;propylquinolinecarbonylpiperazinecarboxylate;propylpiperazinecarboxylate;propylquinolinecarbonylpiperazinecarboxylate;propylmethylpiperazinecarboxylate';
 const {smiles}=await parse(input);
 const {systematicName}=await calculate(canonical(smiles));
