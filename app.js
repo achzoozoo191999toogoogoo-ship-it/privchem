@@ -26,7 +26,7 @@ function home(){
  '<p><strong>Browse collections</strong><br>'+collectionLinks+'</p>'+
  '<div class="resources">'+links.map(([glyph,title,items])=>'<section><div class="pic">'+icon(glyph,46)+'</div><div><h3>'+title+'</h3>'+items.map(([name,href])=>'<a href="'+(typeof href==='number'?routeID({fid:href}):'#'+href)+'">'+name+'</a>').join('')+'</div></section>').join('')+'</div></div>'+
  '<aside><a href="#explore"><strong id="total">'+fmt(COUNT)+'</strong>Compounds</a>'+
- '<a href="#search/Expansion"><strong>146,000,000</strong>Expansion records</a><a href="#search/Particles"><strong>20,000</strong>Particle combinations in the expansion</a></aside></section>';
+ '<a href="#search/Expansion"><strong>146,000,000</strong>Expansion records</a></aside></section>';
  const total=$('#total');
  countPublic({signal:controller.signal}).then(n=>{total.textContent=fmt(COUNT+n);}).catch(()=>{});
 }

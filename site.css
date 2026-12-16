@@ -233,7 +233,6 @@ footer .brand{margin-right:auto}
  .home .tools{margin-top:32px}
  .intro{display:block}
  .intro aside{display:grid;grid-template-columns:1fr 1fr;gap:20px}
- .intro aside a:first-child{grid-column:1/-1}
  .intro aside a+a{margin:0}
  .list .card{grid-template-columns:140px 1fr;column-gap:15px}
  #mast.home{background-image:linear-gradient(#4b160064,#4b160099),url('./chemistry.svg')}
