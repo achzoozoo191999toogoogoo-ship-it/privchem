@@ -2,16 +2,17 @@
 // Compositional names do not specify connectivity or stereochemistry. For
 // fictional elements, use the drawn inventory without inventing hydrogens.
 import {elements} from './data/elements.js?v=isotopes3';
+import {multiplier} from './numbers.js';
 const atoms=new Map(elements.map(e=>[e.number,e]));
 const names=new Map(elements.map(e=>[e.symbol,e.number]).reverse());
-const prefix='- - di tri tetra penta hexa hepta octa nona deca undeca dodeca trideca tetradeca pentadeca hexadeca heptadeca octadeca nonadeca icosa henicosa docosa tricosa tetracosa pentacosa hexacosa heptacosa octacosa nonacosa triaconta'.split(' ');
 const ide={H:'hydride',B:'boride',C:'carbide',N:'nitride',O:'oxide',F:'fluoride',
  Si:'silicide',P:'phosphide',S:'sulfide',Cl:'chloride',Ge:'germanide',As:'arsenide',
  Se:'selenide',Br:'bromide',Sb:'antimonide',Te:'telluride',I:'iodide',At:'astatide'};
 const sequence='B Ge Si C Sb As P N H Te Se S At I Br Cl O F'.split(' ');
 function quantity(n,base){
  if(n===1)return base;
- return prefix[n]?prefix[n]+base:n+' × '+base;
+ const prefix=multiplier(n);
+ return prefix?prefix+base:n+' × '+base;
 }
 function describe(items){
  let charge=0;
@@ -27,7 +28,7 @@ function describe(items){
  const list=[...groups.values()].sort((a,b)=>sequence.indexOf(a.symbol)-sequence.indexOf(b.symbol)||a.number-b.number||String(a.label).localeCompare(String(b.label)));
  if(!list.length)return null;
  const suffix=charge?'('+Math.abs(charge)+(charge>0?'+':'−')+')':'';
- const simple=list.every(e=>!e.label&&e.number<=118&&e.count<prefix.length);
+ const simple=list.every(e=>!e.label&&e.number<=118&&multiplier(e.count)!=null);
  const last=list.at(-1);
  if(simple&&list.length===1&&(!charge||charge>0||ide[last.symbol])){
   return {name:quantity(last.count,charge<0?ide[last.symbol]:last.name)+suffix,kind:'Compositional name'};

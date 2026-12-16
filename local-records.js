@@ -42,6 +42,8 @@ function updateLabels(r){
     let name=p.name;
     if(p.kind==='cosmic-ray')name='cosmic rays';
     if(p.kind==='planck-ray')name='planck rays';
+    if(p.kind==='caloric-ray')name='caloric rays';
+    if(p.kind==='n-ray')name='n-rays';
     if(p.kind==='photon'&&w?.value>0&&Object.hasOwn(units,w.unit)){
       name=photonAt(w.value,w.unit).name;
       p.category=photonCategory;
@@ -141,7 +143,7 @@ export function linkDraft(record,fid){
 export function storeName(record,fields){
   const rows=load(),item=current(rows,record);
   if(!item)return null;
-  for(const key of ['systematicName','systematicNameSource','pubchemNameCid','componentName','componentNameSource']){
+  for(const key of ['systematicName','systematicNameSource','pubchemNameCid','componentName','componentNameSource','composition']){
     if(Object.hasOwn(fields,key))item[key]=fields[key];
   }
   localStorage.setItem(listKey,JSON.stringify(rows));

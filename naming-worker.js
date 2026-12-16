@@ -39,7 +39,7 @@ function toGraph(mol,elements){
  const stereo=JSON.parse(mol.get_stereo_tags());
  const atoms=data.atoms.map(a=>{
   const t={...defaults.atom,...a};
-  return {el:elements[t.z-1]?.symbol,charge:t.chg||0,h:t.impHs||0,iso:t.isotope||undefined};
+  return {el:elements[t.z-1]?.symbol,charge:t.chg||0,h:t.impHs||0,iso:t.isotope||undefined,rad:t.nRad||0};
  });
  const bonds=data.bonds.map(b=>({a:b.atoms[0],b:b.atoms[1],order:b.bo??defaults.bond.bo}));
  for(const [i,value] of stereo.CIP_atoms||[]){
@@ -49,7 +49,7 @@ function toGraph(mol,elements){
   const bond=bonds.find(b=>b.a===i&&b.b===j||b.b===i&&b.a===j);
   if(bond&&/^\([EZ]\)$/.test(value))bond.cip=value[1];
  }
- return {atoms,bonds};
+ return {atoms,bonds,rings:data.extensions?.find(e=>e.atomRings)?.atomRings||[]};
 }
 const verified='Octet Draw · structure checked with OPSIN and RDKit';
 const exclusive='PrivChem naming convention';
@@ -64,6 +64,11 @@ async function compute({smiles,diagram,input}){
  const coordination=s=>coord.coordinationName(rd,s);
  const particles=Array.isArray(diagram?.particles)?diagram.particles.map(p=>p.name):[];
  if(!input&&!smiles&&!diagram?.atoms?.length)return particles.length?asGame(particles.join(';'),parts):{};
+ const {largeStructure,largeInfo}=await load('numbers.js');
+ if(input){
+  const parsed=largeStructure(input);
+  if(parsed)return parsed;
+ }
  // Older particle drawings stored only Cartesian atoms and bonds.
  if(!smiles&&diagram?.atoms?.length&&diagram.atoms.every(a=>a.element<=118)){
   const {smilesFor}=await load('sketch-smiles.js');
@@ -78,31 +83,56 @@ async function compute({smiles,diagram,input}){
   const metal=coordination(s);
   if(metal)return asName(metal,'PrivChem · coordination and ion rules');
  };
- const mixed=hit=>particles.length?asGame([hit.systematicName||hit.componentName,...particles].sort().join(';'),hit.componentNameSource||parts):hit;
- const known=smiles&&!input&&special(smiles);
+ const mixed=hit=>particles.length&&!hit.composition?asGame([hit.systematicName||hit.componentName,...particles].sort().join(';'),hit.componentNameSource||parts):hit;
+ const numerical=s=>{
+  const info=largeInfo(s);
+  return info&&asName(info.name,'PrivChem · numerical prefixes and carbon backbone');
+ };
+ const known=smiles&&!input&&(numerical(smiles)||special(smiles));
  if(known)return mixed(known);
+ const {heterocycleName,heterocycleSmiles}=await load('heterocycles.js');
  if(input){
-  const s=cages.cageSmiles(input)||coord.coordinationSmiles(rd,input);
+  const s=cages.cageSmiles(input)||coord.coordinationSmiles(rd,input)||heterocycleSmiles(rd,input);
   if(s)return {smiles:s};
  }
  const parse=await (parser??=initParser());
+ const porTools={parse,elements,inspect:(s,fn)=>withMol(rd,s,m=>fn(m,toGraph(m,elements)))};
+ const {porphyrinName,porphyrinSmiles}=await load('porphyrin.js');
  const {lookupFragment,readFragment}=await load('fragment-names.js');
  if(input){
   const read=name=>{
-   const s=cages.cageSmiles(name)||coord.coordinationSmiles(rd,name)||readFragment(name);
+   if(name.startsWith('[μ-')){
+    const structure=porphyrinSmiles(name,porTools);
+    if(structure)return {smiles:structure};
+   }
+   const large=largeStructure(name);
+   if(large)return large;
+   const s=cages.cageSmiles(name)||coord.coordinationSmiles(rd,name)||readFragment(name)||heterocycleSmiles(rd,name);
    if(s)return {smiles:s};
    const game=extended.parseExtendedName(name,parse,rd);
    if(game)return game;
    const parsed=parse(name);
    return parsed?{smiles:parsed}:null;
   };
-  const {default:library}=await load('data/particles.js');
+  const {default:library,rays}=await load('data/particles.js');
+  const {photonAt,units}=await load('data/photons.js');
+  const norm=s=>s.trim().toLowerCase().replace(/[‐‑–−]/g,'-');
   const fragments=input.split(';').map(x=>x.trim());
   const free=[],structures=[];
   for(const term of fragments){
    if(!term)return null;
-   const p=library.find(e=>e.name===term.toLowerCase());
-   if(p)free.push({name:p.name,kind:p.wavelength&&!p.fixed?'photon':p.id,symbol:p.symbol,category:p.category,chargeThirds:p.chargeThirds,wavelength:p.wavelength});
+   const wave=term.match(/^(.+?)\s*\(([\d.]+(?:e[+-]?\d+)?)\s*([a-zµÅ]+)\)$/i);
+   const key=norm(wave?wave[1]:term);
+   const matching=rays.filter(e=>e.aliases?.some(a=>norm(a)===key));
+   const p=library.find(e=>norm(e.name)===key)||(matching.length===1&&matching[0]);
+   if(wave&&p&&(p.wavelength&&!p.fixed||p.id==='photon')){
+    const value=Number(wave[2]),unit=wave[3];
+    if(!Object.hasOwn(units,unit)||!(value>0)||!Number.isFinite(value))return null;
+    free.push(photonAt(value,unit));
+   }
+   else if(wave)structures.push(term);
+   else if(p?.wavelength&&!p.fixed)free.push(photonAt(p.wavelength.value,p.wavelength.unit));
+   else if(p)free.push({name:p.name,kind:p.id,symbol:p.symbol,category:p.category,chargeThirds:p.chargeThirds,wavelength:p.wavelength});
    else structures.push(term);
   }
   if(!free.length){
@@ -113,7 +143,7 @@ async function compute({smiles,diagram,input}){
   if(parsed.some(r=>!r))return null;
   if(parsed.length===1&&parsed[0].diagram)return {...parsed[0],free};
   if(!parsed.every(r=>r.smiles))return null;
-  return {smiles:parsed.map(r=>r.smiles).join('.'),free};
+  return {smiles:parsed.map(r=>r.smiles).join('.'),free,note:parsed.map(r=>r.note).filter(Boolean).join(' ')};
  }
  octet??=initOctet();
  const {graphCandidates}=await load('graph-fallback.js');
@@ -132,10 +162,18 @@ async function compute({smiles,diagram,input}){
  };
  const identify=(s,d)=>{
   if(s==='[CH2]')return asName('methanediyl','PrivChem · exact radical structure');
-  const known=s&&s!==smiles&&special(s);
+  const known=s&&s!==smiles&&(numerical(s)||special(s));
   if(known)return known;
   const fragment=s&&lookupFragment(rd,s);
   if(fragment)return fragment;
+  const ring=s&&heterocycleName(rd,s);
+  if(ring)return asName(ring,'PrivChem · Hantzsch–Widman ring rules');
+  if(s?.length>=24&&!s.includes('.')&&(s.match(/[nN]/g)||[]).length>=4){
+   const porphyrin=porTools.inspect(s,(mol,graph)=>porphyrinName(mol,graph,porTools));
+   if(porphyrin)return porphyrin.startsWith('[μ-')?
+    asGame(porphyrin,'PrivChem · porphyrin ligand and explicit metal bridge checked against the structure'):
+    asName(porphyrin,'PrivChem · porphyrin checked with OPSIN and RDKit');
+  }
   const game=extended.extendedName({smiles:s,diagram:d&&{...d,particles:[]}},rd,standard);
   if(game)return asGame(game);
   const name=standard(s);
@@ -152,13 +190,12 @@ async function compute({smiles,diagram,input}){
  let hit=identify(smiles,diagram);
  if(!hit){
   const {fromMol,separate}=await load('composition.js');
-  const composition=info=>info&&asGame(info.name,info.kind+' · composition only, connectivity unspecified');
+  const composition=info=>info&&{composition:info.name};
   const join=arr=>{
    if(!arr.length||!arr.every(Boolean))return null;
    if(arr.length===1)return arr[0];
-   const partial=arr.some(c=>c.componentNameSource?.includes('composition only'));
-   return asGame(arr.map(c=>c.systematicName||c.componentName).sort().join(';'),
-    partial?'PrivChem · includes composition only for unresolved structures':parts);
+   const text=arr.map(c=>c.systematicName||c.componentName||c.composition).sort().join(';');
+   return arr.some(c=>c.composition)?{composition:text}:asGame(text,parts);
   };
   if(smiles){
    hit=join(smiles.split('.').map(s=>(s!==smiles&&identify(s))||composition(withMol(rd,s,fromMol))));

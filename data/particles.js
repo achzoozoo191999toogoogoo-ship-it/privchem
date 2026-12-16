@@ -10,7 +10,8 @@
 // Symbols include informal drawing abbreviations, e.g. Sph and Eɢ. Identify by ID.
 // Charge in thirds of e, omitted when unspecified or model dependent.
 import {elements} from './elements.js';
-import {photons} from './photons.js';
+import {photons} from './photons.js?v=rays1';
+import additionalRays from './rays.js?v=rays1';
 
 // Use the same ID and overbar convention as the original particle drawings.
 // The PrivChem anti-element series ends at galileum, atomic number 120.
@@ -29,7 +30,7 @@ const planckRay={id:'planck-ray',name:'planck rays',symbol:'γₚ',category:'Fic
   aliases:['planck ray','planck photon','planck length','planck radiation','planck scale photon'],
   chargeThirds:0,wavelength:{value:1,unit:'ℓₚ'},fixed:true,
   description:'Fictional photon with a wavelength of one Planck length (about 1.62 × 10⁻³⁵ m).'};
-export const rays=[cosmicRay,planckRay,...photons];
+export const rays=[cosmicRay,planckRay,...photons,...additionalRays];
 
 export default [
   ...antiElements,
@@ -170,7 +171,6 @@ export default [
   {"id":"bright-exciton","name":"bright exciton","symbol":"Xʙ","category":"Quasiparticle or collective excitation","chargeThirds":0},
   {"id":"bright-soliton","name":"bright soliton","symbol":"Solʙ","category":"Quasiparticle or collective excitation"},
   {"id":"bulk-plasmon","name":"bulk plasmon","symbol":"BPl","category":"Quasiparticle or collective excitation"},
-  {"id":"caloric-ray","name":"caloric ray","symbol":"Cr","category":"Historical or proposed interpretation","aliases":["caloric rays"]},
   {"id":"cavity-polariton","name":"cavity polariton","symbol":"CP","category":"Quasiparticle or collective excitation"},
   {"id":"chameleon","name":"chameleon","symbol":"χ","category":"Dark energy candidate","aliases":["chameleon particle"]},
   {"id":"charged-higgs-minus","name":"charged higgs minus","symbol":"H−","category":"Hypothetical particle","chargeThirds":-3,"aliases":["negative charged higgs"]},
@@ -354,7 +354,6 @@ export default [
   {"id":"muonic-deuterium","name":"muonic deuterium","symbol":"μD","category":"Bound state","chargeThirds":0},
   {"id":"muonic-hydrogen","name":"muonic hydrogen","symbol":"μH","category":"Bound state","chargeThirds":0},
   {"id":"muonium","name":"muonium","symbol":"Mu","category":"Bound state","chargeThirds":0},
-  {"id":"n-ray","name":"n-ray","symbol":"Nr","category":"Historical or proposed interpretation","aliases":["n ray","n-rays"]},
   {"id":"b-minus","name":"negative b meson","symbol":"B−","category":"Meson","chargeThirds":-3,"aliases":["B−","b−"]},
   {"id":"b-star-minus","name":"negative b star meson","symbol":"B*−","category":"Meson","chargeThirds":-3,"aliases":["B*−","b star−"]},
   {"id":"chargino-minus","name":"negative chargino","symbol":"χ̃−","category":"Hypothetical superpartner","chargeThirds":-3,"aliases":["chargino-"]},

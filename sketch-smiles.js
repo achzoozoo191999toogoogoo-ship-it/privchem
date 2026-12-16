@@ -1,5 +1,8 @@
 // Molfile exchange lets RDKit handle implicit hydrogens, aromaticity and ring closures.
+import {largeSketchSmiles} from './numbers.js';
 export function smilesFor(rd,{atoms,bonds}) {
+  const large=atoms.length>=100&&largeSketchSmiles({atoms,bonds});
+  if(large)return large;
   const lines=['PrivChem','     RDKit          2D','','  0  0  0  0  0  0  0  0  0  0999 V3000'];
   const row = (...tokens)=>lines.push('M  V30 '+tokens.join(' '));
   row('BEGIN CTAB');

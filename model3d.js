@@ -1,6 +1,8 @@
 // An approximate geometry, built entirely in the browser. RDKit supplies the
 // molecular graph and a 2D seed. The relaxed model is never a measured conformer.
 import {preload} from './molecule.js';
+import {largeInfo} from './numbers.js';
+import {largeSketch} from './large-layout.js';
 
 const colors = {1:0xf5f7ff,5:0xf9ad93,6:0x485466,7:0x3267f5,8:0xff3833,9:0x75dd50,
   11:0x9c65ed,12:0x8ee435,14:0xdca771,15:0xff8a21,16:0xffd72c,17:0x39c842,
@@ -83,7 +85,7 @@ function geometry(mol) {
     const linear=links.length===2 && (pi.some(e=>e.order===3)||pi.length===2&&pi.every(e=>e.order===2));
     if (linear) straight.push(p);
     const amide=p.num===7&&links.some(e=>e.to.links.some(x=>x.order===2&&x.to.num===8));
-    const trigonal=links.length<=3 && (pi.length || amide || p.num===5 || p.num===6&&links.length===3);
+    const trigonal=links.length<=3 && (pi.length || amide || p.num===5 || p.num===6&&links.length===3&&!mol.implicitH);
     const squarePlanar=links.length===4 && [46,78,79].includes(p.num);
     const cos=linear?-1:trigonal?-.5:links.length>4?0:p.num===8?-.25:p.num===7&&links.length===3?-.29:-1/3;
     for (let i=0;i<links.length;i++) for (let j=0;j<i;j++) {
@@ -385,6 +387,19 @@ function viewer(canvas, model, label) {
 
 export async function renderModel(canvas,smiles,label) {
   if (!smiles || /[\s|*>]/.test(smiles)) throw new Error('A molecular SMILES is required.');
+  const large=largeInfo(smiles);
+  if(large?.heavyAtoms>=100){
+    // Seed the existing 3D solver directly for long chains and macrocycles.
+    // Keep hydrogen implicit so the viewer scales to thousands of carbons.
+    const {atoms,bonds}=largeSketch(large);
+    const atomic={C:6,F:9,Cl:17,Br:35,I:53};
+    const model=geometry({
+      atoms:atoms.map(a=>({z:atomic[a.symbol]})),
+      bonds:bonds.map(b=>({atoms:[b.a,b.b],bo:b.order})),
+      conformers:[{coords:atoms.map(a=>[(a.x-260)/32,(155-a.y)/32])}],implicitH:true
+    });
+    return viewer(canvas,model,label);
+  }
   const rd=await preload();
   let mol,model;
   try {

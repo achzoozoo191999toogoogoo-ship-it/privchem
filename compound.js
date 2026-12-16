@@ -15,7 +15,7 @@ const row=(label,value)=>value==null||value===''?'':'<tr><th scope="row">'+esc(l
 const colors={pubchem:'PubChem',orthonym:'Orthonym',openclatura:'OpenClatura',fullerene:'PrivChem fullerene nomenclature',components:'PrivChem naming convention'};
 function naming(r){
  if(r.systematicName)return {name:r.systematicName,source:colors[r.systematicNameSource]||r.systematicNameSource||'PrivChem',cid:r.pubchemNameCid};
- if(r.componentName)return {name:r.componentName,source:r.published?'Community submission · PrivChem convention or composition only':
+ if(r.componentName)return {name:r.componentName,source:r.published?'Community submission · PrivChem naming convention':
   (/component list/i.test(r.componentNameSource)||!r.componentNameSource?'PrivChem naming convention':r.componentNameSource),custom:true};
  if(r.local||r.published||r.robloxFid)return {};
  return {name:r.name,source:r.source==='OPSIN'?'PrivChem metal salt, checked with OPSIN':r.source==='OpenClatura'?'OpenClatura, checked with OPSIN':'PrivChem structure template'};
@@ -30,11 +30,14 @@ function item(slug,title,value,source){
  return section(4,slug,title)+'<div class="value"><span>'+esc(value)+'</span><button title="Copy" aria-label="Copy '+esc(title)+'" data-copy>'+icon('copy')+'</button></div><p class="source">'+esc(source)+'</p>';
 }
 function nameHTML(data){
- return data.name?item('IUPAC-Name','2.1.1 IUPAC Name',data.name,data.source)+(data.cid?'<a class="source-link" rel="noreferrer" href="https://pubchem.ncbi.nlm.nih.gov/compound/'+Number(data.cid)+'">PubChem CID '+Number(data.cid)+'</a>':''):
+ return data.name?item('IUPAC-Name','2.1.1 '+nameLabel(data),data.name,data.source)+(data.cid?'<a class="source-link" rel="noreferrer" href="https://pubchem.ncbi.nlm.nih.gov/compound/'+Number(data.cid)+'">PubChem CID '+Number(data.cid)+'</a>':''):
  section(4,'IUPAC-Name','2.1.1 IUPAC Name')+'<p>'+esc(data.message||noName)+'</p>';
 }
+const nameLabel=data=>data.custom&&data.name?.includes('porphyrinato-κ')?'PrivChem Systematic Name':'IUPAC Name';
 function updateName(data){
  $('#name-details').innerHTML=nameHTML(data);
+ $('#name-value').closest('tr').querySelector('th').textContent=nameLabel(data);
+ $('.toc a.sub').textContent='2.1.1 '+nameLabel(data);
  $('#name-value').textContent=data.name||'Name unavailable';
  $('#name-credit').textContent=data.source||'';
 }
@@ -88,8 +91,9 @@ async function display(r){
  '<div class="figure planar"><canvas id="structure"></canvas></div><div class="zoom"><button id="out" title="Zoom out" aria-label="Zoom out">−</button><button id="reset" title="Fit structure">Fit</button><button id="in" title="Zoom in" aria-label="Zoom in">+</button></div><p class="source" id="diagram-note"></p>'+
  (chemical?'<div class="model">'+section(3,'Structure-3D','1.2 3D Model')+'<div class="figure"><canvas id="model"></canvas></div><p class="source">Approximate geometry calculated in your browser. Drag to rotate, click and scroll to zoom, or double-click to reset.</p></div>':'')+
  section(2,...sections[2])+section(3,'Computed-Descriptors','2.1 Computed Descriptors')+
- '<div id="name-details"></div>'+(chemical&&(!name.name||name.source?.includes('composition only'))?'<div id="online"><button id="lookup-name" class="secondary">Look up IUPAC name</button><p class="source">Sends this structure’s InChIKey to PubChem.</p><p role="status"></p></div>':'')+
+ '<div id="name-details"></div>'+(chemical&&(!name.name||name.custom)?'<div id="online"><button id="lookup-name" class="secondary">Look up IUPAC name</button><p class="source">Sends this structure’s InChIKey to PubChem.</p><p role="status"></p></div>':'')+
  '<div id="identifiers"></div>'+section(3,'Molecular-Formula','2.2 Molecular Formula')+'<p>'+ (formula(r.formula)||esc(r.particleComposition)||'No chemical formula recorded')+'</p>'+
+ (r.composition&&!name.name?item('Composition','Elemental composition',r.composition,'Atom counts only. The structure is shown above.'):'')+
  (r.inventory&&r.inventory!==r.formula?'<p class="source">Original drawing inventory · '+formula(r.inventory)+'</p>':'')+
  (aliases.length?section(3,'Other-Names','2.3 Other Names')+'<p>'+aliases.map(esc).join('<br>')+'</p>':'')+
  section(2,...sections[3])+section(3,'Computed-Properties',chemical?'3.1 Computed Properties':'3.1 Recorded Properties')+
@@ -132,7 +136,7 @@ async function display(r){
    const {lookupName}=await import('./local-namer.js');
    const hit=await lookupName(r.smiles);
    if(!hit){msg.textContent='No exact match with a systematic name was found.';return;}
-   Object.assign(name,hit);updateName(name);$('#provenance').textContent=name.source;$('#online').remove();
+   Object.assign(name,hit,{custom:false});updateName(name);$('#provenance').textContent=name.source;$('#online').remove();
    if(local&&canEdit(r))storeName(r,{systematicName:hit.name,systematicNameSource:hit.source,pubchemNameCid:hit.cid});
   }catch{msg.textContent='The name lookup failed. Try again later.';}finally{b.disabled=false;}
  };
@@ -149,7 +153,7 @@ async function display(r){
   if(!chemical)throw Error();
   info=await draw(large,r.smiles,{label:title,lineWidth:2.3});
   await draw(thumb,r.smiles,{label:title,lineWidth:1.2,padding:.035});
-  $('#diagram-note').textContent=r.derived?'2D depiction from drawing connectivity with inferred hydrogens.':'2D depiction calculated from SMILES by RDKit.';
+  $('#diagram-note').textContent=info.large?'2D structure drawn from the carbon backbone by PrivChem.':r.derived?'2D depiction from drawing connectivity with inferred hydrogens.':'2D depiction calculated from SMILES by RDKit.';
  }catch{
   if(!drawDiagram(large,r.diagram,title)){large.replaceWith('No structure on file');thumb.parentElement.replaceWith('No structure on file');}
   else{drawDiagram(thumb,r.diagram,title);$('#diagram-note').textContent=local?'Original drawing saved in this browser.':r.published?'Original drawing published on PrivChem.':'Drawing as saved in PrivChem on Roblox.';}
@@ -161,6 +165,7 @@ async function display(r){
  }
  if(info&&chemical){
   try{ids=await identifiers(r.smiles);}catch{}
+  if(info.large)$('#model').parentElement.nextElementSibling.prepend('Hydrogens are implicit in this large model. ');
   import('./model3d.js').then(async({renderModel})=>{
    await renderModel($('#model'),r.smiles,title);
    const small=$('#model-thumb');small.width=240;small.height=240;
@@ -171,9 +176,10 @@ async function display(r){
  }else document.querySelectorAll('.model').forEach(el=>el.hidden=true);
  if(r.unknownMass&&info){delete info.weight;delete info.exactMass;}
  $('#weight').parentElement.parentElement.hidden=!Number.isFinite(info?.weight);
- if(Number.isFinite(info?.weight))$('#weight').innerHTML=info.weight.toFixed(3)+' g/mol<small>Computed by RDKit</small>';
+ const engine=info?.large?'PrivChem':'RDKit';
+ if(Number.isFinite(info?.weight))$('#weight').innerHTML=info.weight.toFixed(3)+' g/mol<small>Computed by '+engine+'</small>';
  const props=propertyRows(info,r);
- $('#properties').innerHTML=props?'<table class="data"><tbody>'+props+'</tbody></table>'+(info?'<p class="source">Calculated locally by RDKit'+(r.derived?' using inferred hydrogens':'')+'.</p>':''):'No computed molecular properties are available for this record.';
+ $('#properties').innerHTML=props?'<table class="data"><tbody>'+props+'</tbody></table>'+(info?'<p class="source">Calculated locally by '+engine+(r.derived?' using inferred hydrogens':'')+'.</p>':''):'No computed molecular properties are available for this record.';
  $('#identifiers').innerHTML=item('InChI','2.1.2 InChI',ids.inchi||r.inchi,ids.inchi?'Calculated by RDKit':origin(r))+
  item('InChIKey','2.1.3 InChIKey',ids.inchiKey||r.inchiKey,ids.inchiKey?'Calculated by RDKit':origin(r))+
  item('SMILES','2.1.4 SMILES',r.smiles||r.originalSmiles,r.derived?'Derived from the Roblox drawing':origin(r))+
@@ -206,7 +212,7 @@ async function load(){
   root.textContent='Calculating the name from the saved structure…';
   try{
    const fields=await calculateName(record);
-   if(fields.systematicName||fields.componentName){
+   if(fields.systematicName||fields.componentName||fields.composition){
     Object.assign(record,fields);
     if(local&&canEdit(record))storeName(record,fields);
    }

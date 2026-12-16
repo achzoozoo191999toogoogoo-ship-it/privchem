@@ -204,6 +204,9 @@ add('Fused heterocycles',[
 ]);
 
 add('Other heterocycles',[
+  ["indigete","C1=C[In]=C1"],
+  ["indigetane","C1C[InH]C1"],
+  ["bismolane","C1CC[BiH]C1"],
   ["oxirane","C1CO1",null,["ethylene oxide"]],
   ["oxetane","C1COC1"],
   ["oxolane","C1CCOC1",null,["tetrahydrofuran","THF"]],

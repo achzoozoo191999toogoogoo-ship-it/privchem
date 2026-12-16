@@ -1,5 +1,7 @@
 // Local RDKit.js 2026.09.3 (BSD-3-Clause). All resources resolve relative
 // to this module so a GitHub Pages project path works without a base tag.
+import {largeInfo} from './numbers.js';
+import {drawLarge} from './large-layout.js';
 const base = new URL('./vendor/rdkit/', import.meta.url);
 const symbols = ('* H He Li Be B C N O F Ne Na Mg Al Si P S Cl Ar K Ca Sc Ti V Cr Mn Fe Co Ni Cu Zn Ga Ge As Se Br Kr Rb Sr Y Zr Nb Mo Tc Ru Rh Pd Ag Cd In Sn Sb Te I Xe Cs Ba La Ce Pr Nd Pm Sm Eu Gd Tb Dy Ho Er Tm Yb Lu Hf Ta W Re Os Ir Pt Au Hg Tl Pb Bi Po At Rn Fr Ra Ac Th Pa U Np Pu Am Cm Bk Cf Es Fm Md No Lr Rf Db Sg Bh Hs Mt Ds Rg Cn Nh Fl Mc Lv Ts Og').split(' ');
 let pending;
@@ -73,11 +75,22 @@ async function inspect(smiles, action) {
   }
 }
 
-export function describe(smiles) {
-  return inspect(smiles, properties);
+function longBackbone(smiles){
+  if(typeof smiles!=='string'||smiles.length<31)return null;
+  const info=largeInfo(smiles.trim());
+  if(!info||info.heavyAtoms<100)return null;
+  return info;
+}
+function longProperties({bonds,branches,name,ring,carbons,hydrogens,...props}){
+  return {...props,large:true,hbd:0,hba:0,tpsa:0};
+}
+export async function describe(smiles) {
+  const info=longBackbone(smiles);
+  return info?longProperties(info):inspect(smiles, properties);
 }
 
 export async function identifiers(smiles) {
+  if(longBackbone(smiles))return {};
   const rd = await preload();
   return inspect(smiles, mol => {
     const inchi = mol.get_inchi();
@@ -95,6 +108,11 @@ const palette = {
 export async function draw(canvas, smiles, options = {}) {
   const job = Symbol();
   jobs.set(canvas, job);
+  const long=longBackbone(smiles);
+  if(long){
+    drawLarge(canvas,long,options);
+    return longProperties(long);
+  }
   const width = Math.round(options.width || canvas.clientWidth || canvas.width || 300);
   const height = Math.round(options.height || canvas.clientHeight || canvas.height || 180);
   const size = Math.min(width, height);

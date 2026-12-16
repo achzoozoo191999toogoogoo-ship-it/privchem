@@ -1,4 +1,6 @@
 import {draw,preload} from './molecule.js';
+import {largeInfo,shortRingTitle} from './numbers.js';
+import {largeSketch} from './large-layout.js';
 import {calculateName,parseName,noName} from './naming.js';
 import {smilesFor} from './sketch-smiles.js';
 import {checkSketch} from './structure-check.js';
@@ -11,6 +13,8 @@ const colors = {N:'#1653bd', O:'#d23a32', S:'#a37600', P:'#bd5208', Cl:'#077a60'
 
 
 export function sketchFor(rd,smiles) {
+  const large=largeInfo(smiles);
+  if(large?.heavyAtoms>=100)return largeSketch(large);
   if(/[@/\\]/.test(smiles)) throw Error('Keep editing this structure as SMILES to preserve its stereochemistry.');
   const mol=rd.get_mol(smiles);
   try {
@@ -51,7 +55,11 @@ function sketchEditor(pane,changed) {
       y:((e.clientY-rect.top)/rect.height-0.5)*height/zoom+height/2};
   }
   const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
-  const near=p=>sketch.atoms.findIndex(a=>distance(a,p)<16/zoom);
+  const near=p=>{
+    let closest=-1,limit=Math.min(24,16/zoom);
+    sketch.atoms.forEach((a,i)=>{const d=distance(a,p);if(d<limit){closest=i;limit=d;}});
+    return closest;
+  };
   function edge(p) {
     return sketch.bonds.findIndex(({a,b})=>{
       const A=sketch.atoms[a],B=sketch.atoms[b],dx=B.x-A.x,dy=B.y-A.y;
@@ -70,7 +78,7 @@ function sketchEditor(pane,changed) {
     function line(a,b,order,color) {
       const d=distance(a,b);
       if(!d) return;
-      ctx.strokeStyle=color;ctx.lineWidth=2.4;
+      ctx.strokeStyle=color;ctx.lineWidth=Math.max(2.4,.5/zoom);
       if(order===9){
         const x=(b.x-a.x)/d,y=(b.y-a.y)/d,tip=Math.max(d/2,d-14);
         ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);
@@ -90,6 +98,7 @@ function sketchEditor(pane,changed) {
     ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='600 16px Lato, "Segoe UI Symbol", sans-serif';
     for(const v of sketch.atoms) {
       const {x,y,symbol,charge,rad}=v;
+      if(zoom<.3&&symbol==='C'&&!v.kind&&!v.mass&&!charge&&!rad)continue;
       const label=symbolFor(v)+(charge?(Math.abs(charge)>1?Math.abs(charge):'')+(charge>0?'+':'−'):'')+(rad?'·':'');
       const w=ctx.measureText(label).width+5;
       ctx.fillStyle='#fff';ctx.fillRect(x-w/2,y-11,w,22);
@@ -156,7 +165,7 @@ function sketchEditor(pane,changed) {
     if(!cmd) return;
     if(cmd==='undo') {if(history.length) {sketch=history.pop();fit(sketch);paint();notice.textContent=tip;changed();}}
     else if(cmd==='clear') {if(sketch.atoms.length) commit({atoms:[],bonds:[]});}
-    else if(cmd==='in'||cmd==='out') {zoom=Math.min(4,Math.max(.05,zoom*(cmd==='in'?1.25:.8)));paint();}
+    else if(cmd==='in'||cmd==='out') {zoom=Math.min(4,Math.max(.0001,zoom*(cmd==='in'?1.25:.8)));paint();}
     else select(cmd);
   };
   canvas.onpointerdown=e=>{
@@ -314,7 +323,7 @@ export function renderCreate(container,{onSave,initial,updating=false}={}) {
   const title=find('.cr-footer input'),message=find('.cr-message'),save=find('[data-action="save"]');
   const publish=find('[data-action="publish"]');
   const preview=find('.cr-view canvas'), result=find('.cr-results'),empty=find('.cr-empty');
-  let active=true, mode='smiles', version=0, timer, props, saving=false;
+  let active=true, mode='smiles', version=0, timer, props, saving=false, pendingNote;
   const editor=sketchEditor(find('[data-pane="draw"]'),()=>{if(mode==='draw') schedule();});
   title.value=initial?.name||'';
   smiles.value=initial?.smiles||'';
@@ -343,7 +352,8 @@ export function renderCreate(container,{onSave,initial,updating=false}={}) {
     const token=reset();
     const current=()=>active && token===version;
     try {
-      let value=smiles.value.trim(),drawing;
+      let value=smiles.value.trim(),drawing,importNote=pendingNote;
+      pendingNote=undefined;
       if(mode==='iupac') {
         const name=iupac.value.trim();
         if(!name) throw Error('Enter an IUPAC name to import.');
@@ -355,9 +365,11 @@ export function renderCreate(container,{onSave,initial,updating=false}={}) {
           const rd=await preload();
           if(!current())return;
           editor.importParts(rd,imported);
+          pendingNote=imported.note;
           switchMode('draw');return;
         }
         value=imported.smiles;
+        importNote=imported.note;
       } else if(mode==='draw') {
         if(editor.empty) return;
         drawing=editor.read();
@@ -396,7 +408,7 @@ export function renderCreate(container,{onSave,initial,updating=false}={}) {
       const output=[record.formula||'—',weight,chargeLabel(drawing?record.chargeThirds:parsed.charge*3)];
       find('.cr-results dt').textContent=drawing?.fictional?'Drawn atoms':'Formula';
       result.querySelectorAll('dd').forEach((el,i)=>el.textContent=output[i]);
-      find('.cr-results .cr-heading').textContent=diagramOnly?'Drawing components':'Canonical SMILES';
+      find('.cr-results .cr-heading').textContent=diagramOnly?'Drawing components':parsed.large?'SMILES':'Canonical SMILES';
       find('.cr-results code').textContent=diagramOnly?[record.drawingLabels,record.particleComposition].filter(Boolean).join('; '):parsed.smiles;
       find('[data-action="smiles"]').hidden=find('[data-action="sketch"]').hidden=true;
       notify();
@@ -404,16 +416,16 @@ export function renderCreate(container,{onSave,initial,updating=false}={}) {
       try{Object.assign(record,await calculateName(record));}catch{failed=true;}
       if(!current())return;
       const calculated=record.systematicName||record.componentName;
-      find('.cr-name strong').textContent='IUPAC name';
+      find('.cr-name strong').textContent=record.componentName?.includes('porphyrinato-κ')?'PrivChem systematic name':'IUPAC name';
       find('.cr-name div').textContent=calculated||(failed?'The local calculator could not finish. Reopen the saved compound to retry.':noName);
-      find('.cr-name small').textContent=record.systematicNameSource||record.componentNameSource||'';
+      find('.cr-name small').textContent=record.systematicNameSource||record.componentNameSource||(record.composition?'Elemental composition · '+record.composition:'');
       const suggested=diagramOnly||drawing?.atoms.length===1&&record.drawingLabels?drawing.title:record.formula;
-      props={...record,defaultName:calculated||suggested};
+      props={...record,defaultName:(parsed.large?shortRingTitle(calculated):calculated)||suggested};
       publish.disabled=save.disabled=saving;
       find('[data-action="smiles"]').hidden=mode==='smiles'||diagramOnly;
       find('[data-action="sketch"]').hidden=mode==='draw';
       title.placeholder='Defaults to '+props.defaultName;
-      notify(diagramOnly?'This drawing will keep its original symbols and positions.':record.drawingLabels||'');
+      notify(importNote||(diagramOnly?'This drawing will keep its original symbols and positions.':record.drawingLabels||''));
     } catch(err) {
       if(current()) notify(err.name==='AbortError'?'The name lookup timed out. Please retry.':err.message||'Unable to read the drawing. Check the bonds.',true);
     }

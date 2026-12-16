@@ -131,7 +131,7 @@ export function speciesPicker(pane,choose,insert){
   }
   if(!scored.length){const msg=document.createElement('p');msg.textContent='No matches in '+active+'.';frag.append(msg);}
   list.replaceChildren(frag);list.scrollTop=0;
-  summary.textContent=scored.length+' of '+pool.length+' '+(showAnti?'anti-elements':active);
+  summary.textContent=scored.length+' of '+pool.length+' '+(showAnti?'anti-elements':showRays?'rays and light presets':active);
  }
  function tab(name){
   active=name;q.value='';q.placeholder=prompts[name];

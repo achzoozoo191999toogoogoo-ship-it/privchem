@@ -9,7 +9,7 @@ function stop(error){
 }
 function request(data){
   if(!worker){
-    worker=new Worker(new URL('./naming-worker.js?v=names6',import.meta.url));
+    worker=new Worker(new URL('./naming-worker.js?v=names7',import.meta.url));
     worker.onerror=()=>stop(Error('Local naming engine could not start.'));
     worker.onmessage=({data:{id,result,error}})=>{
       const job=pending.get(id);
