@@ -55,7 +55,36 @@ for(const s of [...cyclohexanes,'CC(=C)CCC#N','CCCC','C=C=C','c1cccc2ccccc12']){
   assert.ok(gridError(angle)<.001,s+' '+angle);
  }
 }
-for(const s of ['C[C@H](O)Cl','F/C=C\\F','C/C=C/C','C1CCCC1','C1CC2CCCC2C1','[2H]C(C)OC']){
+// FID 10317803: keep the hexagon and linker on the grid and the two
+// rings nearly level, independent of the input's atom numbering.
+const mixedRings=['O=C1N=C(C(=O)NCc2cccc(Cl)c2)CS1','Clc1cccc(CNC(=O)C2=NC(=O)SC2)c1','O=C(NCc1cccc(Cl)c1)C1=NC(=O)SC1'];
+for(const s of mixedRings){
+ const mol=rd.get_mol(s);
+ try{
+  const {xy,degrees}=prepareDepiction(mol);
+  const graph=JSON.parse(mol.get_json()).molecules[0];
+  const rings=graph.extensions.find(e=>e.atomRings).atomRings;
+  const hex=rings.find(r=>r.length===6),pent=rings.find(r=>r.length===5);
+  for(const points of [xy,arrange(s).atoms]){
+   const center=(r,k)=>r.reduce((sum,i)=>sum+points[i][k],0)/r.length;
+   assert.ok(center(hex,'x')<center(pent,'x'));
+   assert.ok(Math.abs(center(hex,'y')-center(pent,'y'))<5);
+   for(const {atoms:[a,b]} of graph.bonds){
+    const dx=points[b].x-points[a].x,dy=points[b].y-points[a].y;
+    near(Math.hypot(dx,dy),48);
+    if(!pent.includes(a)&&!pent.includes(b))assert.ok(gridError(Math.atan2(dy,dx)*180/Math.PI)<.001);
+   }
+  }
+  const svg=mol.get_svg_with_highlights(JSON.stringify({width:740,height:510,rotate:degrees}));
+  const paths=svg.matchAll(/class='bond-(\d+) [^']*' d='M ([\d.]+),[\d.]+ L ([\d.]+),/g);
+  const vertical=new Set();
+  for(const [,i,x,u] of paths){
+   if(graph.bonds[i].atoms.every(a=>hex.includes(a))&&Math.abs(x-u)<.2)vertical.add(i);
+  }
+  assert.equal(vertical.size,2,'Expected vertical sides on the hexagon');
+ }finally{mol.delete();}
+}
+for(const s of [...mixedRings,'C[C@H](O)Cl','F/C=C\\F','C/C=C/C','C1CCCC1','C1CC2CCCC2C1','[2H]C(C)OC']){
  const mol=rd.get_mol(s);
  try{
   const original=mol.get_smiles();
