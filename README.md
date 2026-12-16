@@ -2,7 +2,7 @@
 
 [Open the compound explorer](https://achzoozoo191999toogoogoo-ship-it.github.io/privchem/)
 
-PrivChem combines 156,317,794 catalog records with public community submissions. Search by FID, name fragment, molecular formula or SMILES. [Browse the expansion](https://achzoozoo191999toogoogoo-ship-it.github.io/privchem/#search/Expansion) or [explore particle combinations](https://achzoozoo191999toogoogoo-ship-it.github.io/privchem/#search/Particles).
+PrivChem combines 280,317,794 catalog records with public community submissions. Search by FID, name fragment, molecular formula or SMILES. [Browse the expansion](https://achzoozoo191999toogoogoo-ship-it.github.io/privchem/#search/Expansion) or [explore particle combinations](https://achzoozoo191999toogoogoo-ship-it.github.io/privchem/#search/Particles).
 
 ## Hosting and ownership
 
@@ -22,7 +22,9 @@ To preview a clone, run `python -m http.server 8080 --bind 127.0.0.1` in the roo
 | Later submissions | 10,317,617–10,317,795 | 179 |
 | First ten public submissions | 10,317,796–10,317,805 | 10 |
 | SMILES edition | 10,317,806–156,317,805 | 146,000,000 |
-| Subsequent public submissions | 156,317,806 onward | Live |
+| Public submission between editions | 156,317,806 | 1 |
+| Second SMILES edition | 156,317,807–280,317,806 | 124,000,000 |
+| Subsequent public submissions | 280,317,807 onward | Live |
 
 The 3,146 submitted records are included in the total. FID 2,821 was empty. Some older numbers now refer to two records. Search “FID 2003147” to see both matches. Each page uses its current FID. Search also accepts the original trillion-based FIDs.
 
@@ -32,15 +34,17 @@ The first batch uses OpenClatura with OPSIN checks. The 8,314,648-record expansi
 
 The first two generated batches were screened by InChIKey connectivity against [PubChem reference data](https://ftp.ncbi.nlm.nih.gov/pubchem/Compound/Extras/) from December 11 and 12, 2026. The second was also deduplicated and screened against the original two million entries. Formula displays count all hydrogen isotopes together. SMILES, structure drawings and mass calculations preserve isotope distinctions.
 
-The 146 million new records combine 146 SMILES parents with one million ordered substitutions per parent. They include 8 million metal salts of organic acids. Every 7,300th record starting at FID 10,323,150 includes one free particle. Its molecular formula, mass and structure views describe the molecular part. These combinations are fictional. The [exhaustive audit](data/edition-audit.json) checks the mapping, record fields, digests and particle distribution. The edition has no exhaustive chemical deduplication or PubChem screening. Names come from templates with sample OPSIN checks.
+The first edition’s 146 million records combine 146 SMILES parents with one million ordered substitutions per parent. They include 8 million metal salts of organic acids. Every 7,300th record starting at FID 10,323,150 includes one free particle. Its molecular formula, mass and structure views describe the molecular part. These combinations are fictional. The [exhaustive audit](data/edition-audit.json) checks the mapping, record fields, digests and particle distribution. The edition has no exhaustive chemical deduplication or PubChem screening. Names come from templates with sample OPSIN checks.
 
-The [decoder](expansion.js) and the tables listed in the audit encode the catalog without a running service. Keep those tables and their ordering unchanged to preserve FIDs. Run `node tools/audit-edition.mjs` to reproduce the audit. The website keeps the first ten public submission IDs unchanged. Later public FIDs are the internal Supabase submission key plus 146,000,000. Installations that previously reserved the old range can [restore consecutive database keys](database/reserve-edition.sql). No database change is needed for the original continuous counter.
+The second edition adds 124 million FIDs. It interleaves 198 molecular templates and two sets of standalone mixtures. Each molecular template has 620,000 ordered branch placements from 153 substituents. Some include additional disconnected components from a dictionary of 196 molecules. In total, 16,611,136 new names have semicolon-separated components. Dot-separated SMILES include every molecular component, and the formula counts them all. The [second audit](data/diverse-audit.json) covers all assigned FIDs and includes a sample of RDKit graph, formula and charge checks. Generated names describe template choices and can differ from preferred IUPAC names. Neither an individual chemical stability assessment nor a comprehensive novelty check is implied.
 
-The [compound list](https://achzoozoo191999toogoogoo-ship-it.github.io/privchem/#explore) pages through every public FID in descending order. The early block through 10,317,805 includes all but the historical gap at FID 2,821. The [edition list](https://achzoozoo191999toogoogoo-ship-it.github.io/privchem/#explore/expansion) has 5,840,000 pages of 25 records. The former edition IDs from 156,317,806 through 245,999,999 moved down by 146,000,000. Stored bookmarks migrate once. Old URLs resolve to the moved record until the number is assigned to a new publication, which carries a link to the earlier record.
+The [first decoder](expansion.js), [second decoder](diverse.js) and the tables listed in the audit encode the catalog without a running service. Keep those tables and their ordering unchanged to preserve FIDs. Run `node tools/audit-edition.mjs` and `node tools/audit-diverse.mjs` to reproduce the audits. The website keeps the first ten public submission IDs unchanged. Submission key 10,317,806 retains its public FID 156,317,806. Later keys have a public offset of 270,000,000. Installations that previously reserved the old range can [restore consecutive database keys](database/reserve-edition.sql). No database change is needed for the original continuous counter.
+
+The [compound list](https://achzoozoo191999toogoogoo-ship-it.github.io/privchem/#explore) pages through every public FID in descending order. The early block through 10,317,805 includes all but the historical gap at FID 2,821. The [edition list](https://achzoozoo191999toogoogoo-ship-it.github.io/privchem/#explore/expansion) has 10,800,001 pages including the submission between editions. The former edition IDs from 156,317,806 through 245,999,999 moved down by 146,000,000. Stored bookmarks migrate once. Reused numbers link to the older record on the summary page.
 
 ## Resources
 
-[Resources](https://achzoozoo191999toogoogoo-ship-it.github.io/privchem/#resources) streams gzip downloads for the full public catalog, the SMILES edition or an inclusive FID range. The browser generates each file on demand. Keep the tab open until completion. Each UTF-8 line has the FID, a tab, one value and a newline. No header is included. Missing values remain blank. No private drafts or account fields are exported.
+[Resources](https://achzoozoo191999toogoogoo-ship-it.github.io/privchem/#resources) streams gzip downloads for the full public catalog, either SMILES edition or an inclusive FID range. Supported browsers open a file picker with Downloads as the starting folder. Check the destination and available disk space before saving. The browser generates each file on demand. Keep the tab open until completion. Each UTF-8 line has the FID, a tab, one value and a newline. No header is included. Missing values remain blank. No private drafts or account fields are exported.
 
 Choose FID-IUPAC.gz for systematic names, FID-IUPAC-Purified.gz for lowercase letters without locants, stereochemical markers or fusion descriptors, or FID-SMILES.gz, FID-Formula.gz and FID-Title.gz for the corresponding fields. Purified strings can match multiple compounds. Use the FID as the join key.
 

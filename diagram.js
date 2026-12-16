@@ -6,11 +6,19 @@ const colors = {H:'#38425a', C:ink, N:'#1f52d4', O:'#d92333', F:'#008a70',
 const digits = (n, glyphs = '⁰¹²³⁴⁵⁶⁷⁸⁹') => String(n).replace(/\d/g, d => glyphs[d]);
 
 function atomText({symbol, isotope, isotopeName, charge, radical, hydrogens, degree}) {
-  if (symbol === 'C' && degree && !isotope && !charge && !radical) return '';
+  if (symbol === 'C' && degree && !hydrogens && !isotope && !isotopeName && !charge && !radical) return '';
   let text = (isotope ? digits(isotope) : isotopeName ? '⁽?⁾' : '') + (symbol || '?');
   if (hydrogens) text += 'H' + (hydrogens > 1 ? digits(hydrogens, '₀₁₂₃₄₅₆₇₈₉') : '');
   if (charge) text += (Math.abs(charge) > 1 ? digits(Math.abs(charge)) : '') + (charge > 0 ? '⁺' : '⁻');
   return text + (radical ? '·' : '');
+}
+
+// Drawings may omit the implicit H field. Only infer familiar valences
+// for these atoms, leaving metals and fictional elements as drawn.
+function implicitHydrogens({symbol,charge=0,radical,valence}) {
+  const target = {B:3-charge,C:4-Math.abs(charge),N:3+charge,O:2+charge,Si:4,P:3,S:2}[symbol];
+  const h = target - valence - (radical ? 1 : 0);
+  return Number.isInteger(h) && h > 0 ? h : 0;
 }
 
 function drawBond(ctx, {a, b, style, order}, size) {
@@ -57,21 +65,25 @@ export function drawDiagram(canvas, diagram, label) {
   // Some records store an empty table as {}.
   const list = value => Array.isArray(value) ? value : [];
   const valid = v => Number.isFinite(v?.x) && Number.isFinite(v.y);
-  const atoms = new Map(list(diagram.atoms).filter(valid).map(v => [v.id,{...v,degree:0}]));
+  const atoms = new Map(list(diagram.atoms).filter(valid).map(v => [v.id,{...v,degree:0,valence:0}]));
   const bonds = [];
   for (const edge of list(diagram.bonds)) {
     const a = atoms.get(edge.a), b = atoms.get(edge.b);
     if (!a || !b || a === b) continue;
     a.degree++; b.degree++;
+    const order = ({aromatic:1.5,double:2,triple:3})[edge.style] ?? edge.order ?? 1;
+    a.valence += edge.style === 'dative' ? 0 : order;
+    b.valence += edge.style === 'dative' ? 1 : order;
     bonds.push({...edge,a,b});
   }
+  for (const v of atoms.values()) v.hydrogens ??= implicitHydrogens(v);
   // Fold terminal H into its neighbour unless the H or its bond is annotated.
   const lengths = [];
   for (const edge of bonds) {
     const {a,b,style,order} = edge;
     const [h,v] = a.symbol === 'H' ? [a,b] : [b,a];
     if (h.symbol === 'H' && v.symbol !== 'H' && h.degree === 1 && !h.charge && !h.isotope &&
-        !h.radical && (style ? style === 'single' : !order || order === 1)) {
+        !h.radical && !h.isotopeName && !h.hydrogens && (!style || style === 'single') && (!order || order === 1)) {
       edge.hidden = true;
       atoms.delete(h.id);
       v.degree--;
@@ -117,7 +129,7 @@ export function drawDiagram(canvas, diagram, label) {
   const captions=points.some(v=>v.caption);
   const scale = Math.min(64/typical, Math.max(1,width - Math.min(widest,labelLimit) - 12)/(right-left),
     Math.max(1,height - (captions?60:34))/(top-bottom));
-  const size = Math.max(6, Math.min(20, scale*typical*.36, labelLimit*20/widest));
+  const size = Math.min(20, scale*typical*.29, labelLimit*20/widest);
   ctx.font = '500 ' + size + 'px Arial, sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';

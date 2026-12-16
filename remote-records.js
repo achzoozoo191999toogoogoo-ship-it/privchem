@@ -1,5 +1,5 @@
 import {supabaseUrl,publishableKey} from './supabase-config.js';
-import {expansionFirst,expansionLast,expansionCount} from './fid-ranges.js';
+import {isGenerated,publicOffset,internalCutoff} from './fid-ranges.js?v=edition2';
 import {upgradeSmiles} from './data/elements.js';
 import {normalizeNames,searchNames} from './name-spelling.js';
 
@@ -14,17 +14,16 @@ const epoch=s=>Math.floor(Date.parse(s)/1000)||undefined;
 // Keep Supabase's transactional counter independent of the static catalog.
 // The UI, search, exports and duplicate checker only ever see website FIDs.
 function websiteFid(id){
-  const fid=id>=expansionFirst?id+expansionCount:id;
+  const fid=id+publicOffset(id);
   if(!integer(fid))throw Error('The catalog returned an invalid FID.');
   return fid;
 }
 function submissionId(fid){
   if(!integer(fid))return null;
-  if(fid<expansionFirst)return fid;
-  return fid>expansionLast?fid-expansionCount:null;
+  return isGenerated(fid)?null:internalCutoff(fid);
 }
 // Every cutoff inside the static block yields the same older submissions.
-const beforeId=fid=>submissionId(fid)??expansionFirst;
+const beforeId=internalCutoff;
 
 function problem(status){
   if(status===401)return 'Sign in again to access this record.';

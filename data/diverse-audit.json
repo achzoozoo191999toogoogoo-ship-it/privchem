@@ -1,0 +1,1648 @@
+{
+  "edition": 2,
+  "firstFid": 156317807,
+  "lastFid": 280317806,
+  "rows": 124000000,
+  "families": {
+    "heterocycles": 62000000,
+    "carbocycles": 11780000,
+    "carboxylic acids": 8060000,
+    "amides": 3720000,
+    "nitriles": 3100000,
+    "alkanes": 1860000,
+    "alkenes": 2480000,
+    "alkynes": 2480000,
+    "alcohols": 3100000,
+    "ketones": 2480000,
+    "aldehydes": 3720000,
+    "large molecules": 6200000,
+    "main group": 3100000,
+    "metals": 8680000,
+    "mixtures": 1240000
+  },
+  "disconnected": 24204288,
+  "componentNames": 16611136,
+  "rdkit": {
+    "version": "2026.09.3",
+    "checked": 3398,
+    "parents": 200,
+    "disconnected": 626,
+    "componentNames": 420,
+    "criteria": "Valid SMILES, matching combined molecular formula and zero net charge."
+  },
+  "format": "Parent SHA-256 covers UTF-8 rows in ascending rank. Each row is FID, SMILES, formula and name separated by tabs and terminated by LF. The edition SHA-256 covers the binary parent hashes in ascending parent index. Disconnected counts dot-separated structures including salts. Component names contain a semicolon.",
+  "sha256": "973d926626712b3bb09c0a1801ff48dfc342decfbf3d58f9174a2e6487dfdda8",
+  "sources": {
+    "data/diverse-branches.js": "70c005e0d90c6f8512816ba3c6a2f52caccc4fc519108215053c8f253c98a38a",
+    "data/diverse-components.js": "3027cefe9cbd6b59104c47c3beb8500e272ef380d5bb49ac4bf0c28ab6e6684f",
+    "data/diverse-formulas.js": "becb85155188365b30006d557b858b917aa078a5ec9fcc43eadf45265dc808da",
+    "data/diverse-parents.js": "cc2e06a90fabde2ec82d806b9e5b66697fe570ce9169956536ab5ded0114f87e",
+    "data/diverse-templates.js": "f845ebebd8b654e754163406d9efa7a3bf4c3d5784aec78f27146f50230a3c25",
+    "data/pblock-parents.js": "cd1ec86531bfff3259647bb8a21c8afecd0e43b288aa3bec02f53ba9bda71cc0",
+    "diverse.js": "18cec94e7c41ec4640b3206a9d3ca248bda5358dc20f26f14c9f336f510b8dad",
+    "fid-ranges.js": "612982fa8fc9e54db1e99e00c2ddeb00f601cf4bb6da071019317f70e8ea238a",
+    "vendor/rdkit/RDKit_minimal.wasm": "64836395649f16aa1247341f0ec6b2fabb023fd86f2e6a70744559c472e38dfb"
+  },
+  "parents": [
+    {
+      "parentIndex": 0,
+      "family": "heterocycles",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "f0d43d0fbd8cfb0c17457c9b0be8d628c7d3ff830edfc2aa9455f3fe9e286af6"
+    },
+    {
+      "parentIndex": 1,
+      "family": "heterocycles",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "690ca9e45d80786bc25fc3d162f5e8ee6251e92ffc0bed34de00da34b8395555"
+    },
+    {
+      "parentIndex": 2,
+      "family": "heterocycles",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "4158244ad79313fbe5bba294ac7e1a8793fd362332c42d6271b76051abca9ad7"
+    },
+    {
+      "parentIndex": 3,
+      "family": "heterocycles",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "97204188d97446183603e602f6a3c3f1bffeffd69d9943edf21b21e3702472c9"
+    },
+    {
+      "parentIndex": 4,
+      "family": "heterocycles",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "4220df8d80abb9772d8151ae828939a003f64042868e794b0c91b560b330088e"
+    },
+    {
+      "parentIndex": 5,
+      "family": "heterocycles",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "365171a404159ea7243f42c2079e53c1d7c536ffb2c33604786489194f68d52f"
+    },
+    {
+      "parentIndex": 6,
+      "family": "heterocycles",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "bf47e883579e1a5ac4ed8b81d679adc7226345b46d33f88ac56bcc767ed9a2ca"
+    },
+    {
+      "parentIndex": 7,
+      "family": "heterocycles",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "2d801a10651823c8a9287c9660cc73d517e4273ecccf608809609c14f4d30c38"
+    },
+    {
+      "parentIndex": 8,
+      "family": "heterocycles",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "90ec103185d2154695916557f3a5e2a71e38250af43d2b4f604b9b68fddcf97f"
+    },
+    {
+      "parentIndex": 9,
+      "family": "heterocycles",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "453ea3a50577af51407f97d47ae02a38c0db7167ecb256193982826f8e6323b4"
+    },
+    {
+      "parentIndex": 10,
+      "family": "heterocycles",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "cf7be9f15304f97ce6280a757a42b35fb03b2a3a9648bcc34dc31e362b9cfd16"
+    },
+    {
+      "parentIndex": 11,
+      "family": "heterocycles",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "3796d3caf61161212fcf414e0940f44df936916e75bd924493df4843ee857078"
+    },
+    {
+      "parentIndex": 12,
+      "family": "heterocycles",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "717daf17b86af9eb697597c6df900b0b4cc739cfadb162aa9accc56a9dda8b9e"
+    },
+    {
+      "parentIndex": 13,
+      "family": "heterocycles",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "1a3cc2aec8117320e9c7463751809a132efde2ebfe10ed7f006cac962462ef80"
+    },
+    {
+      "parentIndex": 14,
+      "family": "heterocycles",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "cf9120848bfa57f86d6356bea9ecf542059649c587836ae54b3a753acbf7a93a"
+    },
+    {
+      "parentIndex": 15,
+      "family": "heterocycles",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "3337aab1fba221d51c773ea3c430aceb9652e0c3be4e90e73894f7e37ed2eb34"
+    },
+    {
+      "parentIndex": 16,
+      "family": "heterocycles",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "683c1d9638f6a0463032be61ef9531c7432f40dd96152546b688764f13ec703a"
+    },
+    {
+      "parentIndex": 17,
+      "family": "heterocycles",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "5aa198783fd2ab18db688b0997384d6a9bf0aee6fe1cb45dced2c15b88f9829d"
+    },
+    {
+      "parentIndex": 18,
+      "family": "heterocycles",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "02f5ff0d0770dc8c38a6975a0773fe4490ea8484baefa5f21f87c6fee59536db"
+    },
+    {
+      "parentIndex": 19,
+      "family": "heterocycles",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "dbd8e7a1817b1f8397427dbf17db465fd4b7c3f53a8b2c4da28d70b1d1797155"
+    },
+    {
+      "parentIndex": 20,
+      "family": "heterocycles",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "cc6d6be957791cd04e9879f2250dd3ae449ba4ea5a519c43d03d45cf8a40963e"
+    },
+    {
+      "parentIndex": 21,
+      "family": "heterocycles",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "f6613fcbdb2c56847cdee279a47a5c093dba6e2913686244c4a1a81d299444ab"
+    },
+    {
+      "parentIndex": 22,
+      "family": "heterocycles",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "1acc5b63095ff2b47f51b61b075c6b9cf5eb2dbace4de644ff5a35d904786fcb"
+    },
+    {
+      "parentIndex": 23,
+      "family": "heterocycles",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "9e7ede40aeb7fb2569f7b7376c094b399ba72be8c2619c369b06763cff7847a7"
+    },
+    {
+      "parentIndex": 24,
+      "family": "heterocycles",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "3be97207fb4f4fe003c195a3f8aac476b7cfd727f3f52e92d9a3a32d643393cc"
+    },
+    {
+      "parentIndex": 25,
+      "family": "heterocycles",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "c803e431003709ae01b90cd2496a1d59e35d0fed6169015d1d802e235b741e5f"
+    },
+    {
+      "parentIndex": 26,
+      "family": "heterocycles",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "e7f6e04ac5f53f4bcc04a88198786a3d892584aa5d552fd3b1dd904419269be3"
+    },
+    {
+      "parentIndex": 27,
+      "family": "heterocycles",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "2c66c3f54c31ef732a770e9757964352a91d5a9b304e2e1733c9228ff972f016"
+    },
+    {
+      "parentIndex": 28,
+      "family": "heterocycles",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "79fe0304fed14d066e9a0f85183c47392b41dbf45313fb4f0da822bf14ce0896"
+    },
+    {
+      "parentIndex": 29,
+      "family": "heterocycles",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "469362877953f44ae595dbbf096e6ed4fca719224fcfc264f3a3296fffa1d1b8"
+    },
+    {
+      "parentIndex": 30,
+      "family": "heterocycles",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "3f10dc51466f288353067569db1261377002d931b2f6e50adadf7bf12e91f6a7"
+    },
+    {
+      "parentIndex": 31,
+      "family": "heterocycles",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "7a8cf8c0ed066a9c92041dc5669c42a2358596f83543b38f029b0e966e63a8b3"
+    },
+    {
+      "parentIndex": 32,
+      "family": "heterocycles",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "75bd8f9fb5b2983efcc2338db286c7f8fd56213ea2ad32cb76ab589b2959af7b"
+    },
+    {
+      "parentIndex": 33,
+      "family": "heterocycles",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "1b296699c0724479bdc3d585955a16f26aa9078a5b785b17195856495ba96bba"
+    },
+    {
+      "parentIndex": 34,
+      "family": "heterocycles",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "77e2b0d29255761a03dc9160dd41c4b9d472a97f234439867a523346827bb56f"
+    },
+    {
+      "parentIndex": 35,
+      "family": "heterocycles",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "9baee03da62ca3ae5d1353232ee716d314ccabb29a1610cc7cb384a2ef90898e"
+    },
+    {
+      "parentIndex": 36,
+      "family": "heterocycles",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "c6c6e97d565be86b1f0052926a56bdfdaefbf55ad123a236b2fe3390a8cfb052"
+    },
+    {
+      "parentIndex": 37,
+      "family": "heterocycles",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "e25ec08f0ad15467cc53baecdfe17cd7b86d48975041948d9769959dda27e388"
+    },
+    {
+      "parentIndex": 38,
+      "family": "heterocycles",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "494d0db9c21725c4ad71d227fed85b682f37e7c809bb20a88c6fa2d6cf694f51"
+    },
+    {
+      "parentIndex": 39,
+      "family": "heterocycles",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "7b501c020e812f4d18428ef937f2c8df71c2282d0a30ca68c1d5cc694b8d9064"
+    },
+    {
+      "parentIndex": 40,
+      "family": "heterocycles",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "5b8bdad407d19dc50a40b62af0bdedf66be8bf443c6e63983563332e80386e06"
+    },
+    {
+      "parentIndex": 41,
+      "family": "heterocycles",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "6762455b190d4a5fc7724c8b3836329fd3880e280f702d75199453fc2c2c1f1d"
+    },
+    {
+      "parentIndex": 42,
+      "family": "heterocycles",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "3d55f9567ad5bd3df58faa9d67f0843e50d604aa2946289aa96eb854d3b9d3fa"
+    },
+    {
+      "parentIndex": 43,
+      "family": "heterocycles",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "75f065d0108a1986444c3b6beec7a1be6d0c86d1b55fafdb6f54061ce8a926f0"
+    },
+    {
+      "parentIndex": 44,
+      "family": "heterocycles",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "ba5833534bf490d1e8187f34b2e2bcebbf5e00362bf30818bfbc1091cfe37b7e"
+    },
+    {
+      "parentIndex": 45,
+      "family": "carbocycles",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "8e9f993fa798ef8f3f0f3e73aa93d588610c8277d1b8a72b08650c86fec0ecb9"
+    },
+    {
+      "parentIndex": 46,
+      "family": "carbocycles",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "a8fdf365dca35ecbc2a65c137e8dc998e2ab97aa4290362b9b44c3f850d1a226"
+    },
+    {
+      "parentIndex": 47,
+      "family": "carbocycles",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "09d11816c8b3815d1e5c132e5217d37b38ac4aba513c5c6889597a95c5ce7ece"
+    },
+    {
+      "parentIndex": 48,
+      "family": "carbocycles",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "8e5f46b3829b7169ee9bcaf8107beecdb78d45b885f9c6d3453666d00fe2a0c3"
+    },
+    {
+      "parentIndex": 49,
+      "family": "carbocycles",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "bb49b6ec2bd5ccc3c2bb24d5810241c59ed590cde7b03b7b81b7e8056877ba29"
+    },
+    {
+      "parentIndex": 50,
+      "family": "carbocycles",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "e39a24f70a5a3c4a44362588fb336f73b952c5f9ddfc3569020e4bc48adb77bb"
+    },
+    {
+      "parentIndex": 51,
+      "family": "carbocycles",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "8894db187468b6683f22bdd0dd0064df48aa9e6cb8856b4b9b85bcf0d73d2dda"
+    },
+    {
+      "parentIndex": 52,
+      "family": "carbocycles",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "967c7d94e3cf7058f30b58d9e0e07a9cfb13c4f9664b948760a98fa2ffd568bb"
+    },
+    {
+      "parentIndex": 53,
+      "family": "carbocycles",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "1eb0bc8b49dff89ad0dd96dc93aee5c9f420dda219d5e7563cb69e28f96e6324"
+    },
+    {
+      "parentIndex": 54,
+      "family": "carbocycles",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "59223784da875ce9b9e6e0cf02fd40e56cb71af2a614290013855b26bc524d80"
+    },
+    {
+      "parentIndex": 55,
+      "family": "carbocycles",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "b437bc84ce72cb10c4abb9488c98bf19e07189d82194ab5925d19648fdc3d272"
+    },
+    {
+      "parentIndex": 56,
+      "family": "carbocycles",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "2e2be1f3c8a9120bb722ee4f9c2c42cd6d6831c2455c31e1bb0bc82fbda6d324"
+    },
+    {
+      "parentIndex": 57,
+      "family": "carbocycles",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "ff6a61a82c61513d1ca94c979b400b720af305079fd2ceeabefa1952bc508abb"
+    },
+    {
+      "parentIndex": 58,
+      "family": "carbocycles",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "5d1b51db165fd952fd218b83ef002197b7d3e95bacf58cbe7a39a849d768ba98"
+    },
+    {
+      "parentIndex": 59,
+      "family": "carbocycles",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "15742db2f794f044d19f9765d9dc5d9da7938f0bfb4d6cae93358d51f3e87936"
+    },
+    {
+      "parentIndex": 60,
+      "family": "carbocycles",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "e5b6bb28d726a6c0e668f4a9440739ce83a14d29da5bbb748670d240716ff73a"
+    },
+    {
+      "parentIndex": 61,
+      "family": "carbocycles",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "74a3648a029a16428e9fcfe1e1758655e5dc0abe378e3d67b51990f87967d407"
+    },
+    {
+      "parentIndex": 62,
+      "family": "carbocycles",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "8e22c506b007063c436841e921ef40a890316f5a15a1c8e5673b79acf70f4b9e"
+    },
+    {
+      "parentIndex": 63,
+      "family": "carbocycles",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "21531bef0137553ea5ffad9a35833ed6f51f2d356907a1ee361ce2eb7cb6678a"
+    },
+    {
+      "parentIndex": 64,
+      "family": "carboxylic acids",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "32b9a1d6fc3b4e5e63465d0d825e5d448ef6a53e4199d88cf16b2a0a29aa7025"
+    },
+    {
+      "parentIndex": 65,
+      "family": "carboxylic acids",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "54658e7f92ed576de5af449e35ac4c08e7c3b164ef61ddba485735427829bba6"
+    },
+    {
+      "parentIndex": 66,
+      "family": "carboxylic acids",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "7bf31e8ca92ad9c8cc81de2bcef7bc13a7e90622cb92cf02e33090b5b8b4e617"
+    },
+    {
+      "parentIndex": 67,
+      "family": "carboxylic acids",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "568aa5638261322503539f6d0153e5ce544c73d803d5bf39dc8e391392e2fa91"
+    },
+    {
+      "parentIndex": 68,
+      "family": "carboxylic acids",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "fdf32a3df898aeded6a228bfe35163f8d16ec9c2b44cc04d39c74c07e5f10208"
+    },
+    {
+      "parentIndex": 69,
+      "family": "carboxylic acids",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "0f759136d1f6b12a8f67878e8f7780ac130d7d17a0eba800f98154ece8bad02e"
+    },
+    {
+      "parentIndex": 70,
+      "family": "carboxylic acids",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "5a83a01997419ff1acd1e61a6b27f17986fcdd7a0ad1437491df5291ff4dc93d"
+    },
+    {
+      "parentIndex": 71,
+      "family": "carboxylic acids",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "31640b331dc9c133a35a227f819c9f38d185332a19c0b6671d75afda1cdd3136"
+    },
+    {
+      "parentIndex": 72,
+      "family": "carboxylic acids",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "5caa2146badff33980a2f3cf0ceae58dcc81abd87ab92098c6d50c40b87fa4aa"
+    },
+    {
+      "parentIndex": 73,
+      "family": "carboxylic acids",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "2e7683d018e8d5176944f0584972d506864855dd1858f3eef6244aa51bef41e8"
+    },
+    {
+      "parentIndex": 74,
+      "family": "carboxylic acids",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "0b74432404cf33736cd861b2091a3e1ab283544b2d67a934e989f337e919e34f"
+    },
+    {
+      "parentIndex": 75,
+      "family": "carboxylic acids",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "e59ed35cd7aec89a9f9c15a81056d11bf5c56278c8c65c9dd6bc6c65aeae80ce"
+    },
+    {
+      "parentIndex": 76,
+      "family": "carboxylic acids",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "c74b982dedefd56888e97b1ab5a3ac2e3330fd93976bd8f885dbe0cf52fc7dca"
+    },
+    {
+      "parentIndex": 77,
+      "family": "amides",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "caa400e6dddb0c8362b55db57fc4672e4d6a99c48091952310c554648687ad52"
+    },
+    {
+      "parentIndex": 78,
+      "family": "amides",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "f445735c46b72f97ad5668ebc583dabc639106a766e69e4a0215906ba39544b3"
+    },
+    {
+      "parentIndex": 79,
+      "family": "amides",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "a5bc29016265ab3e07f81efcf59f203d92b76602d3427fe03cb094a58e163b20"
+    },
+    {
+      "parentIndex": 80,
+      "family": "amides",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "6bc72d95d36665d8744e331ec7771197d981ed4aadfca1cd42ae5bd8c44675b9"
+    },
+    {
+      "parentIndex": 81,
+      "family": "amides",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "8c831d55780cf7fd53a704f0b222bee04e21edf21fad2ad2fc8d8d1dc73417c5"
+    },
+    {
+      "parentIndex": 82,
+      "family": "amides",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "f7126eb81c2118f38f0899fc01a7cf8616257ba985a78090209777f383eb67d8"
+    },
+    {
+      "parentIndex": 83,
+      "family": "nitriles",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "7c6ef0f38bb23a3b6f0daf5dfd10c90ef36854ec9e119a0078d2e921e9c192ee"
+    },
+    {
+      "parentIndex": 84,
+      "family": "nitriles",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "598492d46cedcbef0e0205d21aee93b747bf7f279df8d3be816f7e70c17801bc"
+    },
+    {
+      "parentIndex": 85,
+      "family": "nitriles",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "33a519080a4f1fae4a0755fab8ef3686ede30c34483a4c09dc7f2836be3c796d"
+    },
+    {
+      "parentIndex": 86,
+      "family": "nitriles",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "76dac51fbdb7deeed5838d54343423d06b432383df6912e24e2c671becf83749"
+    },
+    {
+      "parentIndex": 87,
+      "family": "nitriles",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "84a5f028eb666393bf955218398a2652447ca8a1207f2f7a12295b6c34b0f462"
+    },
+    {
+      "parentIndex": 88,
+      "family": "alkanes",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "c36fc9f65cb7ccc0273c6d8b23483e5a7708b2cff4c13360d2ecb1f311447631"
+    },
+    {
+      "parentIndex": 89,
+      "family": "alkanes",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "6eb678af73d14070a08772b33d91ee884c8c6144d931b9e4001e411602433ff0"
+    },
+    {
+      "parentIndex": 90,
+      "family": "alkanes",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "013ccb01ec52c236ab4dda45061951ee8c93b322875e644211754ad0bcc1fdd3"
+    },
+    {
+      "parentIndex": 91,
+      "family": "alkenes",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "5fb3b39f6ebfbd6d20e1403cf59f98053f1160fb0882e646c121cb8902594b1e"
+    },
+    {
+      "parentIndex": 92,
+      "family": "alkenes",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "fe6b99e1b19243c33bf52b94c7d57f829b875aef82e6657e0c4945a603bd9822"
+    },
+    {
+      "parentIndex": 93,
+      "family": "alkenes",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "7af174c51449073718ae4a78a952de504b574e0c99a6d97a5115692a1c434cc4"
+    },
+    {
+      "parentIndex": 94,
+      "family": "alkenes",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "f6f54f5632a42589807041ca230e76a8581858b9d1e920830e8d47f4b4da52b9"
+    },
+    {
+      "parentIndex": 95,
+      "family": "alkynes",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "36556ad81c0b681f968daec60aadfb3f28a3360d41a1ec4633855b69050e912b"
+    },
+    {
+      "parentIndex": 96,
+      "family": "alkynes",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "475006065f0ac627875f1fb91e8541ac4c7694baa0414b49f9ae8bb92c1f8d1a"
+    },
+    {
+      "parentIndex": 97,
+      "family": "alkynes",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "4058b451588bc624bc1861dfc570933eeef0c3e352ff54698c3bf730eb933575"
+    },
+    {
+      "parentIndex": 98,
+      "family": "alkynes",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "41a0434affa5cc3329b12161938609b435ebbb2f663741e7b65f21505a2a6f57"
+    },
+    {
+      "parentIndex": 99,
+      "family": "alcohols",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "941963c2c40e1c1bb840ed3413875cd56162762dd115c54aff14c7dfcd8380ac"
+    },
+    {
+      "parentIndex": 100,
+      "family": "alcohols",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "1d74a4ffb066b2bb0cd92ee9df19145f033312798d28903f7d1cbf7629585fbd"
+    },
+    {
+      "parentIndex": 101,
+      "family": "alcohols",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "e37e679d1939958a0e07fb8f5c10516d96c823ddae9475cbea2a1c2738068a4c"
+    },
+    {
+      "parentIndex": 102,
+      "family": "alcohols",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "988239419de9cc8a39fda910da344e2f0d709a19a0c7d04693969f0d37883481"
+    },
+    {
+      "parentIndex": 103,
+      "family": "alcohols",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "0edea33afe5205ef0b52568b295329676b6a1c6ebc79378ebfa29e3afbb6df66"
+    },
+    {
+      "parentIndex": 104,
+      "family": "ketones",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "88a44d09a361a5fd7e714603be339f111d5af5c3220b3041732bd245f2c23e44"
+    },
+    {
+      "parentIndex": 105,
+      "family": "ketones",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "d0e25bea52f012b3718a91ba0e971df59c10ef06701b331db9b24837d7af6f3f"
+    },
+    {
+      "parentIndex": 106,
+      "family": "ketones",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "80f36011c2c62ed02e296f2e812dfd4e97026c33761125619bb49ed0fcbcce10"
+    },
+    {
+      "parentIndex": 107,
+      "family": "ketones",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "5d618e6659a8fa92a5facb99d7de2de6b7cf63310c3145afc648e1f3f7a57057"
+    },
+    {
+      "parentIndex": 108,
+      "family": "aldehydes",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "3de9b2dc0d36d05cb1cb09d3b53615f34f79d6d63b002e1af2df3fa89731caa2"
+    },
+    {
+      "parentIndex": 109,
+      "family": "aldehydes",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "394c3162824e58898e43ba49d07cc067b1833a5ecc0fdc0aebf9511a7f5e54ad"
+    },
+    {
+      "parentIndex": 110,
+      "family": "aldehydes",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "ed575b80da8299dd42a99155e730ec0b314122a35c476a1937145605486ed1cb"
+    },
+    {
+      "parentIndex": 111,
+      "family": "aldehydes",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "7ce8fcac65e0e9541827f4b824cc1230144c0629362b68c20ee165eb06873692"
+    },
+    {
+      "parentIndex": 112,
+      "family": "aldehydes",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "26aeba378117ba18cc1d3e572e1d18447f574e653e60336bb82d764783cbf512"
+    },
+    {
+      "parentIndex": 113,
+      "family": "aldehydes",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "76d279d43a4a578f20fc8a30b23ac098cc3f42670127a49296ed48f9ab584797"
+    },
+    {
+      "parentIndex": 114,
+      "family": "large molecules",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "77ae54f0337b1363d362ec761c8040a0b5e22bbb2f25d32736b501434b16a8e5"
+    },
+    {
+      "parentIndex": 115,
+      "family": "large molecules",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "12926eaaae0c806ac96aa34ee5be9313d7e49fe602aa010d6a321ed3bee5d68c"
+    },
+    {
+      "parentIndex": 116,
+      "family": "large molecules",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "995fc6540f2ef5ab77987d8575306b63087d90c85085d251d5a2d55d93fe4d5c"
+    },
+    {
+      "parentIndex": 117,
+      "family": "large molecules",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "b476a1cf8c05871f292edc8ee2eb19e9a83da06eabbc379998ab0a0e483d9ca0"
+    },
+    {
+      "parentIndex": 118,
+      "family": "large molecules",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "4af86f326b0649a210abe7868a82fbcc77d11cbdb8fa70f4e085d543d35a5904"
+    },
+    {
+      "parentIndex": 119,
+      "family": "large molecules",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "7bd67f945f1047f1068d8c8010942a6f2088548cd3e3ec1941ff721709504f11"
+    },
+    {
+      "parentIndex": 120,
+      "family": "large molecules",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "00921e7d96b30c283044a59897d006b2e959154557d4f91fc842a06c09384ed5"
+    },
+    {
+      "parentIndex": 121,
+      "family": "large molecules",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "8d65820adb75729ecbfac6679e04570674a0c4c1b721b11446d60888e444f4a3"
+    },
+    {
+      "parentIndex": 122,
+      "family": "large molecules",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "f9482c0fea6dabefa0fd57030e174236c2f2fd04a40265164a40719fc6066a20"
+    },
+    {
+      "parentIndex": 123,
+      "family": "large molecules",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "ad0cdfacae58aef57d9fd8d9fa141f5ef3abeb0e0838d27c5b8ac6c7c9d22d27"
+    },
+    {
+      "parentIndex": 124,
+      "family": "heterocycles",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "22b9e146b0c573aeccc7191a1a0a80fbdf78b8b2cdbf1a51ee1bafc331403044"
+    },
+    {
+      "parentIndex": 125,
+      "family": "heterocycles",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "8b5349c28e7799348217f27b58964eb189804fe48b32a6348f1b4b2e6f81ebbc"
+    },
+    {
+      "parentIndex": 126,
+      "family": "heterocycles",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "8bd924ebbaf682557ceca3aedfffbcae37f5048f8716b4ee84cbe4872e682987"
+    },
+    {
+      "parentIndex": 127,
+      "family": "heterocycles",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "8dc4bd45c0dc7da6bae3fab8b4c2b2a941a820519cba60a65e95d2bce05d3192"
+    },
+    {
+      "parentIndex": 128,
+      "family": "heterocycles",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "d3b68aa23fd820fc791775d804a623b4a90ee7a534fedbda36fabc1d53e37292"
+    },
+    {
+      "parentIndex": 129,
+      "family": "heterocycles",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "f623a45b3e30754e9d8fbe592478b4da8c2e4798083bcead88ccc012c5a81703"
+    },
+    {
+      "parentIndex": 130,
+      "family": "heterocycles",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "7057503f00bd8e730ca029a6d163fe36b5457e0a3e6e20ccf263ea199c561fe1"
+    },
+    {
+      "parentIndex": 131,
+      "family": "heterocycles",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "6f667ef28aec02a857a2a9aa1c5fc15094965f2b99f395655656d06a1c0729ff"
+    },
+    {
+      "parentIndex": 132,
+      "family": "heterocycles",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "09e0ed30ab1d6cbb7a61eb0acba1a16c105e63eb2b36e161ef62b9f1df3ddbc5"
+    },
+    {
+      "parentIndex": 133,
+      "family": "heterocycles",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "f526995d6523492e313d8ca77e03119f5f853748c19681a4a84d34d799722c01"
+    },
+    {
+      "parentIndex": 134,
+      "family": "heterocycles",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "6c458731fad2a2dac9c636dc293a30a82ec99114d91895874ef1360aa0881e48"
+    },
+    {
+      "parentIndex": 135,
+      "family": "heterocycles",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "8bea00e23da10cc664c2250acf793cf3750e57986f7526a0b8e0e8dea2aefe62"
+    },
+    {
+      "parentIndex": 136,
+      "family": "heterocycles",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "6b0e4d4db1c897f780111c3a85641658ad8464c5cdc3b948f68f699636f3a7ae"
+    },
+    {
+      "parentIndex": 137,
+      "family": "heterocycles",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "06324d5bd581468ee8443b879e1648fac5939e5baa551557a1bcbea8a3a31760"
+    },
+    {
+      "parentIndex": 138,
+      "family": "heterocycles",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "b17b769139ec7ce29bda857d838c159db4a043487a4cfe67280b5eb9dce10bc9"
+    },
+    {
+      "parentIndex": 139,
+      "family": "heterocycles",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "7145a194a6c8b2fd62b734a1acf17126c00e96bf625f93a2d72876c21a642aac"
+    },
+    {
+      "parentIndex": 140,
+      "family": "heterocycles",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "3672bf2dc7566f09fc58ce456af1ced12ccb7aa3a9d2fca5628996e84dbd2d6f"
+    },
+    {
+      "parentIndex": 141,
+      "family": "heterocycles",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "16cd5a1d784cdb59fab2549d0734d07f39a0f6536ba9bae90ff3f41a181dca71"
+    },
+    {
+      "parentIndex": 142,
+      "family": "heterocycles",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "95dd8d5da493403a8d7ea19e54be82a191dd5072055b70a3a38b8dbf2b107a4b"
+    },
+    {
+      "parentIndex": 143,
+      "family": "heterocycles",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "cffb26cf53bdee3e45bfb466ed6c37751f6c31458ea1df64f117a11fd2cf60e4"
+    },
+    {
+      "parentIndex": 144,
+      "family": "heterocycles",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "e854c9d8afa7186cbf48d0cc7dce42e59cf680f017c32964f0d89d847b5c88f7"
+    },
+    {
+      "parentIndex": 145,
+      "family": "heterocycles",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "ab3c853458449915e54b395558fbfa59775cef787a0c9e8bf12352206949f748"
+    },
+    {
+      "parentIndex": 146,
+      "family": "heterocycles",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "71863e8433b748e3ee5447d44b494426efbfc64ab2ce63e753bebeb7a3018bed"
+    },
+    {
+      "parentIndex": 147,
+      "family": "heterocycles",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "9cb2cd5ecc66997cade9aed5277e74cb910898455326a3177b3758d1ac7f57d7"
+    },
+    {
+      "parentIndex": 148,
+      "family": "heterocycles",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "3ba9d9812b1908621976b5cbdfa4071a571d59f8dfd05d779ccac3d63485e526"
+    },
+    {
+      "parentIndex": 149,
+      "family": "heterocycles",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "418211e88fe4cdcda3d24cd8aac45fa411349ca9fd43d6ec33574b154f53a2f2"
+    },
+    {
+      "parentIndex": 150,
+      "family": "heterocycles",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "2d9513eb0d5b720b704986cd6b23c4a65f4530b970fdb58e79256c017df5aadc"
+    },
+    {
+      "parentIndex": 151,
+      "family": "heterocycles",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "e6b425292f52f8f5debc16347b320edb59055d0b3d5c0cd0c2215100098afd76"
+    },
+    {
+      "parentIndex": 152,
+      "family": "heterocycles",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "cc201de0e003ca191ced389e5f468c28f883b7ac56f01f421b074d469ec821f3"
+    },
+    {
+      "parentIndex": 153,
+      "family": "heterocycles",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "86bd4f33c5e5baa5b298e0ef5baa42d605ff5acea7d114bc78356def73fef50e"
+    },
+    {
+      "parentIndex": 154,
+      "family": "heterocycles",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "96f3d114857ea33ced310ddaf8c16a1cf22ca6d203016b9a57b1f4ea7fd4e829"
+    },
+    {
+      "parentIndex": 155,
+      "family": "heterocycles",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "43fdb856311dd26c35d6912daeeca5d74b6973b40de1ecf643c733404b4a2fe3"
+    },
+    {
+      "parentIndex": 156,
+      "family": "heterocycles",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "1c422c576f8f37ccda9de8c71578ee8afb2915f074a25194fc939a5db126a3ae"
+    },
+    {
+      "parentIndex": 157,
+      "family": "heterocycles",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "ec42932b4d25bbede8e5d069095c5f677c234b6f8d2d345447f3ee9f590485db"
+    },
+    {
+      "parentIndex": 158,
+      "family": "heterocycles",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "5d45d9b63d8a554f90d1d3da36b8afb86992df5c9094ebcd983e020bf231a741"
+    },
+    {
+      "parentIndex": 159,
+      "family": "heterocycles",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "068a0c74ab03d837c92e1ec6322ae1a1bc7a6bebde1dcadcd882f2cbfbe596ea"
+    },
+    {
+      "parentIndex": 160,
+      "family": "heterocycles",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "7e1d3091d8287fa8e1eb8b328e2d1685bedd77b2e5bc539aba926a20fc86976b"
+    },
+    {
+      "parentIndex": 161,
+      "family": "heterocycles",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "c8b826fdc721daa7e1920c2843dd2382efbb0c915b86e2ea80bb6349487fa95d"
+    },
+    {
+      "parentIndex": 162,
+      "family": "heterocycles",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "5c263028debddd32cf7a6b5e70a32e413c01e107d5be6555ac4c9bd1cd4ca688"
+    },
+    {
+      "parentIndex": 163,
+      "family": "heterocycles",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "6cb53a7351359dedaa6689ea129f3a2cbeebe7255386e9d58d4fa37b68745013"
+    },
+    {
+      "parentIndex": 164,
+      "family": "heterocycles",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "24fad1b039c4111dd641d996a51f91ee52881fd1b30629a2808c3a283f4ed435"
+    },
+    {
+      "parentIndex": 165,
+      "family": "heterocycles",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "63ff8a29005c3d23741d176601f54643b34a5b799b0a7ac5e4cb35e158efba56"
+    },
+    {
+      "parentIndex": 166,
+      "family": "heterocycles",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "b816714673a8d76f8c937a5375341455766d611b71fdd939656ea904925e8470"
+    },
+    {
+      "parentIndex": 167,
+      "family": "heterocycles",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "403996d907119412e8f6f239841f8accae4d0f577f07527998c865fb6c9fbe5b"
+    },
+    {
+      "parentIndex": 168,
+      "family": "heterocycles",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "6189286b3882711e7a3ef5378afd7401847d7ea270e6ceefd47b584f164ad007"
+    },
+    {
+      "parentIndex": 169,
+      "family": "heterocycles",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "ff9adec48e292deb20c83421ad62f075032dbaf30740122d6021cd0ff0ee8f99"
+    },
+    {
+      "parentIndex": 170,
+      "family": "heterocycles",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "c45fb66c455e989462bcbfb916a18e58860eef566a2301c3e5b46e4d54ba8408"
+    },
+    {
+      "parentIndex": 171,
+      "family": "heterocycles",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "addc373470cd1c744955e6850217ee2cad064bea7663ec670b24b569c8dc2324"
+    },
+    {
+      "parentIndex": 172,
+      "family": "heterocycles",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "c7adf4cc1d089e71ce6b25c30d6a9012b41ea070d35f1de377f8d31b4140fc86"
+    },
+    {
+      "parentIndex": 173,
+      "family": "heterocycles",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "3cb865fc46cc33dda7183094c44bec6ae312cf11b5b641f685150eb1d08dda88"
+    },
+    {
+      "parentIndex": 174,
+      "family": "heterocycles",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "4e9698d679f50790ac0c6d51fee2183701f8e39cf812f268f26a2d475f47f8ba"
+    },
+    {
+      "parentIndex": 175,
+      "family": "heterocycles",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "875a272da142b020c378a9dcb25a30dc3ac0a715b3f30d0494c4144bf240536d"
+    },
+    {
+      "parentIndex": 176,
+      "family": "heterocycles",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "a21c7b8633193b13bcfffb20342247fcc7ac7438d762db1b0a3d34c682404b65"
+    },
+    {
+      "parentIndex": 177,
+      "family": "heterocycles",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "e79a50a1eed44ac38074b9fcf647c2e4eded949b8f525cfb90972ca18174e78e"
+    },
+    {
+      "parentIndex": 178,
+      "family": "heterocycles",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "24b6d23379785861a76501c5613d8081d37f331a04faf982e3bf9ba692c3ee04"
+    },
+    {
+      "parentIndex": 179,
+      "family": "main group",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "36da3bdb37d17d89b5622024d9e7f2979d0af7c24152fafc728691eb26eb1c3c"
+    },
+    {
+      "parentIndex": 180,
+      "family": "main group",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "63728432e0ed4be7c2ea5d7c4e212b96c6b28da583ace5f75b7327bd25979235"
+    },
+    {
+      "parentIndex": 181,
+      "family": "main group",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "a079deda0d898ef7f0a9086005c5a7d1259075990a4d0e39aebf45711cf4b078"
+    },
+    {
+      "parentIndex": 182,
+      "family": "main group",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "9729e65d3339cea4229fc1239700760c189f072d167f2bfd793685f2e66bee6d"
+    },
+    {
+      "parentIndex": 183,
+      "family": "main group",
+      "rows": 620000,
+      "disconnected": 77632,
+      "componentNames": 77632,
+      "sha256": "7d30c10f1a665c3785bb7f9f1cbf49955246956eb6d265cb9258ed3452a4c22c"
+    },
+    {
+      "parentIndex": 184,
+      "family": "metals",
+      "rows": 620000,
+      "disconnected": 620000,
+      "componentNames": 77632,
+      "sha256": "6b402bc634e6e1d7507725e2826b09be86d6daaf2332b0fdec2d20ca9d33dba6"
+    },
+    {
+      "parentIndex": 185,
+      "family": "metals",
+      "rows": 620000,
+      "disconnected": 620000,
+      "componentNames": 77632,
+      "sha256": "336b8f64a1a33ec57d11215497014509884e913f5875d1a0e82d630ec789e8f1"
+    },
+    {
+      "parentIndex": 186,
+      "family": "metals",
+      "rows": 620000,
+      "disconnected": 620000,
+      "componentNames": 77632,
+      "sha256": "dcab81acd2047bda2ea2462d2d950a13a4c52c2cc44431b6456ad4507f355882"
+    },
+    {
+      "parentIndex": 187,
+      "family": "metals",
+      "rows": 620000,
+      "disconnected": 620000,
+      "componentNames": 77632,
+      "sha256": "c63ff51d9d1c6a08688edd6476cf176c2f92d0211a23310c6f3766f374b1f657"
+    },
+    {
+      "parentIndex": 188,
+      "family": "metals",
+      "rows": 620000,
+      "disconnected": 620000,
+      "componentNames": 77632,
+      "sha256": "0ac1a440475ff283f43f746aac0881fafaad4e55ee1322953f8c8582140897fa"
+    },
+    {
+      "parentIndex": 189,
+      "family": "metals",
+      "rows": 620000,
+      "disconnected": 620000,
+      "componentNames": 77632,
+      "sha256": "3746ecd90380e4a5576403795a3eaca1f1200eec95c2a99b7c55692ce9305d46"
+    },
+    {
+      "parentIndex": 190,
+      "family": "metals",
+      "rows": 620000,
+      "disconnected": 620000,
+      "componentNames": 77632,
+      "sha256": "c484866d7f58e7bd222c8b5d100ddcb7ac858caf54dd1f157f40985e2efa4bc0"
+    },
+    {
+      "parentIndex": 191,
+      "family": "metals",
+      "rows": 620000,
+      "disconnected": 620000,
+      "componentNames": 77632,
+      "sha256": "0e9d8dead57a9f9985f962fa83071478f930ba427254b3d9fdf3b559908a9c43"
+    },
+    {
+      "parentIndex": 192,
+      "family": "metals",
+      "rows": 620000,
+      "disconnected": 620000,
+      "componentNames": 77632,
+      "sha256": "74adc022c2adfb6eefde8cdd8b3bc4f27a32d48e9cfbbd5015f21b621a9fe1a2"
+    },
+    {
+      "parentIndex": 193,
+      "family": "metals",
+      "rows": 620000,
+      "disconnected": 620000,
+      "componentNames": 77632,
+      "sha256": "d74e6e81d7763c2395962f4563d8ba86b9a3d53b01c7df7902260b645d343339"
+    },
+    {
+      "parentIndex": 194,
+      "family": "metals",
+      "rows": 620000,
+      "disconnected": 620000,
+      "componentNames": 77632,
+      "sha256": "2849f2626c0a779e4b86007de566b96ae5ca340d6962f763225749bc2d40d1c7"
+    },
+    {
+      "parentIndex": 195,
+      "family": "metals",
+      "rows": 620000,
+      "disconnected": 620000,
+      "componentNames": 77632,
+      "sha256": "cdfd34d7ecfbc5db06616114a3a2564c4a949c64d8b17c3675000d4c52b10fad"
+    },
+    {
+      "parentIndex": 196,
+      "family": "metals",
+      "rows": 620000,
+      "disconnected": 620000,
+      "componentNames": 77632,
+      "sha256": "1c64efaebad78fc453ecc96aba6aa833b522326728387586846708a1aefa8267"
+    },
+    {
+      "parentIndex": 197,
+      "family": "metals",
+      "rows": 620000,
+      "disconnected": 620000,
+      "componentNames": 77632,
+      "sha256": "8baaf7d033cf649197a85ec23601d6e9b654d0f70f1cd94dc1478d254b92cfdf"
+    },
+    {
+      "parentIndex": 198,
+      "family": "mixtures",
+      "rows": 620000,
+      "disconnected": 620000,
+      "componentNames": 620000,
+      "sha256": "1080959a9bb31c979a31baccf5dd5539261740f40940ea8ef2ec92de342e63b2"
+    },
+    {
+      "parentIndex": 199,
+      "family": "mixtures",
+      "rows": 620000,
+      "disconnected": 620000,
+      "componentNames": 620000,
+      "sha256": "2c52039d36fde646f63fee588419f0d1d86ae94cbb287949ed5f016ecd79ac7a"
+    }
+  ]
+}

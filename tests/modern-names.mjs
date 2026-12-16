@@ -4,6 +4,9 @@ import {gunzipSync} from 'node:zlib';
 import init from '../vendor/rdkit/RDKit_minimal.js';
 import * as opsin from '../vendor/naming/opsin.js';
 import {modernName} from '../modern-names.js';
+import {searchNames} from '../name-spelling.js';
+import {readFragment,lookupFragment} from '../fragment-names.js';
+import parents from '../data/ring-parents.js';
 
 const samples=[
  ['2-butanol','butan-2-ol'],
@@ -86,6 +89,57 @@ for(const [old,next] of samples){
  assert.equal(modernName(next),next,next);
  assert.equal(canonical(old),canonical(next),old);
 }
+const previousParents=[
+ [4,'indoline'],
+ [9,'benzisoxazole'],
+ [10,'benzisothiazole'],
+ [11,'1,3-benzoxazol-2(3H)-one'],
+ [12,'benzothiazolin-2-one'],
+ [15,'chromane'],
+ [30,'2H-chromen-2-one'],
+ [31,'4H-chromen-4-one'],
+ [33,'dibenzo[b,f]oxepine'],
+ [34,'dibenzo[b,f]thiepine'],
+ [35,'fluorene'],
+ [50,'2,3-dihydrobenzofuran'],
+ [51,'2,3-dihydrobenzothiophene'],
+ [52,'benzothiophene 1,1-dioxide'],
+ [53,'isoindolin-1-one'],
+ [54,'oxindole'],
+ [56,'indan-1-one'],
+ [57,'1-tetralone'],
+ [58,'2-tetralone'],
+ [59,'chroman-4-one'],
+ [60,'chroman-2-one'],
+ [61,'isochroman-1-one'],
+ [62,'thiochromane'],
+ [63,'thiochroman-4-one'],
+ [64,'xanthene-9-one'],
+ [65,'9H-thioxanthen-9-one'],
+ [30,'coumarin'],[31,'chromone'],
+ [57,'3,4-dihydronaphthalen-1(2H)-one'],[58,'3,4-dihydronaphthalen-2(1H)-one']
+];
+for(const [i,alias] of previousParents){
+ const [template,locants,current]=parents[i];
+ const smiles=template.replaceAll('{}','');
+ assert.equal(lookupFragment(rd,smiles)?.systematicName,current);
+ for(const term of [alias,current]){
+  assert.equal(readFragment(term),smiles,term);
+  assert.equal(modernName(term),current,term);
+  assert.ok(searchNames(current).includes(term),term);
+ }
+ const substituted=s=>locants[0]+'-fluoro'+(/^\d/.test(s)?'-':'')+s;
+ const from=substituted(alias),to=substituted(current);
+ assert.equal(modernName(from),to);
+ assert.equal(modernName(to),to);
+ assert.equal(modernName('argon; '+from+';neutron'),'argon; '+to+';neutron');
+ assert.ok(searchNames(to).includes(from),from);
+ assert.equal(canonical(alias),canonical(current),alias);
+ assert.equal(canonical(from),canonical(to),from);
+}
+for(const term of ['isoindoline','benzo[b]fluorene','11-tetralone','9H-fluorene',
+ '3,4-dihydroisochromen-1-one','indolin-2-yl','2-(9H-fluoren-9-yl)ethanol'])
+ assert.equal(modernName(term),term);
 assert.equal(modernName('neutron; 2-butanol;1-butene '),'neutron; butan-2-ol;but-1-ene ');
 assert.equal(modernName('(1,1,1-²H₃,1-³H₁)methane'),'1,1,1-trideuterio-1-tritiomethane');
 assert.equal(modernName('(O-²H₁)methanol'),'O-deuteriomethanol');
@@ -112,4 +166,4 @@ for(const original of [undefined,null,'','ethanol','acetic acid','isopropanol','
  '1-cycloethene','1-butanone','N-methyl-2-butanol','1-propanamine hydrochloride']){
  assert.equal(modernName(original),original);
 }
-console.log(samples.length+' names and seven archived isotope records preserved their isomeric structures.');
+console.log(samples.length+' names, '+previousParents.length+' ring aliases and seven archived isotope records preserved their isomeric structures.');

@@ -2,8 +2,10 @@
 // window into rows, never materialize millions of decoded molecules at once.
 import manifest from './data/manifest.js';
 import archive from './data/archive.js';
-import {expansionCount,expansionFirst,expandedRecord,searchExpansion} from './expansion.js?v=ring15';
-import {iupacSpelling,normalizeNames,modernName} from './name-spelling.js?v=names15';
+import {expandedRecord,searchExpansion} from './expansion.js?v=edition2';
+import {diverseRecord,searchDiverse} from './diverse.js?v=edition2';
+import {expansionCount,firstEditionCount,diverseCount,expansionFirst,expansionLast,diverseFirst,firstEditionLast,isGenerated} from './fid-ranges.js?v=edition2';
+import {iupacSpelling,normalizeNames,modernName} from './name-spelling.js?v=names16';
 
 // The generated range is dense. Public archive records can have gaps below it
 // and remapped IDs above it, so their positions come from the export index.
@@ -19,8 +21,7 @@ export const FIRST = Math.min(GENERATED_FIRST, archive.ids[0] ?? GENERATED_FIRST
 // LAST is the end of the original archive, before the first submissions.
 export const LAST = Math.max(GENERATED_LAST, archive.ids.at(-1) ?? GENERATED_LAST);
 const originalCount=manifest.originalCount + manifest.expansionCount + ARCHIVE_COUNT;
-const expansionLast=expansionFirst+expansionCount-1;
-export const isExpansionFid=fid=>Number.isSafeInteger(fid)&&fid>=expansionFirst&&fid<=expansionLast;
+export const isExpansionFid=fid=>Number.isSafeInteger(fid)&&isGenerated(fid);
 export const COUNT = originalCount + expansionCount;
 const LEGACY = 1_000_000_000_000;
 const files = manifest.files.map(([file, offset, count, min, max]) => {
@@ -97,6 +98,7 @@ function unpack(row, fid, compact) {
 
 export function randomFid() {
   const i = Math.floor(Math.random() * COUNT);
+  if(i>=originalCount+firstEditionCount)return diverseFirst+i-originalCount-firstEditionCount;
   if(i>=originalCount)return expansionFirst + i - originalCount;
   return i < ARCHIVE_COUNT ? archive.ids[i] : GENERATED_FIRST + i - ARCHIVE_COUNT;
 }
@@ -121,7 +123,7 @@ export async function get(fid, {signal} = {}) {
   check(signal);
   const key = Number(fid);
   if (!Number.isSafeInteger(key)) return null;
-  if (isExpansionFid(key)) return expandedRecord(key);
+  if (isExpansionFid(key)) return key>=diverseFirst?diverseRecord(key):expandedRecord(key);
   if (key >= LEGACY) {
     const alias = key - LEGACY;
     const chunk = files.find(c => c.min <= alias && alias <= c.max);
@@ -147,6 +149,8 @@ export async function page(before = null, limit = 24, {signal} = {}) {
   let end = before == null ? expansionLast : Math.min(expansionLast, Number(before) - 1);
   if (!Number.isSafeInteger(end) || !Number.isSafeInteger(limit) || limit <= 0) return [];
   const records = [];
+  while(end>=diverseFirst&&records.length<limit)records.push(diverseRecord(end--));
+  end=Math.min(end,firstEditionLast);
   while(end>=expansionFirst&&records.length<limit)records.push(expandedRecord(end--));
   if(records.length===limit)return records;
   end=Math.min(end,LAST);
@@ -271,7 +275,7 @@ async function* searchOriginal(q,raw,signal,size) {
   }
 }
 
-const expansionCollections=new Set(['expansion','heterocycles','alkanes','alkenes','alkynes','large molecules']);
+const expansionCollections=new Set(['expansion','heterocycles','alkanes','alkenes','alkynes','large molecules','mixtures','main group']);
 export async function* search(query,{signal,batchSize}={}) {
   const raw=String(query??'').trim(),q=iupacSpelling(modernName(raw).toLowerCase());
   const size=Math.max(1,Math.min(512,Math.floor(Number(batchSize)||24)));
@@ -290,7 +294,8 @@ export async function* search(query,{signal,batchSize}={}) {
   const stop=signal?AbortSignal.any([signal,lifetime.signal]):lifetime.signal;
   const original=searchOriginal(q,raw,stop,size);
   const expansion=searchExpansion(raw,{signal:stop,batchSize:size});
-  const sources=[original,expansion],counts=[originalCount,expansionCount],progress=[0,0];
+  const diverse=searchDiverse(raw,{signal:stop,batchSize:size});
+  const sources=[original,diverse,expansion],counts=[originalCount,diverseCount,firstEditionCount],progress=[0,0,0];
   const pending=new Map();
   const advance=i=>pending.set(i,sources[i].next().then(step=>({i,step}),error=>({i,error})));
   try{
@@ -302,14 +307,14 @@ export async function* search(query,{signal,batchSize}={}) {
       check(stop);
       if(progress[0]<originalCount)advance(0);
     }
-    advance(1);
+    advance(1);advance(2);
     while(pending.size){
       const {i,step,error}=await Promise.race(pending.values());
       pending.delete(i);
       check(stop);
       if(error)throw error;
       progress[i]=step.done?counts[i]:step.value.scanned;
-      const scanned=progress[0]+progress[1];
+      const scanned=progress[0]+progress[1]+progress[2];
       if(!step.done||scanned===COUNT)yield {records:step.value?.records||[],scanned};
       check(stop);
       if(progress[i]<counts[i])advance(i);

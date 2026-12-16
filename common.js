@@ -1,6 +1,6 @@
 import {mountAccount} from './account.js';
 import {previousFidMatch} from './catalog.js';
-import {oldToCurrent} from './fid-ranges.js';
+import {oldToCurrent} from './fid-ranges.js?v=edition2';
 const paths={
  draw:'<path d="M12 2 21 7v10l-9 5-9-5V7Z"/>',
  file:'<path fill="currentColor" d="M12 3l7 7h-5v7h-4v-7H5Z"/><path d="M5 21h14"/>',

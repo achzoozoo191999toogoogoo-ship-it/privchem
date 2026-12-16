@@ -1,14 +1,17 @@
 import assert from 'node:assert/strict';
 import {registerHooks} from 'node:module';
-import {expansionFirst as first, expansionLast as last} from '../fid-ranges.js';
+import {expansionFirst as first, firstEditionLast, diverseFirst, expansionLast as last} from '../fid-ranges.js?v=edition2';
 import {getPublic,listPublic,countPublic,publicCandidates,editPublic,publishRecord,bySubmissionKey} from '../remote-records.js';
 
 // No live service or credentials. Verify calls on both sides of the
 // release boundary, including a second page of duplicate candidates.
 assert.equal(first,10_317_806);
-assert.equal(last,156_317_805);
-const rows=Array.from({length:102},(_,i)=>({
-  fid:first+99-i, revision:1, title:'Example '+i, formula:'CH4', smiles:'C'
+const retained=156_317_806;
+assert.equal(firstEditionLast,retained-1);
+assert.equal(diverseFirst,retained+1);
+assert.equal(last,280_317_806);
+const rows=Array.from({length:103},(_,i)=>({
+  fid:first+100-i, revision:1, title:'Example '+i, formula:'CH4', smiles:'C'
 }));
 const calls=[];
 let authLoads=0;
@@ -35,35 +38,44 @@ const older=await getPublic(first-1);
 assert.equal(older.fid,first-1);
 assert.equal(current().get('fid'),'eq.'+(first-1));
 assert.equal(await getPublic(first),null);
+assert.equal(await getPublic(firstEditionLast),null);
+assert.equal(await getPublic(diverseFirst),null);
 assert.equal(await getPublic(last),null);
 assert.deepEqual(ids(await listPublic({query:'FID '+first})),[]);
+assert.deepEqual(ids(await listPublic({query:'FID: 156,317,807'})),[]);
 assert.equal(calls.length,1);
-const recent=await getPublic(String(last+1));
+assert.equal((await getPublic(retained)).fid,retained);
 assert.equal(current().get('fid'),'eq.'+first);
+assert.deepEqual(ids(await listPublic({query:'FID: 156,317,806'})),[retained]);
+const recent=await getPublic(String(last+1));
+assert.equal(current().get('fid'),'eq.'+(first+1));
 assert.equal(recent.fid,last+1);
 assert.equal(recent.canEdit,false);
-assert.equal(await countPublic(),102);
+assert.equal(await countPublic(),103);
 const crossing=await listPublic({before:last+4,offset:1,limit:3});
-assert.equal(current().get('fid'),'lt.'+(first+3));
-assert.deepEqual(ids(crossing),[last+2,last+1,first-1]);
+assert.equal(current().get('fid'),'lt.'+(first+4));
+assert.deepEqual(ids(crossing),[last+2,last+1,retained]);
 assert.equal(crossing.more,true);
-assert.deepEqual(ids(await listPublic({before:crossing.records.at(-1).fid})),[first-2]);
-for(const before of [first,first+123,last,last+1]){
+assert.deepEqual(ids(await listPublic({before:crossing.records.at(-1).fid})),[first-1,first-2]);
+for(const before of [first,first+123,firstEditionLast,retained,diverseFirst,last,last+1]){
   const page=await listPublic({before});
-  assert.deepEqual(ids(page),[first-1,first-2]);
+  assert.deepEqual(ids(page),before>retained?[retained,first-1,first-2]:[first-1,first-2]);
   assert.equal(page.more,false);
 }
 await assert.rejects(listPublic({offset:-1}),/Invalid catalog page/);
-const query='FID: 156,317,806';
+const query='FID: 280,317,807';
 assert.deepEqual(ids(await listPublic({query,before:last+2})),[last+1]);
 assert.deepEqual(ids(await listPublic({query,before:last+1})),[]);
 await listPublic({query:String(last+1)});
+assert.ok(current().get('or').includes('fid.eq.'+(first+1)));
+await listPublic({query:String(retained)});
 assert.ok(current().get('or').includes('fid.eq.'+first));
 await listPublic({query:String(first)});
 assert.ok(!current().get('or').includes('fid.eq.'));
 const candidates=await Array.fromAsync(publicCandidates('CH4',true));
-assert.equal(current().get('fid'),'lt.'+first);
+assert.equal(current().get('fid'),'lt.'+(first+1));
 assert.deepEqual(candidates.map(batch=>batch.at(-1).fid),[last+1,first-2]);
+assert.equal(candidates[1][0].fid,retained);
 assert.equal(authLoads,0,'Exports must work without a browser session');
 assert.ok(calls.every(c=>!c.options.headers.Authorization));
 
@@ -75,8 +87,10 @@ assert.equal(created.canEdit,true);
 assert.equal((await bySubmissionKey(key)).fid,created.fid);
 assert.equal((await editPublic(created,created)).fid,created.fid);
 assert.equal(calls.at(-1).options.method,'PATCH');
-assert.equal(current().get('fid'),'eq.'+first);
+assert.equal(current().get('fid'),'eq.'+(first+1));
 assert.equal(current().get('revision'),'eq.1');
+assert.equal((await editPublic(created,{...created,fid:retained})).fid,retained);
+assert.equal(current().get('fid'),'eq.'+first);
 await assert.rejects(editPublic(created,{...created,fid:first}),/original publisher/);
 assert.equal(authLoads,1);
-console.log('Verified community publication, editing, export, cursor and duplicate checks across the 146M FID range.');
+console.log('Verified community publication, editing, export, cursor and duplicate checks across the 270M FID range.');

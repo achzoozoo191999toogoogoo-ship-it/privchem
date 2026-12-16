@@ -80,7 +80,43 @@ for(const alias of ['isochromane','isochroman']){
  assert.equal(record.systematicName,current+';argon');
 }
 assert.equal(modernName('4-(pyrrolidin-2-yl)isochromane'),'4-(pyrrolidin-2-yl)-'+isochromene);
-for(const term of ['isochroman-1-one','isochroman-4-yl','chromane'])assert.equal(modernName(term),term);
+assert.equal(modernName('isochroman-4-yl'),'isochroman-4-yl');
+assert.equal(modernName('chromane'),'3,4-dihydro-2H-chromene');
+assert.equal(modernName('isochroman-1-one'),'3,4-dihydroisochromen-1-one');
+
+// PubChem CIDs 10724 and 68266 have different carbonyl positions.
+for(const [alias,parent,key] of [
+ ['1-tetralone','3,4-dihydro-2H-naphthalen-1-one','XHLHPRDBBAGVEG-UHFFFAOYSA-N'],
+ ['2-tetralone','3,4-dihydro-1H-naphthalen-2-one','KCKZIWSINLBROE-UHFFFAOYSA-N']
+]){
+ const old=await parse(alias),current=await parse(parent);
+ assert.equal(canonical(old.smiles),canonical(current.smiles));
+ const mol=rd.get_mol(current.smiles);
+ try{assert.equal(rd.get_inchikey_for_inchi(mol.get_inchi()),key);}finally{mol.delete();}
+ const calculated=await calculate(old.smiles);
+ normalizeNames(calculated);
+ assert.equal(calculated.systematicName,parent);
+ assert.equal(modernName(alias),parent);
+ assert.equal(modernName(parent),parent);
+ assert.ok(searchNames(alias).includes(parent));
+ assert.ok(searchNames(parent).includes(alias));
+}
+const substituents='8-cyclohexyl-2-cyclopentyl-4-methoxy-';
+const oldTetralone=substituents+'1-tetralone;pionium';
+const currentTetralone=substituents+'3,4-dihydro-2H-naphthalen-1-one;pionium';
+const saved={name:'My custom title',systematicName:oldTetralone};
+assert.ok(normalizeNames(saved));
+assert.deepEqual(saved,{name:'My custom title',systematicName:currentTetralone});
+assert.equal(normalizeNames(saved),false);
+for(const term of [oldTetralone,currentTetralone]){
+ const compound=await parse(term);
+ assert.equal(canonical(compound.smiles),canonical('O=C1C(C3CCCC3)CC(OC)c2cccc(C3CCCCC3)c21'));
+ assert.deepEqual(compound.free.map(p=>p.name),['pionium']);
+ const diagram={particles:compound.free};
+ const calculated=await request({smiles:compound.smiles,diagram});
+ normalizeNames(calculated,diagram);
+ assert.equal(calculated.componentName||calculated.systematicName,currentTetralone);
+}
 const input='argon;propylquinolinecarbonylpiperazinecarboxylate;propylpiperazinecarboxylate;propylquinolinecarbonylpiperazinecarboxylate;propylmethylpiperazinecarboxylate';
 const {smiles}=await parse(input);
 const {systematicName}=await calculate(canonical(smiles));

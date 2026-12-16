@@ -1,5 +1,5 @@
-import {modernName} from './modern-names.js?v=names15';
-import {parents,expansionFirst,expansionCount,editionIndex,expandedRecord,editionFid,expansionCandidates} from './expansion.js?v=ring15';
+import {modernName} from './modern-names.js?v=names16';
+import {parents,expansionFirst,expansionCount,editionIndex,expandedRecord,editionFid,expansionCandidates} from './expansion.js?v=edition2';
 const {free,stride,particleOffset,keys,delta,groups,formula,setCount,orders,sizeOf,startOf,build,prefixes}=editionIndex;
 const end=expansionFirst+expansionCount;
 const metalNames=new Set('silver potassium sodium lithium caesium rubidium'.split(' '));
@@ -105,7 +105,7 @@ export async function* findRecords(raw,{signal,batchSize=24}={}){
  let records=[],scanned=0;
  const particle=/^particles?$/.test(q);
  const metal=/^(?:metals?|metal salts?|heavy metals?)$/.test(q)||metalNames.has(q)||/^\[[A-Z][a-z]?\+\]$/.test(raw);
- const category=indexed.has(q)||metal||!q;
+ const category=indexed.has(q)||metal||!q||q==='tetralone';
  if(/^(?:isotopes?|deuterium|deuterio|tritium|tritio|\[2h\]|\[3h\]|²h|³h)$/.test(q)){
   yield {records,scanned:expansionCount};return;
  }
@@ -115,7 +115,7 @@ export async function* findRecords(raw,{signal,batchSize=24}={}){
    return;
   }
   if(category){
-   const permitted=parents.map(p=>metal?!!p.metal&&(
+   const permitted=parents.map(p=>q==='tetralone'?/^3,4-dihydro-[12]H-naphthalen-[12]-one$/.test(p.name):metal?!!p.metal&&(
     q.startsWith('heavy')?p.metal==='Ag':metalNames.has(q)?p.prefix.trim()===q:
     raw.startsWith('[')?p.template.startsWith(raw):true):!q||q==='expansion'||p.family===q);
    if(!permitted.some(Boolean))return;

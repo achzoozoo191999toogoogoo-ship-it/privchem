@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {gunzipSync} from 'node:zlib';
-import {get,LAST} from '../catalog.js?v=ring15';
-import {expansionFirst as start,expansionLast as end,recordCount} from '../fid-ranges.js';
+import {get,LAST} from '../catalog.js?v=edition2';
+import {expansionFirst as start,firstEditionLast,diverseFirst,expansionLast as end,recordCount} from '../fid-ranges.js?v=edition2';
 import {exportRows,exportGzip,purifiedName} from '../resource-export.js';
 
 assert.equal(purifiedName('3-cyclohexyl-2-(ethylamino)-7-ethynyl-5-methylfuro[2,3-c]pyridine'),
@@ -16,10 +16,11 @@ assert.equal(purifiedName('1,2,3,4,4a,4b,5,6,7,8,8a,9,10,10a-tetradecahydrophena
  'tetradecahydrophenanthrenone');
 
 // No live requests. Internal submission IDs continue straight through the
-// release, while the public FIDs jump over its entire 146 million rows.
-const submissions=Array.from({length:222},(_,i)=>({
+// releases, while the public FIDs jump over all 270 million rows.
+const retained=156_317_806;
+const submissions=Array.from({length:223},(_,i)=>({
  fid:LAST+1+i,revision:1,title:'Entry\t'+i+'\r\nβ\u0000!',
- smiles:'C',formula:'CH4',systematic_name:i===0?'methane':null,
+ smiles:'C',formula:'CH4',systematic_name:i===0||i===10?'methane':null,
  component_name:i===1?'methane;neutron':null
 })).reverse();
 let publicPages=0,failOnce=false;
@@ -59,11 +60,23 @@ assert.equal(early.get(4),'');
 assert.equal(early.get(2969),(await get(2969)).name);
 assert.equal(early.has(2821),false);
 assert.equal((await exported('title',2821,2821)).size,0);
-for(const fid of [2_002_969,10_317_617,start+4096,end]){
+for(const fid of [2_002_969,10_317_617,start+4096,firstEditionLast,diverseFirst+1,end]){
  const rows=await exported('formula',fid-1,fid);
  assert.equal(rows.get(fid),(await get(fid)).formula);
 }
+assert.equal((await exported('smiles',end,end)).get(end),(await get(end)).smiles);
 assert.equal(publicPages,0);
+const boundary=await exported('iupac',firstEditionLast-1,diverseFirst+1);
+const purified=await exported('purified',firstEditionLast-1,diverseFirst+1);
+assert.equal(boundary.get(retained),'methane');
+assert.equal((await exported('title',retained,retained)).get(retained),'Entry 10 β !');
+assert.equal(publicPages,3);
+for(const [fid,name] of boundary){
+ assert.ok(name);
+ if(fid!==retained)assert.equal(name,(await get(fid)).systematicName);
+ assert.equal(purified.get(fid),purifiedName(name));
+}
+publicPages=0;
 failOnce=true;
 const names=await exported('iupac',LAST,start+5000);
 assert.equal(publicPages,2);
@@ -78,8 +91,8 @@ assert.equal((await exported('title',LAST+1,LAST+1)).get(LAST+1),'Entry 0 β !')
 publicPages=0;
 const late=await exported('title',end,end+212);
 assert.equal(late.get(end),(await get(end)).name);
-assert.equal(late.get(end+1),'Entry 10 β !');
-assert.equal(late.get(end+212),'Entry 221 β !');
+assert.equal(late.get(end+1),'Entry 11 β !');
+assert.equal(late.get(end+212),'Entry 222 β !');
 assert.equal(publicPages,3);
 await assert.rejects(exported('title',end+213,end+213),/Unexpected FID|Incomplete catalog/);
 await assert.rejects(exported('constructor',1,2),/Unknown resource field/);

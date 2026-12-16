@@ -2,7 +2,9 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {registerHooks} from 'node:module';
 import init from '../vendor/rdkit/RDKit_minimal.js';
-import {expandedRecord,expansionFirst,expansionCount,parents,editionIndex} from '../expansion.js?v=ring15';
+import {expandedRecord,parents,editionIndex} from '../expansion.js?v=edition2';
+import {diverseRecord} from '../diverse.js';
+import {expansionFirst,firstEditionLast,diverseFirst,expansionLast} from '../fid-ranges.js?v=edition2';
 import {properties} from '../molecule.js';
 
 // Run the real duplicate checker offline. Never send test structures to a
@@ -42,7 +44,6 @@ async function check(record,excludeFid=null,rows=[]){
  return {reply,query};
 }
 let counter=0;
-const last=expansionFirst+expansionCount-1;
 const sample=Array.from({length:146},(_,i)=>expandedRecord(100000000+i));
 assert.equal(new Set(sample.map(r=>r.parentIndex)).size,parents.length);
 for(const row of sample){
@@ -59,10 +60,13 @@ const chain=sample.find(r=>r.parentIndex>=96&&r.parentIndex<138);
 const metal=sample.find(r=>r.smiles.includes('.'));
 const particle=expandedRecord(expansionFirst+editionIndex.particleOffset);
 assert.equal(particle.particleCount,1);
-for(const row of [plain,chain,metal,particle,expandedRecord(last)]){
+for(const row of [plain,chain,metal,particle,expandedRecord(expansionFirst),expandedRecord(firstEditionLast),
+ diverseRecord(diverseFirst),diverseRecord(diverseFirst+62_000_000),diverseRecord(expansionLast),
+ diverseRecord(229562687),diverseRecord(280317793),diverseRecord(280317804)]){
  const mol=rd.get_mol(row.smiles);
  let info;
  try{info=properties(mol);}finally{mol.delete();}
+ assert.equal(info.formula,row.formula);
  const calls=pubQueries;
  const {reply,query}=await check({structureSmiles:info.smiles,formula:'wrong',diagram:row.diagram});
  assert.equal(query.formula,info.formula);
@@ -77,5 +81,6 @@ assert.equal((await check(different)).reply.fid,undefined);
 assert.notEqual((await check({smiles:particle.smiles})).reply.fid,particle.fid);
 assert.notEqual((await check(plain,plain.fid)).reply.fid,plain.fid);
 assert.equal((await check(plain,null,[{fid:42,smiles:plain.smiles}])).reply.fid,42);
+assert.equal((await check(plain,null,[{fid:156_317_806,smiles:plain.smiles}])).reply.fid,156_317_806);
 assert.equal((await check({smiles:'OCC'},null,[{fid:42,smiles:'COC'}])).reply.fid,undefined);
 console.log('Verified expanded FID matches, salts, optional particles, exact comparisons and community priority.');

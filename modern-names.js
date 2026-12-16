@@ -171,21 +171,66 @@ function hydrogenNames(name){
  });
 }
 
+// PubChem's computed parent names and their older spellings in saved
+// structures, the catalogue, and the local name calculators. All pairs
+// retain the same attachment locants. Match the longest complete ending
+// so that e.g. thiochromane cannot be interpreted as a chromane.
+const ringNames=[
+ ["2,3-dihydro-1H-indole","indoline"],
+ ["1,2-benzoxazole","benzisoxazole"],
+ ["1,2-benzothiazole","benzisothiazole"],
+ ["3H-1,3-benzoxazol-2-one","1,3-benzoxazol-2(3H)-one"],
+ ["3H-1,3-benzothiazol-2-one","benzothiazolin-2-one"],
+ ["3,4-dihydro-2H-chromene","chromane"],
+ ["chromen-2-one","2H-chromen-2-one","coumarin"],
+ ["chromen-4-one","4H-chromen-4-one","chromone"],
+ ["benzo[b][1]benzoxepine","dibenzo[b,f]oxepine"],
+ ["benzo[b][1]benzothiepine","dibenzo[b,f]thiepine"],
+ ["9H-fluorene","fluorene"],
+ ["2,3-dihydro-1-benzofuran","2,3-dihydrobenzofuran"],
+ ["2,3-dihydro-1-benzothiophene","2,3-dihydrobenzothiophene"],
+ ["1-benzothiophene 1,1-dioxide","benzothiophene 1,1-dioxide"],
+ ["2,3-dihydroisoindol-1-one","isoindolin-1-one"],
+ ["1,3-dihydroindol-2-one","oxindole"],
+ ["2,3-dihydroinden-1-one","indan-1-one"],
+ ["3,4-dihydro-2H-naphthalen-1-one","1-tetralone","3,4-dihydronaphthalen-1(2H)-one"],
+ ["3,4-dihydro-1H-naphthalen-2-one","2-tetralone","3,4-dihydronaphthalen-2(1H)-one"],
+ ["2,3-dihydrochromen-4-one","chroman-4-one"],
+ ["3,4-dihydrochromen-2-one","chroman-2-one"],
+ ["3,4-dihydroisochromen-1-one","isochroman-1-one"],
+ ["3,4-dihydro-2H-thiochromene","thiochromane"],
+ ["2,3-dihydrothiochromen-4-one","thiochroman-4-one"],
+ ["xanthen-9-one","xanthene-9-one"],
+ ["thioxanthen-9-one","9H-thioxanthen-9-one"],
+ ["3,4-dihydro-1H-isochromene","isochromane","isochroman"],
+ ["isochromen-1-one","isocoumarin","1H-isochromen-1-one"],
+ ["phenoxathiine","phenoxathiin"],
+];
+const ringByName=new Map();
+for(const forms of ringNames)for(const term of forms)ringByName.set(term.toLowerCase(),forms);
+const escapePattern=word=>word.replace(/[.*+?^$()|[\]{}\\]/g,'\\$&');
+const ending=new RegExp('(-?)('+[...ringByName.keys()].sort((a,b)=>b.length-a.length)
+ .map(escapePattern).join('|')+')(?=\\s*(?:;|$))','gi');
+function ringForm(name,index){
+ return name.replace(ending,(match,dash,term,i,source)=>{
+  const forms=ringByName.get(term.toLowerCase());
+  const next=forms[index]||forms[0];
+  if(term===next)return match;
+  const front=source.slice(0,i);
+  // Ignore longer ring names and locants such as isoindoline, benzo[b]fluorene
+  // and 11-tetralone. Hyphenate numeric parents only after a substituent.
+  if(!dash&&/(?:iso|benzo|naphtho|aza|oxa|thia|selena|thio|hydro|\[[a-z,\d]+]|\dH|\d)$/i.test(front))return match;
+  const separator=i&&!/[\s;]/.test(front.at(-1))&&/^\d/.test(next)?'-':'';
+  return separator+next;
+ });
+}
+export function ringAliases(name){
+ return [ringForm(name,1),ringForm(name,2)];
+}
+
 export function modernName(name){
  if(typeof name!=='string')return name;
- // CID 96266. The numeric parent needs a separator after substituents.
- // Only match a complete parent ending so isochroman-1-one stays distinct.
- if(/isochroman/i.test(name)){
-  name=name.replace(/-?isochromane?(?=\s*(?:;|$))/gi,(_,i,s)=>
-   (i&&!/[\s;]/.test(s[i-1])?'-':'')+'3,4-dihydro-1H-isochromene');
- }
- // PubChem CIDs 68108 and 9217. Only change a complete parent ending,
- // including in a substituted parent. Keep stems such as phenoxathiin-2-yl.
- if(/isocoumarin|phenoxathiin|1H-isochromen/i.test(name)){
-  name=name.replace(/isocoumarin(?=\s*(?:;|$))/gi,'isochromen-1-one')
-   .replace(/phenoxathiin(?=\s*(?:;|$))/gi,'phenoxathiine')
-   .replace(/(^|;|\s|-)1H-isochromen-1-one(?=\s*(?:;|$))/gi,(_,lead)=>(lead==='-'?'':lead)+'isochromen-1-one');
- }
+ name=ringForm(name,0);
  if(/\((?:[+−-]?[ivx]|[+−-]\d|\d\d?[+−-])/i.test(name))name=oxidationNames(name,false);
  if(/H[0-9₀-₉]/.test(name)&&name.includes('('))name=hydrogenNames(name);
  if(!/\d-(?:cyclo)?[a-z]{2,}(?:en|an|yn)(?:e|ol|one|al|oic acid|amine|amide|e?-\d)/i.test(name))return name;

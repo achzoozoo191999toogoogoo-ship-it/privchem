@@ -1,6 +1,6 @@
-import {FIRST,LAST,page} from './catalog.js?v=ring15';
-import {listPublic} from './remote-records.js?v=ids2';
-import {expansionFirst,expansionLast,missingFid,recordCount} from './fid-ranges.js';
+import {FIRST,LAST,page} from './catalog.js?v=edition2';
+import {listPublic} from './remote-records.js?v=edition2';
+import {expansionFirst,firstEditionLast,diverseFirst,expansionLast,missingFid,recordCount,isGenerated} from './fid-ranges.js?v=edition2';
 
 export const pageSize=25;
 
@@ -22,8 +22,9 @@ export async function catalogSlice({high,low},signal){
  const result=[];
  // Each page may cross the edition, community and archive boundaries.
  for(let end=high;end>=low;){
-  const community=end>expansionLast||end<expansionFirst&&end>LAST;
-  const floor=end>expansionLast?expansionLast+1:end>=expansionFirst?expansionFirst:end>LAST?LAST+1:FIRST;
+  const community=end>LAST&&!isGenerated(end);
+  const floor=end>expansionLast?expansionLast+1:end>=diverseFirst?diverseFirst:
+   end>firstEditionLast?firstEditionLast+1:end>=expansionFirst?expansionFirst:end>LAST?LAST+1:FIRST;
   const start=Math.max(low,floor),limit=recordCount(start,end);
   if(limit){
    const rows=community?(await listPublic({before:end+1,limit,signal})).records:await page(end+1,limit,{signal});

@@ -1,14 +1,21 @@
 import {fmt,icon} from './common.js';
-import {latestFid} from './catalog-list.js?v=ring15';
-import {expansionFirst,expansionLast,recordCount} from './fid-ranges.js';
+import {latestFid} from './catalog-list.js?v=edition2';
+import {expansionFirst,firstEditionLast,diverseFirst,expansionLast,recordCount} from './fid-ranges.js?v=edition2';
 
 const files=[
- ['iupac','IUPAC','IUPAC names','Systematic names, including PrivChem names for fictional structures.',13.2],
- ['purified','IUPAC-Purified','Purified IUPAC names','Lowercase letters only. Removes locants, stereochemical markers, fusion descriptors and punctuation.',9.2],
- ['smiles','SMILES','SMILES','Structure strings for the molecular part of each compound.',11.7],
- ['formula','Formula','Molecular formulas','Element symbols and atom counts as recorded in the catalog.',5.9],
- ['title','Title','Compound titles','Displayed titles, including names chosen by contributors.',13.2]
+ ['iupac','IUPAC','IUPAC names','Systematic names, including PrivChem names for fictional structures.',[12.15,13.33,15.12]],
+ ['purified','IUPAC-Purified','Purified IUPAC names','Lowercase letters only. Removes locants, stereochemical markers, fusion descriptors and punctuation.',[8.89,9.31,12.17]],
+ ['smiles','SMILES','SMILES','Structure strings for the molecular part of each compound.',[9.96,11.75,14.45]],
+ ['formula','Formula','Molecular formulas','Element symbols and atom counts as recorded in the catalog.',[5.48,5.96,6.97]],
+ ['title','Title','Compound titles','Displayed titles, including names chosen by contributors.',[12.15,13.33,15.12]]
 ];
+// Gzip bytes per row measured over contiguous 40,000-FID windows in
+// the archive and each expansion. Use the archive rate for submissions.
+function estimatedBytes(first,last,[archive,original,diverse]){
+ const earlier=recordCount(Math.max(first,expansionFirst),Math.min(last,firstEditionLast));
+ const newer=recordCount(Math.max(first,diverseFirst),Math.min(last,expansionLast));
+ return (recordCount(first,last)-earlier-newer)*archive+earlier*original+newer*diverse;
+}
 function size(n){
  const u=n>=1e9?3:n>=1e6?2:n>=1e3?1:0;
  return (n/1000**u).toFixed(u?1:0)+' '+['B','KB','MB','GB'][u];
@@ -19,18 +26,20 @@ function downloadBlob(file,name,remove){
  setTimeout(()=>{URL.revokeObjectURL(a.href);remove?.();},120000);
 }
 
-// Use a native file stream for GB-sized downloads. On browsers without
-// that picker, use a temporary disk file instead of a multi-GB JS array.
+// Omitting a picker ID lets startIn take priority over a remembered path.
+// The browser and user have the final say on the destination.
 async function output(name,rows){
+ if(window.showSaveFilePicker){
+  const handle=await window.showSaveFilePicker({startIn:'downloads',suggestedName:name,
+   types:[{description:'Gzip archive',accept:{'application/gzip':['.gz']}}]});
+  const stream=await handle.createWritable();
+  return {name:handle.name,write:b=>stream.write(b),abort:()=>stream.abort(),close:()=>stream.close()};
+ }
+ // Without a native picker, use a temporary disk file for large exports.
  if(rows<=500000){
   const chunks=[];
   return {write:b=>chunks.push(b),abort:()=>{chunks.length=0;},
    close:()=>downloadBlob(new Blob(chunks,{type:'application/gzip'}),name)};
- }
- if(window.showSaveFilePicker){
-  const handle=await window.showSaveFilePicker({suggestedName:name,
-   types:[{description:'Gzip archive',accept:{'application/gzip':['.gz']}}]});
-  return handle.createWritable();
  }
  const dir=await navigator.storage?.getDirectory?.();
  if(!dir)throw Error('Choose a smaller range or open Resources in desktop Chrome or Edge for large downloads.');
@@ -50,11 +59,14 @@ export async function renderResources(root,signal){
  '<section class="downloads"><h3>Compound downloads</h3>'+
  '<p>Each gzip file contains two tab-separated columns, the FID and the selected value. Rows are in ascending FID order, in UTF-8 without a header. Missing values are blank.</p>'+
  '<fieldset class="download-range" disabled><legend>Choose records</legend>'+
- '<label class="select"><select id="scope" aria-label="Records to download"><option value="all">All public compounds</option><option value="batch">146 million expansion</option><option value="range">Custom FID range</option></select>'+icon('down',15)+'</label>'+
+ '<label class="select"><select id="scope" aria-label="Records to download"><option value="all">All public compounds</option><option value="batch">270 million expansion</option><option value="diverse">New 124 million</option><option value="original">Original 146 million</option><option value="range">Custom FID range</option></select>'+icon('down',15)+'</label>'+
  '<label>First FID <input id="lo" inputmode="numeric" value="1" readonly></label>'+
  '<label>Last FID <input id="hi" inputmode="numeric" readonly></label>'+
  '<strong id="range-count" aria-live="polite">Checking catalog…</strong></fieldset>'+
- '<p>Full exports can take several minutes. Keep this page open until your download is ready. File sizes are estimates.</p>'+
+ '<p>'+(window.showSaveFilePicker?
+ 'In the save dialog, choose your local <strong>Downloads</strong> folder and check that the path is outside OneDrive.':
+ 'Your browser controls where files go. Check that its <strong>Downloads</strong> folder is outside OneDrive. Large files also need temporary disk space.')+
+ ' Leave extra space beyond the estimated size, or choose <strong>Custom FID range</strong> for smaller files. Keep this page open until the export finishes.</p>'+
  '<div class="download-job" role="status" hidden><div><strong id="filename"></strong><p id="job-info"></p></div>'+
  '<button class="secondary" id="cancel">Cancel</button><progress aria-label="Export progress"></progress></div>'+
  '<div class="datasets">'+files.map(([field,name,title,desc])=>
@@ -71,7 +83,7 @@ export async function renderResources(root,signal){
  catch{
   if(signal.aborted)return;
   known=false;
-  scope.options[0].disabled=true;scope.value='batch';
+  scope.options[0].disabled=true;scope.value='diverse';
   range.insertAdjacentHTML('beforebegin','<p>Community submissions could not be checked. <button class="secondary" id="retry-resources">Retry</button></p>');
   $('#retry-resources').onclick=()=>location.reload();
  }
@@ -83,15 +95,16 @@ export async function renderResources(root,signal){
   count.textContent=rows?fmt(rows)+' compounds':'Choose a valid range between 1 and '+fmt(top)+'.';
   buttons.forEach((b,i)=>{
    b.disabled=busy||!rows;
-   estimates[i].textContent=rows?'≈ '+size(rows*files[i][4]):'';
+   estimates[i].textContent=rows?'≈ '+size(estimatedBytes(first,last,files[i][4])):'';
   });
   return {first,last,rows};
  }
  function select(){
   const custom=scope.value==='range';
   lo.readOnly=hi.readOnly=!custom;
-  lo.value=scope.value==='batch'?expansionFirst:1;
-  hi.value=scope.value==='batch'?expansionLast:custom?Math.min(top,1000):top;
+  const ranges={all:[1,top],batch:[expansionFirst,expansionLast],diverse:[diverseFirst,expansionLast],
+   original:[expansionFirst,firstEditionLast],range:[1,Math.min(top,1000)]};
+  [lo.value,hi.value]=ranges[scope.value];
   update();
  }
  range.disabled=false;
@@ -112,8 +125,9 @@ export async function renderResources(root,signal){
   try{
    sink=await output(name,rows);
    if(cancelled)throw new DOMException('Cancelled','AbortError');
+   $('#filename').textContent=sink.name||name;
    addEventListener('beforeunload',preventClose);
-   worker=new Worker(new URL('./resource-worker.js?v=ring15',import.meta.url),{type:'module'});
+   worker=new Worker(new URL('./resource-worker.js?v=edition2',import.meta.url),{type:'module'});
    await new Promise((resolve,reject)=>{
     stop=reject;
     worker.onerror=()=>reject(Error('The export worker could not start. Reload this page and try again.'));

@@ -126,7 +126,8 @@ export async function draw(canvas, smiles, options = {}) {
       bondLineWidth: options.lineWidth ?? Math.max(1, Math.min(2.6, size * 0.011)),
       padding: options.padding ?? 0.075,
       maxFontSize: Math.max(12, Math.min(32, Math.round(size * 0.19))),
-      minFontSize: Math.max(5, Math.min(12, Math.round(size * 0.05))),
+      // Dense CH₂ labels need to scale with their bonds even in thumbnails.
+      minFontSize: -1,
       fixedBondLength: options.bondLength ?? 58
     });
     return {svg,props};

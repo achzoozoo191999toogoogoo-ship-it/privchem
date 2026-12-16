@@ -1,0 +1,49 @@
+import assert from 'node:assert/strict';
+import init from '../vendor/rdkit/RDKit_minimal.js';
+import {depictionSVG} from '../depiction.js';
+import {drawDiagram} from '../diagram.js';
+import {drawLarge} from '../large-layout.js';
+
+const rd=await init();
+function labels(smiles){
+ const mol=rd.get_mol(smiles);
+ try{
+  const before=mol.get_smiles();
+  const svg=depictionSVG(rd,mol,{noFreetype:true,width:640,height:360});
+  assert.equal(mol.get_smiles(),before);
+  const items=[];
+  for(const [,index,text] of svg.matchAll(/class='atom-(\d+)'[^>]*>(.)<\/text>/g)){
+   items[index]=(items[index]||'')+text;
+  }
+  return items;
+ }finally{mol.delete();}
+}
+assert.deepEqual(labels('[H]N([H])[H]'),['NH3']);
+assert.deepEqual(labels('[NH4+]'),['NH4+']);
+assert.deepEqual(labels('CCC'),['H3C','CH2','CH3']);
+assert.deepEqual(labels('c1ccccc1'),Array(6).fill('CH'));
+assert.equal(labels('C[13CH2]C')[1],'13CH2');
+assert.equal(labels('C[CH-]C')[1],'CH-');
+assert.equal(labels('C[C@H](F)O')[1],'CH');
+assert.deepEqual(labels('[2H]C([H])([H])O'),['2H','CH2','OH']);
+assert.deepEqual(labels('[H][H]'),['H','H']);
+assert.deepEqual(labels('[H-]'),['H-']);
+
+const text=[];
+const ctx=new Proxy({fillText:t=>text.push(t),measureText:t=>({width:t.length*10})},
+ {get:(obj,key)=>obj[key]??(()=>{})});
+const canvas={clientWidth:700,clientHeight:360,getContext:()=>ctx,setAttribute(){}};
+const diagram={
+ atoms:[{symbol:'C'},{symbol:'C'},{symbol:'N'},{symbol:'H'},{symbol:'H',isotope:2},
+  {symbol:'H',charge:1},{symbol:'H'},{symbol:'C',hydrogens:0},{symbol:'N',charge:1}]
+  .map((v,id)=>({...v,id,x:id*48,y:0})),
+ bonds:[{a:0,b:1},{a:1,b:2},{a:2,b:3},{a:1,b:4}]
+};
+const copy=structuredClone(diagram);
+drawDiagram(canvas,diagram);
+assert.deepEqual(diagram,copy);
+assert.deepEqual(text,['CH₃','CH','NH₂','²H','H⁺','H','C','NH₄⁺']);
+text.length=0;
+drawLarge(canvas,{branches:[[],[],[],[],['Cl']],bonds:[1,1,2,1]});
+assert.deepEqual(text,['CH₃','CH₂','CH','CH','CH₂','Cl']);
+console.log('Condensed 2D hydrogen labels passed.');

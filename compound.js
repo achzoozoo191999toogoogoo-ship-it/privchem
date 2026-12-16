@@ -1,5 +1,5 @@
 import {get,publish,communityFid} from './publishing.js';
-import {oldToCurrent} from './fid-ranges.js';
+import {oldToCurrent} from './fid-ranges.js?v=edition2';
 import { draw, identifiers } from './molecule.js';
 import { drawDiagram } from './diagram.js';
 import {calculateName,noName,needsNameRefresh,refreshedFields,labelSource} from './naming.js';
@@ -232,11 +232,11 @@ async function load(){
   }catch{/* A failed calculation must never prevent viewing a record. */}
  }
  await display(record);
- if(record.published&&oldToCurrent(id)!==id){
+ if((record.published||record.expansion)&&oldToCurrent(id)!==id){
   const older=document.createElement('a');
   older.href=routeID({fid:oldToCurrent(id)});
   older.textContent='Looking for the former FID '+id+'? Open FID '+oldToCurrent(id)+'.';
-  $('#Title-and-Summary').prepend(older);
+  $('#Title-and-Summary').append(older);
  }
 }
 if(!local&&communityFid(id)){

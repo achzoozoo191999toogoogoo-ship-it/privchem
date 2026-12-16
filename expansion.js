@@ -1,11 +1,11 @@
 // PrivChem edition 1. The two indices below are a lossless encoding of
 // 146 x 1,000,000 molecular graphs. Decoding one ID needs no database.
-import {templates,branches,particleIds} from './data/expansion-templates.js?v=ring15';
+import {templates,branches,particleIds} from './data/expansion-templates.js?v=edition2';
 import formulas from './data/edition-formulas.js?v=exp1';
 import sets from './data/edition-sets.js?v=exp1';
 import particles from './data/particles.js?v=particles10';
 
-import {expansionFirst,expansionCount,oldFirst,oldToCurrent} from './fid-ranges.js';
+import {expansionFirst,firstEditionCount as expansionCount,oldFirst,oldToCurrent} from './fid-ranges.js?v=edition2';
 export {expansionFirst,expansionCount};
 // The first release used 100,000,000 as its origin. Wrap only its high
 // tail, keeping every structure at the same position in the encoded cycle.
@@ -135,7 +135,7 @@ export function* expansionCandidates(raw){
  }
 }
 export async function* searchExpansion(raw,opts={}){
- const {findRecords}=await import('./edition-search.js?v=ring15');
+ const {findRecords}=await import('./edition-search.js?v=edition2');
  yield* findRecords(raw,opts);
 }
 export const editionIndex={free,stride,particleOffset,offset,keys,delta,groups,formula,setCount,orders,sizeOf,startOf,build,prefixes};

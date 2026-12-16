@@ -78,6 +78,10 @@ export function drawLarge(canvas,info,options={}){
  const zoom=Math.min((options.bondLength??58)/length,
   (1-2*padding)*width/(box.width+length),(1-2*padding)*height/(box.height+length));
  const size=length*zoom;
+ const hydrogens=new Int8Array(atoms.length).fill(4);
+ for(const {a,b,order} of bonds){hydrogens[a]-=order;hydrogens[b]-=order;}
+ const carbon=['','CH','CH₂','CH₃','CH₄'];
+ const labels=atoms.map(({symbol},i)=>symbol==='C'?carbon[hydrogens[i]]:symbol);
  const stroke=options.lineWidth??Math.max(1,Math.min(2.6,Math.min(width,height)*.011));
  const color=symbol=>{
   const rgb=options.palette?.[atomic[symbol]];
@@ -93,7 +97,8 @@ export function drawLarge(canvas,info,options={}){
  ctx.beginPath();
  for(const {a,b,order} of bonds){
   const p=atoms[a],q=atoms[b],dx=(q.x-p.x)/length,dy=(q.y-p.y)/length;
-  const start=p.symbol==='C'?0:14,end=q.symbol==='C'?0:14;
+  const trim=i=>labels[i]?Math.min(17,(labels[i].length*4+3)/Math.abs(dx),10/Math.abs(dy)):0;
+  const start=trim(a),end=trim(b);
   for(let k=0;k<order;k++){
    const offset=(k-(order-1)/2)*8;
    ctx.moveTo(p.x-dy*offset+dx*start,p.y+dx*offset+dy*start);
@@ -101,10 +106,10 @@ export function drawLarge(canvas,info,options={}){
   }
  }
  ctx.stroke();
- ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='600 20px Lato, sans-serif';
- for(const a of atoms)if(a.symbol!=='C'){
+ ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='600 13px Lato, sans-serif';
+ for(const [i,a] of atoms.entries())if(labels[i]){
   ctx.fillStyle=color(a.symbol);
-  ctx.fillText(a.symbol,a.x,a.y);
+  ctx.fillText(labels[i],a.x,a.y);
  }
  ctx.restore();
  canvas.setAttribute('role','img');

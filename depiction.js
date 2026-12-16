@@ -1,10 +1,11 @@
 // Use the same basis for RDKit's SVG output and the drawing editor. Implicit
 // SVG coordinates otherwise align the principal axis, tilting ordinary bonds.
-export function prepareDepiction(mol){
+export function prepareDepiction(mol,onGraph){
  if(!mol.set_new_coords())return null;
  // Preserve RDKit's angles unless the full graph matches a planar template.
  if(mol.get_num_bonds())mol.straighten_depiction(true);
  const graph=JSON.parse(mol.get_json()).molecules[0];
+ onGraph?.(graph);
  const coords=graph.conformers?.[0]?.coords;
  if(!coords||coords.length!==mol.get_num_atoms()||
     !coords.every(([x,y])=>Number.isFinite(x)&&Number.isFinite(y)))return null;
@@ -97,12 +98,32 @@ function bridgedAcene(graph,rings){
  if(graph.bonds.every(({atoms:[i,j]})=>Math.abs(Math.hypot(xy[i].x-xy[j].x,xy[i].y-xy[j].y)-L)<1e-6))return xy;
 }
 
+// RDKit groups H on heteroatoms and, with explicitMethyl, terminal carbons.
+// Internal carbons need labels too. Use the molecule's actual H counts
+// so isotopic H, radicals and stereochemical bonds are never redrawn as H.
+function carbonLabels({atoms,bonds}){
+ const degree=new Uint32Array(atoms.length);
+ for(const {atoms:[i,j]} of bonds){degree[i]++;degree[j]++;}
+ const labels={};
+ atoms.forEach(({z=6,impHs,isotope,chg},i)=>{
+  if(z!==6||!impHs||degree[i]<2)return;
+  const mass=isotope?'<sup>'+isotope+'</sup>':'';
+  const count=impHs>1?'<sub>'+impHs+'</sub>':'';
+  const charge=chg?'<sup>'+(Math.abs(chg)>1?Math.abs(chg):'')+(chg>0?'+':'-')+'</sup>':'';
+  labels[i]=mass+'CH'+count+charge;
+ });
+ return labels;
+}
+
 // RDKit's SVG writer takes its coordinates from a conformer. Use a
 // short-lived V3000 copy with only the x/y columns changed, checking the
 // complete isomeric SMILES before drawing. Never edit the original molecule.
 export function depictionSVG(rd,mol,options){
- const layout=prepareDepiction(mol);
- const render=(m,rotate)=>m.get_svg_with_highlights(JSON.stringify({...options,rotate}));
+ let atomLabels;
+ const layout=prepareDepiction(mol,graph=>{atomLabels=carbonLabels(graph);});
+ const render=(m,rotate)=>m.get_svg_with_highlights(JSON.stringify({
+  explicitMethyl:true,atomLabels,baseFontSize:.4,...options,rotate
+ }));
  if(!layout?.customCoords)return render(mol,layout?.degrees??0);
  let copy;
  try{

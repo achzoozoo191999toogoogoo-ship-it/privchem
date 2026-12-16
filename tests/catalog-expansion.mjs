@@ -1,14 +1,20 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {COUNT,LAST,get,isExpansionFid,page,randomFid,search} from '../catalog.js';
-import {expansionFirst,expansionCount} from '../expansion.js?v=ring15';
-import {oldToCurrent} from '../fid-ranges.js';
+import {expandedRecord} from '../expansion.js?v=edition2';
+import {diverseRecord} from '../diverse.js';
+import {expansionFirst,firstEditionCount,firstEditionLast,diverseFirst,diverseCount,expansionCount,expansionLast,oldToCurrent} from '../fid-ranges.js?v=edition2';
 
-const first=10_317_806,last=156_317_805;
+const first=10_317_806,oldEnd=156_317_805,publication=156_317_806,last=280_317_806;
 assert.equal(expansionFirst,first);
-assert.equal(expansionCount,last-first+1);
+assert.equal(firstEditionLast,oldEnd);
+assert.equal(firstEditionCount,oldEnd-first+1);
+assert.equal(diverseFirst,publication+1);
+assert.equal(diverseCount,124_000_000);
+assert.equal(expansionLast,last);
+assert.equal(expansionCount,270_000_000);
 assert.equal(LAST,10_317_795);
-assert.equal(COUNT,156_317_794);
+assert.equal(COUNT,280_317_794);
 const fetched=[];
 globalThis.fetch=async url=>{
   assert.equal(url.protocol,'file:');
@@ -16,28 +22,40 @@ globalThis.fetch=async url=>{
   return new Response(readFileSync(url));
 };
 
-// The static random picker skips the ten existing publications.
+// Static picks skip both the ten early submissions and the one between editions.
 const random=Math.random;
 try{
-  for(const [index,fid] of [[0,1],[COUNT-expansionCount,first],[COUNT-1,last]]){
+  for(const [index,fid] of [[0,1],[COUNT-expansionCount,first],[COUNT-diverseCount-1,oldEnd],
+    [COUNT-diverseCount,diverseFirst],[COUNT-1,last]]){
     Math.random=()=>(index+.5)/COUNT;
     assert.equal(randomFid(),fid);
   }
 }finally{Math.random=random;}
-for(const fid of [LAST,LAST+1,first-1,last+1,first+.5,1_000_000_000_000]){
+for(const fid of [LAST,LAST+1,first-1,publication,last+1,first+.5,1_000_000_000_000]){
   assert.equal(isExpansionFid(fid),false);
 }
-for(const fid of [first,last,first+123456]){
+for(const fid of [first,first+123456,oldEnd,diverseFirst,diverseFirst+123456,last]){
   assert.ok(isExpansionFid(fid));
   const record=await get(String(fid));
   assert.equal(record.fid,fid);
   assert.ok(record.name);
+  assert.equal(record.smiles,(fid<=oldEnd?expandedRecord(fid):diverseRecord(fid)).smiles);
   const hits=await Array.fromAsync(search('FID: '+fid.toLocaleString('en-US')));
   assert.deepEqual(hits,[{records:[record],scanned:COUNT}]);
 }
 const ids=records=>records.map(r=>r.fid);
+const mixture=await get(229562687);
+assert.equal(mixture.name,'benzene;fluorane;methane');
+assert.equal(mixture.formula,'C7H11F');
+assert.equal(mixture.smiles,'C.F.c1ccccc1');
+assert.equal((await get(156286650)).name,'8-cyclohexyl-2-cyclopentyl-4-methoxy-3,4-dihydro-2H-naphthalen-1-one;pionium');
 assert.deepEqual(ids(await page(null,3)),[last,last-1,last-2]);
 assert.deepEqual(ids(await page(last-2,2)),[last-3,last-4]);
+assert.deepEqual(ids(await page(diverseFirst+2,4)),[diverseFirst+1,diverseFirst,oldEnd,oldEnd-1]);
+assert.deepEqual(ids(await page(diverseFirst,2)),[oldEnd,oldEnd-1]);
+assert.equal(await get(publication),null);
+assert.equal(expandedRecord(publication),null);
+assert.equal(diverseRecord(publication),null);
 assert.deepEqual(fetched,[],'generated FIDs must work without downloading the legacy archive');
 assert.deepEqual(ids(await page(first+2,4)),[first+1,first,LAST,LAST-1]);
 assert.deepEqual(ids(await page(first-1,2)),[LAST,LAST-1]);
@@ -89,7 +107,7 @@ assert.equal(legacy,8);
 assert.equal(particles.size,20_000);
 const order=[...particles].sort((a,b)=>a-b);
 assert.equal(order[0],first+5344);
-assert.equal(order.at(-1),last-1955);
+assert.equal(order.at(-1),oldEnd-1955);
 for(let i=1;i<order.length;i++)assert.equal(order[i]-order[i-1],7300);
 assert.ok(fetched.every(path=>path.includes('/archive-')));
 
@@ -106,18 +124,20 @@ try{
       reject(signal.reason);
     },{once:true}));
   };
-  const target=await get(last);
-  for(const term of [target.name,target.smiles,target.formula]){
-    let found=false;
-    const signal=AbortSignal.timeout(15000);
-    for await(const {records} of search(term,{signal})){
-      if(records.some(r=>term===target.formula?r.formula===term:r.fid===last)){
-        found=true;
-        break;
+  for(const fid of [oldEnd,last]){
+    const target=await get(fid);
+    for(const term of [target.name,target.smiles,target.formula]){
+      let found=false;
+      const signal=AbortSignal.timeout(15000);
+      for await(const {records} of search(term,{signal})){
+        if(records.some(r=>term===target.formula?r.formula===term:r.fid===fid)){
+          found=true;
+          break;
+        }
       }
+      assert.ok(found,term);
+      assert.equal(outstanding,0);
     }
-    assert.ok(found,term);
-    assert.equal(outstanding,0);
   }
 }finally{globalThis.fetch=fetchFile;}
 
@@ -135,6 +155,11 @@ async function request(query){
 }
 const old=await request('hectenyl coa');
 assert.ok(old.matches.some(r=>r.catalogEntry&&r.fid===2275));
+for(const term of ['benzene;methane;fluorane','c1ccccc1.F.C']){
+  assert.ok((await request(term)).matches.some(r=>r.fid===mixture.fid));
+}
+assert.ok((await request('mixtures')).matches.every(r=>r.name.includes(';')));
+assert.ok((await request('tetralone')).matches.some(r=>r.name.includes('naphthalen-')));
 const start=await request('expansion'),next=await request();
 assert.equal(start.done,false);
 assert.ok(start.matches.length&&next.matches.length);
@@ -142,7 +167,9 @@ assert.ok(next.scanned>=start.scanned);
 const rows=start.matches.concat(next.matches);
 assert.equal(new Set(ids(rows)).size,rows.length);
 assert.ok(rows.every(r=>isExpansionFid(r.fid)&&r.name));
-const direct=await request('FID '+first);
-assert.equal(direct.done,true);
-assert.deepEqual(ids(direct.matches),[first]);
-console.log('Verified 146 million expansion range, FID routing, pagination, cancellation and 20,008 particle results.');
+for(const fid of [first,oldEnd,diverseFirst,last]){
+  const direct=await request('FID '+fid);
+  assert.equal(direct.done,true);
+  assert.deepEqual(ids(direct.matches),[fid]);
+}
+console.log('Verified 270 million expansion range, FID routing, pagination, cancellation and 20,008 particle results.');
