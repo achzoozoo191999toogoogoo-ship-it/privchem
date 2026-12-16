@@ -130,6 +130,8 @@ h2{color:var(--gray);font-size:32px;font-weight:400;line-height:1.25;overflow-wr
 select{border:0;appearance:none;background:var(--soft);padding:6px 30px 6px 12px}
 .smallbtn:hover,.secondary:hover,.view button:hover,.view [aria-pressed=true]{background:var(--pale);color:var(--link);text-decoration:none}
 .primary{background:var(--action);color:white;border-color:var(--action)}
+.catalog-links{display:flex;flex-wrap:wrap;gap:8px 24px;margin-bottom:14px;font-size:.94em}
+.catalog-links a{text-decoration:underline;text-underline-offset:3px}
 #cards{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(min(100%,286px),1fr))}
 .card{border:1px solid var(--line);padding:14px 16px;position:relative;display:flex;flex-direction:column;min-width:0}
 .card:hover{border-color:var(--accent)}

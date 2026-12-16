@@ -1,4 +1,5 @@
 import { FIRST, COUNT, randomFid, page } from './catalog.js';
+import {expansionCount} from './expansion.js?v=exp1';
 import {get,publish} from './publishing.js';
 import {listPublic,countPublic} from './remote-records.js';
 import {session,requireLogin} from './account.js';
@@ -12,6 +13,10 @@ let saved=new Set(read('saved',[])),mine=createdRecords(),view=read('view','list
 let cleanup,version=0,shown=0,context='';
 let controller=new AbortController();
 const collections=['Expansion','Heterocycles','Alkanes','Alkenes','Alkynes','Large molecules','Particles','Metals'];
+// Community FIDs and expansion FIDs are separate sequences. Compare the
+// publication time with the first edition's release on GitHub Pages.
+const expansionReleased=Date.parse('2026-12-16T11:53:04Z');
+const sinceRelease=r=>(r.local??r.createdAt*1000)>=expansionReleased;
 const collectionLinks=collections.map(label=>'<a href="#search/'+encodeURIComponent(label)+'">'+label+'</a>').join(' · ');
 function home(){
  const links=[
@@ -76,9 +81,12 @@ async function paint(canvas){
 const observer=new IntersectionObserver(entries=>{
  for(const entry of entries)if(entry.isIntersecting){observer.unobserve(entry.target);paint(entry.target);}
 },{rootMargin:'180px'});
-function append(records){
- const cards=$('#cards');if(!cards)return;
- cards.append(...records.map(card));shown+=records.length;updateSaved();
+function append(records,before=null){
+ const cards=$('#cards');if(!cards||!records.length)return;
+ const items=records.map(card);
+ if(before)before.before(...items);else cards.append(...items);
+ shown+=records.length;updateSaved();
+ return items[0];
 }
 function empty(title,body){
  $('#cards').innerHTML='<div class="empty"><h3>'+esc(title)+'</h3><p>'+esc(body)+'</p><a class="secondary" href="#explore">Explore compounds</a></div>';
@@ -219,16 +227,29 @@ async function render(path){
   return;
  }
  if(v!==version)return;
- let cursor;
- // A page of public results can fill before we reach the archive.
- // Include this browser's matches once, independently of cloud availability.
- if(area==='explore')append(mine);
+ let cursor,before=null,firstExpansion;
+ // Show the release once, even on a slow or offline community connection.
+ // Keep older submissions within reach before continuing the large catalog.
+ if(!publicOnly){
+  $('#catalog-info').insertAdjacentHTML('beforebegin','<nav class="catalog-links" aria-label="Compound collections"><a href="#search/Expansion">Browse all '+fmt(expansionCount)+' new compounds</a><a href="#community">Community submissions</a></nav>');
+  const batch=await page(null,16,{signal});
+  if(v!==version)return;
+  append(mine.filter(sinceRelease));
+  firstExpansion=append(batch);
+  before=batch.at(-1)?.fid;
+  append(mine.filter(r=>!sinceRelease(r)));
+ }
  const community=async()=>{
   load();message('Checking community submissions…');
   try{
    const {records,more}=await listPublic({before:cursor,own,signal});
    if(v!==version)return;
-   append(records);cursor=records.at(-1)?.fid;
+   if(publicOnly)append(records);
+   else{
+    append(records.filter(sinceRelease),firstExpansion);
+    append(records.filter(r=>!sinceRelease(r)));
+   }
+   cursor=records.at(-1)?.fid;
    message('');
    if(more){load('Load more compounds',community);return;}
    if(publicOnly){
@@ -240,19 +261,16 @@ async function render(path){
    if(publicOnly){message(error.message);load('Retry',community);return;}
    $('#catalog-info').textContent='Community results unavailable. '+error.message;
   }
-  await archive();
+  message('');
+  load('Load more compounds',moreCatalog);
  };
- async function archive(){
- let before=null;
- const more=async()=>{
+ async function moreCatalog(){
   load();message('Loading compounds…');
   try{
    const batch=await page(before,16,{signal});if(v!==version)return;
    append(batch);before=batch.at(-1)?.fid;message('');
-   if(before>FIRST)load('Load more compounds',more);
-  }catch(err){if(signal.aborted)return;message('Could not load the catalog. '+err.message);load('Retry',more);}
- };
- await more();
+   if(before>FIRST)load('Load more compounds',moreCatalog);
+  }catch(err){if(signal.aborted)return;message('Could not load the catalog. '+err.message);load('Retry',moreCatalog);}
  }
  await community();
 }
