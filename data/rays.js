@@ -70,7 +70,7 @@ group('Historical rays',[
   ['ritter-ray','ritter rays','Riʳ','Historical reference to ultraviolet light beyond the violet end of the spectrum.',['ritterian rays'],0],
   ['dorno-ray','dorno rays','Doʳ','An older term for biologically active solar ultraviolet light.',['dorno radiation'],0],
   ['grenz-ray','grenz rays','Gz','Very soft X-rays. The name refers to their position near the ultraviolet boundary.',['bucky rays','border rays','grenz radiation'],0],
-  ['infrarontgen-ray','infraröntgen rays','iX','An older term for very soft X-rays, also called Grenz rays.',['infrarontgen rays','infra-roentgen rays','infraröntgen radiation'],0],
+  ['infrarontgen-ray','infraroentgen rays','iX','An older term for very soft X-rays, also called Grenz rays.',['infrarontgen rays','infra-roentgen rays','infraröntgen rays','infraroentgen radiation','infraröntgen radiation'],0],
   ['caloric-ray','caloric rays','Cr','Old terminology associated with theories of heat.',['caloric ray']],
   ['calorific-ray','calorific rays','Cfʳ','An older description of rays distinguished by their heating effect.'],
   ['chemical-ray','chemical rays','Chʳ','Early term for light identified by its chemical effects, especially ultraviolet light.',[],0],
@@ -93,7 +93,7 @@ group('Historical rays',[
 group('Unofficial ray names',[
   ['curie-ray','curie rays','Cuʳ','Informal name associated with the Curies’ research on radioactivity.'],
   ['wiedemann-ray','wiedemann rays','Wiʳ','Unofficial label associated with gas discharge experiments.'],
-  ['plucker-ray','plücker rays','Plʳ','Unofficial label associated with early discharge tubes.',['plucker rays','pluecker rays']],
+  ['plucker-ray','plucker rays','Plʳ','Unofficial label associated with early discharge tubes.',['plücker rays','pluecker rays']],
   ['hittorf-ray','hittorf rays','Htʳ','Unofficial reference to Hittorf’s discharge tube experiments.'],
   ['glass-ray','glass rays','Glʳ','Informal description of emissions from glass in discharge tubes.'],
   ['niewenglowski-ray','niewenglowski rays','Nwʳ','Name linked to reported photographic effects of phosphorescent materials. The interpretation is uncertain.',["niewenglowski's rays",'niewenglowski’s rays']],

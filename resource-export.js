@@ -1,8 +1,9 @@
 // The source catalog pages run newest first. Export ascending FIDs in
 // bounded windows so a range can be downloaded independently and joined.
-import {FIRST,LAST,page} from './catalog.js?v=contains1';
+import {FIRST,LAST,page} from './catalog.js?v=contains2';
 import {recordCount,sourceRange} from './fid-ranges.js?v=edition3';
-import {listPublic} from './remote-records.js?v=contains1';
+import {listPublic} from './remote-records.js?v=contains2';
+import {plainTerminology} from './name-spelling.js?v=names19';
 
 // Remove only fusion descriptors, not whole bracketed substituents.
 const fusion=/\[(?:[\d.,:′'’-]+[a-z]{1,2}|[a-z])(?:[\d.,:′'’-]+[a-z]{1,2})*[\d.,:′'’-]*\]/g;
@@ -11,7 +12,7 @@ const locants=/\b\d+[a-z]?H?['′’]*(?=[,)-])|\b[CNOSPHREZ]['′’\d]*(?=[,)-
 const nonLetters=/[^a-z]+/g;
 const controls=/[\u0000-\u001f\u007f-\u009f\u2028\u2029]+/g;
 export function purifiedName(name){
- return name.replace(fusion,'').replace(stereo,'').replace(locants,'').toLowerCase().replace(nonLetters,'');
+ return plainTerminology(name).replace(fusion,'').replace(stereo,'').replace(locants,'').toLowerCase().replace(nonLetters,'');
 }
 
 // A contributed title can be arbitrary. Only generated catalog entries

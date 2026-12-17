@@ -1,7 +1,7 @@
 import {fmt,icon,routeID,toID} from './common.js';
 import {draw,identifiers} from './molecule.js';
 import {drawDiagram} from './diagram.js';
-import {modernName} from './name-spelling.js';
+import {modernName,plainTerminology} from './name-spelling.js';
 
 function node(tag,cls,text){
  const el=document.createElement(tag);
@@ -15,7 +15,8 @@ const nameKey=s=>/^[\p{L}\s]+(?:-[\p{L}\s]+)*$/u.test(s)?compact(s):'';
 // including intervening hyphens, without treating the query as code or HTML.
 function highlighted(value,query,formula=false,smiles=false){
  const text=String(value),out=document.createDocumentFragment();
- const literal=smiles?query:query.toLowerCase(),lower=smiles?text:text.toLowerCase();
+ const lower=smiles?text:text.toLowerCase();
+ const literal=smiles?query:lower.includes(query.toLowerCase())?query.toLowerCase():plainTerminology(query).toLowerCase();
  const exact=literal&&lower.includes(literal);
  const key=exact?literal:smiles?'':nameKey(query);
  const offsets=[];

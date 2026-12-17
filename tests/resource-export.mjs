@@ -4,6 +4,7 @@ import {gunzipSync} from 'node:zlib';
 import {get,LAST} from '../catalog.js?v=edition3';
 import {expansionFirst as start,firstEditionLast,diverseFirst,diverseLast,novelFirst,expansionLast as end,recordCount} from '../fid-ranges.js?v=edition3';
 import {exportRows,exportGzip,purifiedName} from '../resource-export.js';
+assert.equal(purifiedName('plücker rays;infraröntgen rays'),'pluckerraysinfraroentgenrays');
 
 assert.equal(purifiedName('3-cyclohexyl-2-(ethylamino)-7-ethynyl-5-methylfuro[2,3-c]pyridine'),
  'cyclohexylethylaminoethynylmethylfuropyridine');

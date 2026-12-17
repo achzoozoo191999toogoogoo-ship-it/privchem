@@ -1,10 +1,20 @@
 import {modernName,opsinMetalName,ringAliases,acidAlias} from './modern-names.js?v=names17';
 import {elements,isotopes} from './data/elements.js?v=isotopes5';
-import {photonAt,units,photons} from './data/photons.js?v=rays3';
+import {photonAt,units,photons} from './data/photons.js?v=rays4';
 import {alkylName} from './fictional-alkyl.js?v=names10';
 export {modernName};
+// Normalize words, never particle symbols, user titles or SMILES. Keep
+// the angstrom unit intact and handle the traditional oe spelling first.
+export function plainTerminology(text){
+  if(typeof text!=='string'||!/[\u00c0-\u024f\u0300-\u036f\u1e00-\u1eff]/.test(text))return text;
+  return text.normalize('NFC').replace(/(?:\p{Script=Latin}\p{M}*)+/gu,word=>{
+    if(word==='Å')return word;
+    return word.replace(/röntgen/gi,w=>w[0]+(w[1]==='Ö'?'OE':'oe')+w.slice(2))
+      .normalize('NFD').replace(/\p{M}/gu,'');
+  });
+}
 export function searchNames(value){
-  const modern=modernName(value);
+  const modern=modernName(plainTerminology(value));
   const legacy=modern.replace(/(\d{1,2})([+-])(?=[,)])/g,(text,n,sign,i)=>/[a-z]\([\d+,-]*$/i.test(modern.slice(0,i))?sign+n:text);
   return [...new Set([value,modern,acidAlias(modern),opsinMetalName(modern),legacy,...ringAliases(modern)])];
 }
@@ -31,7 +41,7 @@ function lightTerm(term){
 // Apply the site's spelling to calculated names only. Keep submitted titles.
 export function iupacSpelling(value){
   if(typeof value!=='string')return value;
-  return value.replace(/aluminum|cesium/gi,word=>word.toLowerCase()==='cesium'?'caesium':'aluminium');
+  return plainTerminology(value).replace(/aluminum|cesium/gi,word=>word.toLowerCase()==='cesium'?'caesium':'aluminium');
 }
 export function normalizeNames(record,diagram=record.diagram){
   let changed=false;

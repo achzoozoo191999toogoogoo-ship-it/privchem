@@ -99,6 +99,10 @@ assert.equal(infinite.free[0].kind,'infinite-ray');
 assert.deepEqual(infinite.free[0].wavelength,{value:'∞',unit:'m'});
 const rayHit=await request({smiles:infinite.smiles,diagram:{particles:infinite.free}});
 assert.equal(rayHit.componentName,'infinite ray;oxalyl diastatide');
+for(const spelling of ['plucker rays;infraroentgen rays','plücker rays;infraröntgen rays']){
+ const {free}=await parse(spelling);
+ assert.deepEqual(free.map(p=>p.name),['plucker rays','infraroentgen rays']);
+}
 
 for(const [alias,name,key] of [
  ['acenaphthene','1,2-dihydroacenaphthylene','CWRYPZZKDGJXCA-UHFFFAOYSA-N'],

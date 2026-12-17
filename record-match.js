@@ -1,4 +1,4 @@
-import {iupacSpelling,searchNames} from './name-spelling.js?v=names17';
+import {iupacSpelling,searchNames} from './name-spelling.js?v=names19';
 
 const fold=value=>String(value??'').normalize('NFKC').toLowerCase().replace(/[‐‑‒–—−]/g,'-');
 export const compactName=value=>iupacSpelling(fold(value)).replace(/[^\p{L}\p{N}]/gu,'');

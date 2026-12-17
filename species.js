@@ -3,7 +3,7 @@ import particles,{antiElements,rays} from './data/particles.js';
 import {photonAt,photonCategory,photons,units} from './data/photons.js';
 import fragments from './data/fragments.js?v=components8';
 import {draw} from './molecule.js';
-import {iupacSpelling} from './name-spelling.js';
+import {iupacSpelling,plainTerminology} from './name-spelling.js';
 
 const byNumber=new Map(elements.map(e=>[e.number,e]));
 const bySymbol=new Map(elements.filter(e=>e.number<=118).map(e=>[e.symbol,e]));
@@ -14,7 +14,7 @@ export const elementNumber=a=>a.element||bySymbol.get(a.symbol)?.number;
 export function isotopeName(number,mass){
  return isotopes.find(i=>i.number===number&&i.mass===mass)?.name;
 }
-const norm=s=>String(s).normalize('NFKC').toLowerCase().replace(/[‐‑–−]/g,'-').trim();
+const norm=s=>plainTerminology(String(s)).normalize('NFKC').toLowerCase().replace(/[‐‑–−]/g,'-').trim();
 const compact=s=>norm(s).replace(/[\s-]+/g,'');
 const elementList=elements.map(e=>({...e,category:e.number>118?'Fictional elements':'Standard elements'}));
 const particleList=[...particles].sort((a,b)=>a.name.localeCompare(b.name));

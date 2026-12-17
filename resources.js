@@ -1,5 +1,5 @@
 import {fmt,icon} from './common.js';
-import {latestFid} from './catalog-list.js?v=contains1';
+import {latestFid} from './catalog-list.js?v=contains2';
 import {expansionFirst,firstEditionLast,diverseFirst,diverseLast,novelFirst,expansionLast,recordCount} from './fid-ranges.js?v=edition3';
 
 const files=[
@@ -128,7 +128,7 @@ export async function renderResources(root,signal){
    if(cancelled)throw new DOMException('Cancelled','AbortError');
    $('#filename').textContent=sink.name||name;
    addEventListener('beforeunload',preventClose);
-   worker=new Worker(new URL('./resource-worker.js?v=contains1',import.meta.url),{type:'module'});
+   worker=new Worker(new URL('./resource-worker.js?v=contains2',import.meta.url),{type:'module'});
    await new Promise((resolve,reject)=>{
     stop=reject;
     worker.onerror=()=>reject(Error('The export worker could not start. Reload this page and try again.'));

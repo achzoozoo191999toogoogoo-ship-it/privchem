@@ -11,7 +11,7 @@
 // Charge in thirds of e, omitted when unspecified or model dependent.
 import {elements} from './elements.js';
 import {photons,fixedWavelength} from './photons.js?v=rays4';
-import additionalRays from './rays.js?v=rays1';
+import additionalRays from './rays.js?v=rays2';
 
 // Use the same ID and overbar convention as the original particle drawings.
 // The PrivChem anti-element series ends at galileum, atomic number 120.

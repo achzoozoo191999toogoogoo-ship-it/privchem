@@ -3,7 +3,7 @@
 import {templates,branches,particleIds} from './data/expansion-templates.js?v=edition3';
 import formulas from './data/edition-formulas.js?v=exp1';
 import sets from './data/edition-sets.js?v=exp1';
-import particles from './data/particles.js?v=particles11';
+import particles from './data/particles.js?v=particles12';
 
 import {expansionFirst,firstEditionCount as expansionCount,oldFirst,oldToCurrent} from './fid-ranges.js?v=edition3';
 export {expansionFirst,expansionCount};

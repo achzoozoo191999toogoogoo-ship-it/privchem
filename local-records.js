@@ -1,5 +1,5 @@
 import {elements,upgradeIsotope,upgradeSmiles} from './data/elements.js';
-import {normalizeNames,installName} from './name-spelling.js';
+import {normalizeNames,installName,plainTerminology} from './name-spelling.js';
 import {drawingRecord,restoreSketch} from './drawing-record.js';
 import {photonAt,photonCategory,units,fixedWavelength} from './data/photons.js';
 
@@ -53,7 +53,7 @@ function updateLabels(r){
       p.wavelength=fixed;
       migrated=true;
     }
-    let name=p.name;
+    let name=plainTerminology(p.name);
     if(p.kind==='cosmic-ray')name='cosmic rays';
     if(p.kind==='planck-ray')name='planck rays';
     if(p.kind==='ethereal-ray')name='ethereal rays';
