@@ -54,6 +54,7 @@ assert.deepEqual(createdRecords(),[a,b]);
 for(const [kind,value,name] of [['planck-ray',2,'planck rays'],['ethereal-ray',1,'ethereal rays']]){
  const entry=rays.find(p=>p.id===kind);
  assert.equal(entry.name,name);
+ assert.equal(entry.category,'Theoretical rays');
  assert.equal(entry.fixed,true);
  assert.deepEqual(entry.wavelength,{value,unit:'ℓₚ'});
  assert.deepEqual(fixedWavelength(kind),entry.wavelength);
@@ -62,11 +63,29 @@ for(const [kind,value,name] of [['planck-ray',2,'planck rays'],['ethereal-ray',1
 assert.equal(fixedWavelength('photon'),undefined);
 const infinite=rays.find(p=>p.id==='infinite-ray');
 assert.equal(infinite.name,'infinite ray');
+assert.equal(infinite.category,'Theoretical rays');
 assert.equal(infinite.fixed,true);
 assert.deepEqual(JSON.parse(JSON.stringify(infinite.wavelength)),{value:'∞',unit:'m'});
 assert.equal(formatWavelength(infinite.wavelength),'∞ m');
 assert.equal(defaultWavelength(infinite.wavelength),true);
 assert.equal(wavelengthKey(infinite.wavelength),null);
+const nullRay=rays.find(p=>p.id==='null-ray');
+assert.equal(nullRay.name,'null ray');
+assert.equal(nullRay.category,'Theoretical rays');
+assert.equal(nullRay.symbol,'γ₀');
+assert.match(nullRay.description,/theoretical/i);
+assert.equal(nullRay.fixed,true);
+assert.deepEqual(fixedWavelength(nullRay.id),{value:0,unit:'m'});
+assert.deepEqual(JSON.parse(JSON.stringify(nullRay.wavelength)),{value:0,unit:'m'});
+assert.equal(formatWavelength(nullRay.wavelength),'0 m');
+assert.equal(defaultWavelength(nullRay.wavelength),true);
+assert.equal(wavelengthKey(nullRay.wavelength),null);
+store.set('privchem.created',JSON.stringify([{local:3,name:'Custom title',diagram:{
+ atoms:[],bonds:[],particles:[{kind:nullRay.id,name:nullRay.name,wavelength:nullRay.wavelength}]
+}}]));
+const [reloaded]=createdRecords();
+assert.equal(reloaded.name,'Custom title');
+assert.deepEqual(reloaded.diagram.particles[0].wavelength,{value:0,unit:'m'});
 assert.equal(defaultWavelength({value:3,unit:'ℓₚ'}),false);
 for(const wave of [undefined,null,{}, {value:NaN,unit:'m'},{value:3,unit:'bad'},{value:0,unit:'nm'}]){
  assert.equal(defaultWavelength(wave),false);

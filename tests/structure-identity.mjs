@@ -72,6 +72,12 @@ const infinite=drawing([],[],[{kind:'infinite-ray',wavelength:{value:'∞',unit:
 assert.ok(infinite);
 assert.notEqual(infinite,fixed('planck-ray',2));
 assert.notEqual(infinite,drawing([],[],[{kind:'photon',wavelength:{value:1e99,unit:'km'}}]));
+const nullRay=drawing([],[],[{kind:'null-ray',wavelength:{value:0,unit:'m'}}]);
+assert.ok(nullRay);
+assert.equal(nullRay,drawing([],[],[{kind:'null-ray'}]));
+assert.notEqual(nullRay,infinite);
+assert.notEqual(nullRay,fixed('ethereal-ray',1));
+assert.equal(light(0,'m'),null);
 assert.equal(light(0,'nm'),null);
 assert.notEqual(drawing([],[],[proton]),drawing([],[],[proton,proton]));
 assert.equal(identity(rd,{diagram:{bonds:{},atoms:[{id:3,element:17,charge:-1},{id:4,element:11,charge:1}],particles:[proton]}}),

@@ -10,7 +10,7 @@
 // Symbols include informal drawing abbreviations, e.g. Sph and Eɢ. Identify by ID.
 // Charge in thirds of e, omitted when unspecified or model dependent.
 import {elements} from './elements.js';
-import {photons,fixedWavelength} from './photons.js?v=rays4';
+import {photons,fixedWavelength} from './photons.js?v=rays5';
 import additionalRays from './rays.js?v=rays2';
 
 // Use the same ID and overbar convention as the original particle drawings.
@@ -25,19 +25,23 @@ export const antiElements=elements.filter(e=>e.number<=120).map(({number,name,sy
 const cosmicRay={id:'cosmic-ray',name:'cosmic rays',symbol:'CR',category:'Cosmic rays',
   aliases:['cosmic ray','cosmic radiation','cosmic ray particle','primary cosmic ray','cosmicray'],
   description:'High-energy particle from space. Its type and charge are unspecified.'};
-const planckRay={id:'planck-ray',name:'planck rays',symbol:'γₚ',category:'Fictional rays',
+const planckRay={id:'planck-ray',name:'planck rays',symbol:'γₚ',category:'Theoretical rays',
   aliases:['planck ray','planck photon','planck length','planck radiation','planck scale photon','two planck lengths','2 planck lengths'],
   chargeThirds:0,wavelength:fixedWavelength('planck-ray'),fixed:true,
-  description:'A fictional PrivChem photon with a wavelength of two Planck lengths.'};
-const etherealRay={id:'ethereal-ray',name:'ethereal rays',symbol:'γₑ',category:'Fictional rays',
+  description:'A theoretical PrivChem ray with a wavelength of two Planck lengths.'};
+const etherealRay={id:'ethereal-ray',name:'ethereal rays',symbol:'γₑ',category:'Theoretical rays',
   aliases:['ethereal ray','ethereal photon','aethereal rays','one planck length','1 planck length'],
   chargeThirds:0,wavelength:fixedWavelength('ethereal-ray'),fixed:true,
-  description:'A fictional PrivChem photon with a wavelength of one Planck length.'};
-const infiniteRay={id:'infinite-ray',name:'infinite ray',symbol:'γ∞',category:'Fictional rays',
+  description:'A theoretical PrivChem ray with a wavelength of one Planck length.'};
+const infiniteRay={id:'infinite-ray',name:'infinite ray',symbol:'γ∞',category:'Theoretical rays',
   aliases:['infinite rays','infinity ray','infinite wavelength','infinite photon','∞','∞ m'],
   chargeThirds:0,wavelength:fixedWavelength('infinite-ray'),fixed:true,
   description:'A theoretical PrivChem ray with an infinite wavelength (∞ m).'};
-export const rays=[cosmicRay,planckRay,etherealRay,infiniteRay,...photons,...additionalRays];
+const nullRay={id:'null-ray',name:'null ray',symbol:'γ₀',category:'Theoretical rays',
+  aliases:['null rays','zero ray','zero wavelength','zero-wavelength ray','null photon','γ₀','0 m'],
+  chargeThirds:0,wavelength:fixedWavelength('null-ray'),fixed:true,
+  description:'A theoretical PrivChem ray with a wavelength of zero (0 m).'};
+export const rays=[cosmicRay,planckRay,etherealRay,infiniteRay,nullRay,...photons,...additionalRays];
 
 export default [
   ...antiElements,

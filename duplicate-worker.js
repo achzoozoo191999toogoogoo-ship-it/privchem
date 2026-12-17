@@ -3,7 +3,7 @@
 importScripts('./vendor/rdkit/RDKit_minimal.js');
 const tools=Promise.all([
  initRDKitModule({locateFile:file=>new URL('./vendor/rdkit/'+file,location.href).href}),
- import('./structure-identity.js?v=names18'),import('./archive-match.js'),import('./catalog.js?v=contains1'),
+ import('./structure-identity.js?v=rays5'),import('./archive-match.js'),import('./catalog.js?v=contains1'),
  import('./local-namer.js?v=names17'),import('./molecule.js?v=hydrogen1'),import('./expansion.js?v=contains1'),
  import('./diverse.js?v=contains1'),import('./novel.js?v=contains1')
 ]);

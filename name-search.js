@@ -1,6 +1,8 @@
 // Try other numbering choices when Octet cannot select a parent. Reindex
 // every atom reference together, including ring membership and CIP tags.
 // A proposal is only accepted if parsing it restores the original molecule.
+import {multiplier} from './numbers.js';
+
 function reindex({atoms,bonds,rings},ids){
  const loc=[];
  ids.forEach((old,i)=>loc[old]=i);
@@ -9,6 +11,38 @@ function reindex({atoms,bonds,rings},ids){
   bonds:bonds.map(b=>({...b,a:loc[b.a],b:loc[b.b]})).sort((a,b)=>Math.min(a.a,a.b)-Math.min(b.a,b.b)||a.a-b.a||a.b-b.b),
   rings:rings.map(r=>r.map(i=>loc[i]))
  };
+}
+
+// Octet can name a substituted hydrazine even when it cannot name the
+// corresponding longer azane. Shorten the unbranched NH chain in a copy
+// to recover the substituent. Only the full original graph can verify it.
+function* azaneCandidates(graph,propose){
+ const {atoms,bonds}=graph;
+ const neutral=a=>a.el==='N'&&!a.charge&&!a.iso&&!a.rad;
+ if(!atoms.some(a=>neutral(a)&&a.h===2))return;
+ const edges=atoms.map(()=>[]);
+ for(const {a,b,order} of bonds){
+  edges[a].push({to:b,order});edges[b].push({to:a,order});
+ }
+ for(const [start,atom] of atoms.entries()){
+  if(!neutral(atom)||atom.h!==2||edges[start].length!==1)continue;
+  const path=[start];
+  let edge=edges[start][0];
+  while(edge?.order===1){
+   const i=edge.to;
+   if(!neutral(atoms[i])||atoms[i].h!==1||edges[i].length!==2)break;
+   edge=edges[i].find(e=>e.to!==path.at(-1));
+   path.push(i);
+  }
+  const prefix=multiplier(path.length);
+  if(path.length<3||!prefix||edge?.order!==1||atoms[edge.to].el!=='C')continue;
+  const omit=new Set(path.slice(0,-2)),end=path.at(-2);
+  const kept=atoms.map((_,i)=>i).filter(i=>!omit.has(i));
+  const reduced=reindex({...graph,bonds:bonds.filter(b=>!omit.has(b.a)&&!omit.has(b.b))},kept);
+  reduced.atoms[kept.indexOf(end)].h=2;
+  const name=propose(reduced);
+  if(name?.endsWith('hydrazine'))yield '1-'+name.slice(0,-'hydrazine'.length)+prefix.replace(/a$/,'')+'azane';
+ }
 }
 
 function* traversals(g){
@@ -41,6 +75,10 @@ export function searchGraph(graph,{suggest,verify,candidates,deadline}){
   for(const name of propose(graph))if(check(name))return name;
  }
  const propose=g=>{try{return suggest(g);}catch{return null;}};
+ for(const name of azaneCandidates(graph,propose)){
+  if(check(name))return name;
+  if(performance.now()>=deadline)return null;
+ }
  // The neutral parent is often easier to name. Try the corresponding
  // anion ending and require the original charge on the original site.
  const ends=new Set();

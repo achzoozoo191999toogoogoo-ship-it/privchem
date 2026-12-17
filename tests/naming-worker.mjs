@@ -120,6 +120,26 @@ assert.equal(infinite.free[0].kind,'infinite-ray');
 assert.deepEqual(infinite.free[0].wavelength,{value:'∞',unit:'m'});
 const rayHit=await request({smiles:infinite.smiles,diagram:{particles:infinite.free}});
 assert.equal(rayHit.componentName,'infinite ray;oxalyl diastatide');
+const nullMix=await parse('null ray;oxalyl diastatide');
+assert.equal(nullMix.free[0].kind,'null-ray');
+assert.deepEqual(nullMix.free[0].wavelength,{value:0,unit:'m'});
+const nullHit=await request({smiles:nullMix.smiles,diagram:{particles:nullMix.free}});
+assert.equal(nullHit.componentName,'null ray;oxalyl diastatide');
+// A separate photon must survive naming even when the nitrogen chain
+// requires the graph fallback. Preserve ring tautomer and attachment site.
+for(const [smiles,name] of [
+ ['NNNCc1c[nH]cn1','1-[(1H-imidazol-4-yl)methyl]triazane'],
+ ['C1=C(CNNN)N=CN1','1-[(1H-imidazol-4-yl)methyl]triazane'],
+ ['NNNCc1ccccc1','1-benzyltriazane'],
+ ['NNNNCCc1ccccc1','1-(2-phenylethyl)tetrazane']
+]){
+ assert.equal((await calculate(smiles)).systematicName,name);
+ const hit=await request({smiles,diagram:{particles:[{kind:'photon',name:'photon'}]}});
+ assert.equal(hit.componentName,name+';photon');
+ const decoded=await parse(hit.componentName);
+ assert.equal(canonical(decoded.smiles),canonical(smiles));
+ assert.deepEqual(decoded.free.map(p=>p.kind),['photon']);
+}
 for(const spelling of ['plucker rays;infraroentgen rays','plücker rays;infraröntgen rays']){
  const {free}=await parse(spelling);
  assert.deepEqual(free.map(p=>p.name),['plucker rays','infraroentgen rays']);
