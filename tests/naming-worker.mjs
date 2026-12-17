@@ -29,6 +29,42 @@ function canonical(s){
  try{return mol.get_smiles();}finally{mol.delete();}
 }
 
+// Use the IUPACName field of the exact structure. For example, the title of
+// PubChem CID 9668 is "Ethanedioyl difluoride" but its name is oxalyl difluoride.
+for(const [alias,preferred,smiles,cid] of [
+ ['ethanedioyl difluoride','oxalyl difluoride','FC(=O)C(F)=O',9668],
+ ['ethanedioyl dichloride','oxalyl dichloride','ClC(=O)C(Cl)=O',65578],
+ ['methanoic acid','formic acid','OC=O',284],
+ ['ethanoic acid','acetic acid','OC(C)=O',176],
+ ['ethanedioic acid','oxalic acid','OC(=O)C(O)=O',971],
+ ['methanoyl fluoride','formyl fluoride','O=CF',15153],
+ ['ethanoyl chloride','acetyl chloride','ClC(C)=O',6367],
+ ['methyl ethanoate','methyl acetate','CC(=O)OC',6584],
+ ['methanoyl','formyl','O=[CH]'],
+ ['ethanoyl','acetyl','O=[C]C']
+]){
+ for(const term of [alias,preferred]){
+  assert.equal(canonical((await parse(term)).smiles),canonical(smiles));
+  assert.ok(searchNames(term).includes(preferred));
+  assert.ok(searchNames(term).includes(alias));
+ }
+ const hit=await calculate(smiles);
+ assert.equal(hit.systematicName,preferred);
+ assert.equal(hit.pubchemNameCid,cid);
+ if(cid)assert.equal(hit.systematicNameSource,'PubChem');
+}
+const savedAcids={name:'Keep this title',systematicName:'argon;ethanedioyl difluoride;methanoic acid;ethanoic acid'};
+assert.ok(normalizeNames(savedAcids));
+assert.equal(savedAcids.name,'Keep this title');
+assert.equal(savedAcids.systematicName,'argon;oxalyl difluoride;formic acid;acetic acid');
+assert.equal(normalizeNames(savedAcids),false);
+const oxalylMixture=await calculate('[Ar].FC(=O)C(F)=O');
+assert.equal(oxalylMixture.systematicName,'argon;oxalyl difluoride');
+assert.equal(oxalylMixture.pubchemNameCid,undefined);
+assert.equal((await calculate('FC(=O)F')).systematicName,'carbonyl difluoride');
+assert.equal((await calculate('FC(=O)C(=O)Cl')).systematicName,'2-chloro-2-oxoacetyl fluoride');
+assert.equal((await calculate('FC(=O)[13C](=O)F')).pubchemNameCid,undefined);
+
 for(const [alias,name,key] of [
  ['acenaphthene','1,2-dihydroacenaphthylene','CWRYPZZKDGJXCA-UHFFFAOYSA-N'],
  ['aceanthrene','1,2-dihydroaceanthrylene','XTAHYROJKCXMOF-UHFFFAOYSA-N']

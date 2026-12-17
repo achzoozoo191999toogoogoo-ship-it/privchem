@@ -1,20 +1,22 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {COUNT,LAST,get,isExpansionFid,page,randomFid,search} from '../catalog.js';
-import {expandedRecord} from '../expansion.js?v=edition2';
+import {expandedRecord} from '../expansion.js?v=edition3';
 import {diverseRecord} from '../diverse.js';
-import {expansionFirst,firstEditionCount,firstEditionLast,diverseFirst,diverseCount,expansionCount,expansionLast,oldToCurrent} from '../fid-ranges.js?v=edition2';
+import {expansionFirst,firstEditionCount,firstEditionLast,diverseFirst,diverseCount,expansionCount,expansionLast,oldToCurrent} from '../fid-ranges.js?v=edition3';
 
-const first=10_317_806,oldEnd=156_317_805,publication=156_317_806,last=280_317_806;
+const first=10_317_806,oldEnd=156_317_805,publication=156_317_806,last=305_317_807;
+import {novelRecord} from '../novel.js';
+import {novelFirst,novelCount,diverseLast} from '../fid-ranges.js?v=edition3';
 assert.equal(expansionFirst,first);
 assert.equal(firstEditionLast,oldEnd);
 assert.equal(firstEditionCount,oldEnd-first+1);
 assert.equal(diverseFirst,publication+1);
 assert.equal(diverseCount,124_000_000);
 assert.equal(expansionLast,last);
-assert.equal(expansionCount,270_000_000);
+assert.equal(expansionCount,295_000_000);
 assert.equal(LAST,10_317_795);
-assert.equal(COUNT,280_317_794);
+assert.equal(COUNT,305_317_793);
 const fetched=[];
 globalThis.fetch=async url=>{
   assert.equal(url.protocol,'file:');
@@ -25,21 +27,21 @@ globalThis.fetch=async url=>{
 // Static picks skip both the ten early submissions and the one between editions.
 const random=Math.random;
 try{
-  for(const [index,fid] of [[0,1],[COUNT-expansionCount,first],[COUNT-diverseCount-1,oldEnd],
-    [COUNT-diverseCount,diverseFirst],[COUNT-1,last]]){
+  for(const [index,fid] of [[0,1],[COUNT-expansionCount,first],[COUNT-novelCount-diverseCount-1,oldEnd],
+    [COUNT-novelCount-diverseCount,diverseFirst],[COUNT-novelCount,novelFirst],[COUNT-1,last]]){
     Math.random=()=>(index+.5)/COUNT;
     assert.equal(randomFid(),fid);
   }
 }finally{Math.random=random;}
-for(const fid of [LAST,LAST+1,first-1,publication,last+1,first+.5,1_000_000_000_000]){
+for(const fid of [LAST,LAST+1,first-1,publication,novelFirst-1,last+1,first+.5,1_000_000_000_000]){
   assert.equal(isExpansionFid(fid),false);
 }
-for(const fid of [first,first+123456,oldEnd,diverseFirst,diverseFirst+123456,last]){
+for(const fid of [first,first+123456,oldEnd,diverseFirst,diverseFirst+123456,diverseLast,novelFirst,last]){
   assert.ok(isExpansionFid(fid));
   const record=await get(String(fid));
   assert.equal(record.fid,fid);
   assert.ok(record.name);
-  assert.equal(record.smiles,(fid<=oldEnd?expandedRecord(fid):diverseRecord(fid)).smiles);
+  assert.equal(record.smiles,(fid<=oldEnd?expandedRecord(fid):fid<=diverseLast?diverseRecord(fid):novelRecord(fid)).smiles);
   const hits=await Array.fromAsync(search('FID: '+fid.toLocaleString('en-US')));
   assert.deepEqual(hits,[{records:[record],scanned:COUNT}]);
 }
@@ -54,6 +56,8 @@ assert.deepEqual(ids(await page(last-2,2)),[last-3,last-4]);
 assert.deepEqual(ids(await page(diverseFirst+2,4)),[diverseFirst+1,diverseFirst,oldEnd,oldEnd-1]);
 assert.deepEqual(ids(await page(diverseFirst,2)),[oldEnd,oldEnd-1]);
 assert.equal(await get(publication),null);
+assert.equal(await get(novelFirst-1),null);
+assert.deepEqual(ids(await page(novelFirst+2,4)),[novelFirst+1,novelFirst,diverseLast,diverseLast-1]);
 assert.equal(expandedRecord(publication),null);
 assert.equal(diverseRecord(publication),null);
 assert.deepEqual(fetched,[],'generated FIDs must work without downloading the legacy archive');
@@ -89,7 +93,7 @@ await assert.rejects(get(first,{signal:cancel.signal}),{name:'AbortError'});
 await assert.rejects(page(null,1,{signal:cancel.signal}),{name:'AbortError'});
 await assert.rejects(search('particles',{signal:cancel.signal}).next(),{name:'AbortError'});
 
-// The eight historical particle drawings and the new evenly distributed
+// The seven historical particle drawings and the new evenly distributed
 // entries share one paginated collection. Never scan unrelated bulk shards.
 let legacy=0,previous=0;
 const particles=new Set();
@@ -103,7 +107,7 @@ for await(const part of search('particles',{batchSize:256})){
   }
 }
 assert.equal(previous,COUNT);
-assert.equal(legacy,8);
+assert.equal(legacy,7);
 assert.equal(particles.size,20_000);
 const order=[...particles].sort((a,b)=>a-b);
 assert.equal(order[0],first+5344);
@@ -124,7 +128,7 @@ try{
       reject(signal.reason);
     },{once:true}));
   };
-  for(const fid of [oldEnd,last]){
+  for(const fid of [oldEnd,diverseLast,last]){
     const target=await get(fid);
     for(const term of [target.name,target.smiles,target.formula]){
       let found=false;
@@ -172,4 +176,4 @@ for(const fid of [first,oldEnd,diverseFirst,last]){
   assert.equal(direct.done,true);
   assert.deepEqual(ids(direct.matches),[fid]);
 }
-console.log('Verified 270 million expansion range, FID routing, pagination, cancellation and 20,008 particle results.');
+console.log('Verified 295 million expansion range, FID routing, pagination, cancellation and 20,007 particle results.');

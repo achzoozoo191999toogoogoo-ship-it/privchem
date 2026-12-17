@@ -9,6 +9,18 @@ import {readFragment,lookupFragment} from '../fragment-names.js';
 import parents from '../data/ring-parents.js';
 
 const samples=[
+ ['methanoic acid','formic acid'],
+ ['ethanoic acid','acetic acid'],
+ ['ethanedioic acid','oxalic acid'],
+ ['ethanedioyl difluoride','oxalyl difluoride'],
+ ['2-chloroethanoyl chloride','2-chloroacetyl chloride'],
+ ['2-(methanoyloxy)propanoic acid','2-(formyloxy)propanoic acid'],
+ ['4-ethanoylbenzoic acid','4-acetylbenzoic acid'],
+ ['2-(4-methoxyphenyl)ethanoic acid','2-(4-methoxyphenyl)acetic acid'],
+ ['(13C)methanoic acid','(13C)formic acid'],
+ ['methyl methanoate','methyl formate'],
+ ['methyl 2-methoxyethanoate','methyl 2-methoxyacetate'],
+ ['dimethyl ethanedioate','dimethyl oxalate'],
  ['2-butanol','butan-2-ol'],
  ['1-butene','but-1-ene'],
  ['1,3-butadiene','buta-1,3-diene'],
@@ -88,6 +100,11 @@ for(const [old,next] of samples){
  assert.equal(modernName(old),next,old);
  assert.equal(modernName(next),next,next);
  assert.equal(canonical(old),canonical(next),old);
+}
+for(const term of ['acetylene','acetylide','phenylacetylene','methanol','ethanol','methanone',
+ 'methyl ethanethioate','ethanesulfonic acid','methanediol','methanoylidene','methanoic acid test']){
+ assert.equal(modernName(term),term);
+ assert.deepEqual(searchNames(term),[term]);
 }
 const previousParents=[
  [4,'indoline'],

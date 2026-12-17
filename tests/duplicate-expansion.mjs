@@ -2,9 +2,11 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {registerHooks} from 'node:module';
 import init from '../vendor/rdkit/RDKit_minimal.js';
-import {expandedRecord,parents,editionIndex} from '../expansion.js?v=edition2';
+import {expandedRecord,parents,editionIndex} from '../expansion.js?v=edition3';
 import {diverseRecord} from '../diverse.js';
-import {expansionFirst,firstEditionLast,diverseFirst,expansionLast} from '../fid-ranges.js?v=edition2';
+import {novelRecord} from '../novel.js';
+import {diverseLast,novelFirst} from '../fid-ranges.js?v=edition3';
+import {expansionFirst,firstEditionLast,diverseFirst,expansionLast} from '../fid-ranges.js?v=edition3';
 import {properties} from '../molecule.js';
 
 // Run the real duplicate checker offline. Never send test structures to a
@@ -61,7 +63,8 @@ const metal=sample.find(r=>r.smiles.includes('.'));
 const particle=expandedRecord(expansionFirst+editionIndex.particleOffset);
 assert.equal(particle.particleCount,1);
 for(const row of [plain,chain,metal,particle,expandedRecord(expansionFirst),expandedRecord(firstEditionLast),
- diverseRecord(diverseFirst),diverseRecord(diverseFirst+62_000_000),diverseRecord(expansionLast),
+ diverseRecord(diverseFirst),diverseRecord(diverseFirst+62_000_000),diverseRecord(diverseLast),
+ novelRecord(novelFirst),novelRecord(expansionLast),novelRecord(expansionLast-11),
  diverseRecord(229562687),diverseRecord(280317793),diverseRecord(280317804)]){
  const mol=rd.get_mol(row.smiles);
  let info;

@@ -1,8 +1,8 @@
 // The source catalog pages run newest first. Export ascending FIDs in
 // bounded windows so a range can be downloaded independently and joined.
-import {FIRST,LAST,page} from './catalog.js?v=edition2';
-import {expansionFirst,firstEditionLast,diverseFirst,expansionLast,recordCount,isGenerated} from './fid-ranges.js?v=edition2';
-import {listPublic} from './remote-records.js?v=edition2';
+import {FIRST,LAST,page} from './catalog.js?v=edition3';
+import {recordCount,sourceRange} from './fid-ranges.js?v=edition3';
+import {listPublic} from './remote-records.js?v=edition3';
 
 // Remove only fusion descriptors, not whole bracketed substituents.
 const fusion=/\[(?:[\d.,:′'’-]+[a-z]{1,2}|[a-z])(?:[\d.,:′'’-]+[a-z]{1,2})*[\d.,:′'’-]*\]/g;
@@ -43,9 +43,7 @@ export async function* exportRows({field,first,last,signal}){
  let rows=0;
  for(let low=first;low<=last;){
   signal?.throwIfAborted();
-  const community=low>LAST&&!isGenerated(low);
-  const end=low<=LAST?LAST:low<expansionFirst?expansionFirst-1:low<=firstEditionLast?firstEditionLast:
-   low<diverseFirst?diverseFirst-1:low<=expansionLast?expansionLast:last;
+  const {community,last:end}=sourceRange(low,LAST);
   const high=Math.min(end,last,low+(community?100:4096)-1);
   const limit=recordCount(low,high);
   if(limit){

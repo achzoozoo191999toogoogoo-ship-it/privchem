@@ -1,5 +1,5 @@
 import {preload} from './molecule.js';
-import {iupacSpelling,modernName} from './name-spelling.js?v=names16';
+import {iupacSpelling,modernName} from './name-spelling.js?v=names17';
 import {largeInfo} from './numbers.js';
 
 // A standard InChIKey can conflate tautomers. Check the isomeric graph too.
@@ -21,7 +21,7 @@ function identify(rd, smiles) {
   }
 }
 
-// Send only the standard InChIKey on explicit lookup or publication.
+// Send only the standard InChIKey on an enabled preview, lookup or publication.
 // A CID can exist without an IUPAC name.
 export async function pubchemMatch(rd,smiles,signal) {
   const input = identify(rd, smiles?.trim());

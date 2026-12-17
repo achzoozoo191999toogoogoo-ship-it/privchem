@@ -1,5 +1,5 @@
 import {get as archived,LAST,isExpansionFid} from './catalog.js';
-import {oldToCurrent} from './fid-ranges.js?v=edition2';
+import {oldToCurrent} from './fid-ranges.js?v=edition3';
 import {getPublic,publishRecord,editPublic,bySubmissionKey} from './remote-records.js';
 import {checkDuplicates,checkMessage} from './duplicate-check.js';
 import {checkDraft,linkDraft} from './local-records.js';

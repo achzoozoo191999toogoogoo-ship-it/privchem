@@ -1,6 +1,6 @@
 // Shared by all input modes and the saved-record repair path.
 import {normalizeNames,iupacSpelling,modernName} from './name-spelling.js';
-export const namingVersion='names16';
+export const namingVersion='names17';
 let worker,sequence=0;
 const pending=new Map();
 function stop(error){

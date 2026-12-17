@@ -1,0 +1,39 @@
+{
+  "edition": 3,
+  "firstFid": 280317808,
+  "lastFid": 305317807,
+  "rows": 25000000,
+  "parents": 352,
+  "placements": 1000,
+  "simpleBranches": 25,
+  "modularBranches": 1000,
+  "complexRecords": 100,
+  "families": {
+    "hydrazides": 699996,
+    "amides": 1299992,
+    "sulfonamides": 374997,
+    "carboxylic acids": 1799995,
+    "nitriles": 949993,
+    "aldehydes": 974993,
+    "oximes": 574998,
+    "ketones": 1024996,
+    "alcohols": 924998,
+    "heterocycles": 13099961,
+    "carbocycles": 1699988,
+    "alkanes": 224998,
+    "alkenes": 299999,
+    "alkynes": 300000,
+    "large molecules": 750096
+  },
+  "rdkit": "2026.09.3",
+  "opsinRoundTrips": 3102,
+  "format": "SHA-256 of UTF-8 rows in group, simple branch, placement order. Each row is FID, SMILES, formula and name separated by tabs and terminated by LF.",
+  "sha256": "aa7947079ed518d24cc6a6896d945fd71a343c73c16d60a9a9d71579e40b8f3d",
+  "sources": {
+    "novel.js": "5c263dec536e3b3bacca41a26e7dbd3f0a1b6d08597274dd663f0f955b81d56e",
+    "fid-ranges.js": "a607865e9046d4f43bc91647263f0935216eab2df5387700d61fe0b8340d1460",
+    "data/novel-parents.js": "1003dd8cfe39b8f4c1d77819f2a73910bb065f12fbeb00c22eccca7914cf9ac7",
+    "data/novel-groups.js": "05effa9741129a45390795f0cb3763972be20cabc6911e7047bc1526cfb79bd9",
+    "data/novel-exceptions.js": "e494d231cc52d5dfe07fd6b035c959071c589ae5d46f074c67f10fcd9dd7b6fe"
+  }
+}

@@ -5,10 +5,12 @@
 // Names describe connectivity without specifying stereoisomers.
 const fragments=[];
 function add(category,entries){
-  for(const [name,smiles,iupac,aliases] of entries){
+  // A CID marks a verified PubChem IUPACName for this exact graph.
+  for(const [name,smiles,iupac,aliases,cid] of entries){
     const entry={name,smiles,category};
     if(iupac)entry.iupac=iupac;
     if(aliases)entry.aliases=aliases;
+    if(cid)entry.cid=cid;
     fragments.push(entry);
   }
 }
@@ -388,11 +390,21 @@ add('Functional molecules',[
   ["cyclopentanone","O=C1CCCC1"],
   ["cyclobutanone","O=C1CCC1"],
   ["cyclohexanol","OC1CCCCC1"],
-  ["formic acid","O=CO"],
-  ["acetic acid","CC(=O)O"],
+  ["formic acid","O=CO",null,["methanoic acid"],284],
+  ["acetic acid","CC(=O)O",null,["ethanoic acid"],176],
   ["propanoic acid","CCC(=O)O"],
   ["butanoic acid","CCCC(=O)O"],
-  ["oxalic acid","O=C(O)C(=O)O","ethanedioic acid"],
+  ["oxalic acid","O=C(O)C(=O)O",null,["ethanedioic acid"],971],
+  ["oxalyl difluoride","O=C(F)C(=O)F",null,["ethanedioyl difluoride"],9668],
+  ["oxalyl dichloride","O=C(Cl)C(=O)Cl",null,["ethanedioyl dichloride"],65578],
+  ["oxalyl dibromide","O=C(Br)C(=O)Br",null,["ethanedioyl dibromide"],84841],
+  ["oxalyl diiodide","O=C(I)C(=O)I",null,["ethanedioyl diiodide"],22717578],
+  ["2-chloro-2-oxoacetyl fluoride","O=C(F)C(=O)Cl",null,["2-chloro-2-oxoethanoyl fluoride"],22717580],
+  ["formyl fluoride","FC=O",null,["methanoyl fluoride"],15153],
+  ["formyl chloride","ClC=O",null,["methanoyl chloride"],75720],
+  ["acetyl fluoride","CC(=O)F",null,["ethanoyl fluoride"],11204],
+  ["acetyl chloride","CC(=O)Cl",null,["ethanoyl chloride"],6367],
+  ["acetyl bromide","CC(=O)Br",null,["ethanoyl bromide"],10482],
   ["malonic acid","O=C(O)CC(=O)O","propanedioic acid"],
   ["succinic acid","O=C(O)CCC(=O)O","butanedioic acid"],
   ["glutaric acid","O=C(O)CCCC(=O)O","pentanedioic acid"],
@@ -401,15 +413,18 @@ add('Functional molecules',[
   ["pyruvic acid","CC(=O)C(=O)O","2-oxopropanoic acid"],
   ["lactic acid","CC(O)C(=O)O","2-hydroxypropanoic acid"],
   ["glycolic acid","O=C(O)CO","2-hydroxyacetic acid"],
-  ["methyl acetate","COC(C)=O"],
-  ["ethyl acetate","CCOC(C)=O"],
+  ["methyl formate","COC=O",null,["methyl methanoate"],7865],
+  ["ethyl formate","CCOC=O",null,["ethyl methanoate"],8025],
+  ["methyl acetate","COC(C)=O",null,["methyl ethanoate"],6584],
+  ["ethyl acetate","CCOC(C)=O",null,["ethyl ethanoate"],8857],
+  ["dimethyl oxalate","COC(=O)C(=O)OC",null,["dimethyl ethanedioate"],11120],
   ["methyl benzoate","COC(=O)c1ccccc1"],
   ["dimethyl carbonate","COC(=O)OC"],
   ["succinic anhydride","O=C1CCC(=O)O1","oxolane-2,5-dione"],
   ["phthalic anhydride","O=C1OC(=O)c2ccccc21","2-benzofuran-1,3-dione"],
   ["maleic anhydride","O=C1C=CC(=O)O1","furan-2,5-dione"],
   ["formamide","NC=O"],
-  ["acetamide","CC(N)=O"],
+  ["acetamide","CC(N)=O",null,["ethanamide"],178],
   ["urea","NC(N)=O"],
   ["thiourea","NC(N)=S"],
   ["acetonitrile","CC#N"],
@@ -503,10 +518,10 @@ add('Anions',[
   ["hexafluorophosphate","F[P-](F)(F)(F)(F)F"],
   ["thiocyanate","N#C[S-]"],
   ["cyanate","N#C[O-]"],
-  ["formate","O=C[O-]"],
-  ["acetate","CC(=O)[O-]"],
+  ["formate","O=C[O-]",null,["methanoate"],283],
+  ["acetate","CC(=O)[O-]",null,["ethanoate"],175],
   ["propanoate","CCC(=O)[O-]"],
-  ["oxalate","O=C([O-])C(=O)[O-]"],
+  ["oxalate","O=C([O-])C(=O)[O-]",null,["ethanedioate"],71081],
   ["citrate","O=C([O-])CC(O)(CC(=O)[O-])C(=O)[O-]"],
   ["benzoate","O=C([O-])c1ccccc1"],
   ["lactate","CC(O)C(=O)[O-]"],
@@ -554,8 +569,8 @@ add('Radical groups',[
   ["phenyl","[c]1ccccc1",null,["Ph"]],
   ["benzyl","[CH2]c1ccccc1","phenylmethyl",["Bn"]],
   ["benzoyl","O=[C]c1ccccc1",null,["Bz"]],
-  ["acetyl","C[C]=O","ethanoyl",["Ac"]],
-  ["formyl","[CH]=O"],
+  ["acetyl","C[C]=O",null,["Ac","ethanoyl"]],
+  ["formyl","[CH]=O",null,["methanoyl"]],
   ["carboxyl","O=[C]O"],
   ["methoxy","C[O]",null,["OMe"]],
   ["ethoxy","CC[O]"],

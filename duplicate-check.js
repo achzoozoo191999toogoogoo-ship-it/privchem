@@ -2,7 +2,7 @@ import {publicCandidates} from './remote-records.js';
 
 export async function checkDuplicates(record,{initial,signal}={}){
  signal?.throwIfAborted();
- const worker=new Worker(new URL('./duplicate-worker.js?v=edition2',import.meta.url));
+ const worker=new Worker(new URL('./duplicate-worker.js?v=edition3',import.meta.url));
  const lifetime=new AbortController();
  const stop=AbortSignal.any([lifetime.signal,AbortSignal.timeout(30000),...(signal?[signal]:[])]);
  try{

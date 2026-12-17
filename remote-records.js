@@ -1,5 +1,5 @@
 import {supabaseUrl,publishableKey} from './supabase-config.js';
-import {isGenerated,publicOffset,internalCutoff} from './fid-ranges.js?v=edition2';
+import {isGenerated,missingFids,publicOffset,internalCutoff} from './fid-ranges.js?v=edition3';
 import {upgradeSmiles} from './data/elements.js';
 import {normalizeNames,searchNames} from './name-spelling.js';
 
@@ -20,7 +20,7 @@ function websiteFid(id){
 }
 function submissionId(fid){
   if(!integer(fid))return null;
-  return isGenerated(fid)?null:internalCutoff(fid);
+  return isGenerated(fid)||missingFids.includes(fid)?null:internalCutoff(fid);
 }
 // Every cutoff inside the static block yields the same older submissions.
 const beforeId=internalCutoff;

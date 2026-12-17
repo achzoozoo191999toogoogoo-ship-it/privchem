@@ -1,20 +1,21 @@
 import {fmt,icon} from './common.js';
-import {latestFid} from './catalog-list.js?v=edition2';
-import {expansionFirst,firstEditionLast,diverseFirst,expansionLast,recordCount} from './fid-ranges.js?v=edition2';
+import {latestFid} from './catalog-list.js?v=edition3';
+import {expansionFirst,firstEditionLast,diverseFirst,diverseLast,novelFirst,expansionLast,recordCount} from './fid-ranges.js?v=edition3';
 
 const files=[
- ['iupac','IUPAC','IUPAC names','Systematic names, including PrivChem names for fictional structures.',[12.15,13.33,15.12]],
- ['purified','IUPAC-Purified','Purified IUPAC names','Lowercase letters only. Removes locants, stereochemical markers, fusion descriptors and punctuation.',[8.89,9.31,12.17]],
- ['smiles','SMILES','SMILES','Structure strings for the molecular part of each compound.',[9.96,11.75,14.45]],
- ['formula','Formula','Molecular formulas','Element symbols and atom counts as recorded in the catalog.',[5.48,5.96,6.97]],
- ['title','Title','Compound titles','Displayed titles, including names chosen by contributors.',[12.15,13.33,15.12]]
+ ['iupac','IUPAC','IUPAC names','Systematic names, including PrivChem names for fictional structures.',[12.15,13.33,15.12,13.42]],
+ ['purified','IUPAC-Purified','Purified IUPAC names','Lowercase letters only. Removes locants, stereochemical markers, fusion descriptors and punctuation.',[8.89,9.31,12.17,9.84]],
+ ['smiles','SMILES','SMILES','Structure strings for the molecular part of each compound.',[9.96,11.75,14.45,11.88]],
+ ['formula','Formula','Molecular formulas','Element symbols and atom counts as recorded in the catalog.',[5.48,5.96,6.97,5.64]],
+ ['title','Title','Compound titles','Displayed titles, including names chosen by contributors.',[12.15,13.33,15.12,13.42]]
 ];
 // Gzip bytes per row measured over contiguous 40,000-FID windows in
 // the archive and each expansion. Use the archive rate for submissions.
-function estimatedBytes(first,last,[archive,original,diverse]){
+function estimatedBytes(first,last,[archive,original,diverse,novel]){
  const earlier=recordCount(Math.max(first,expansionFirst),Math.min(last,firstEditionLast));
- const newer=recordCount(Math.max(first,diverseFirst),Math.min(last,expansionLast));
- return (recordCount(first,last)-earlier-newer)*archive+earlier*original+newer*diverse;
+ const second=recordCount(Math.max(first,diverseFirst),Math.min(last,diverseLast));
+ const third=recordCount(Math.max(first,novelFirst),Math.min(last,expansionLast));
+ return (recordCount(first,last)-earlier-second-third)*archive+earlier*original+second*diverse+third*novel;
 }
 function size(n){
  const u=n>=1e9?3:n>=1e6?2:n>=1e3?1:0;
@@ -59,7 +60,7 @@ export async function renderResources(root,signal){
  '<section class="downloads"><h3>Compound downloads</h3>'+
  '<p>Each gzip file contains two tab-separated columns, the FID and the selected value. Rows are in ascending FID order, in UTF-8 without a header. Missing values are blank.</p>'+
  '<fieldset class="download-range" disabled><legend>Choose records</legend>'+
- '<label class="select"><select id="scope" aria-label="Records to download"><option value="all">All public compounds</option><option value="batch">270 million expansion</option><option value="diverse">New 124 million</option><option value="original">Original 146 million</option><option value="range">Custom FID range</option></select>'+icon('down',15)+'</label>'+
+ '<label class="select"><select id="scope" aria-label="Records to download"><option value="all">All public compounds</option><option value="batch">All expansion ranges</option><option value="novel">New 25 million</option><option value="diverse">Second 124 million</option><option value="original">Original 146 million</option><option value="range">Custom FID range</option></select>'+icon('down',15)+'</label>'+
  '<label>First FID <input id="lo" inputmode="numeric" value="1" readonly></label>'+
  '<label>Last FID <input id="hi" inputmode="numeric" readonly></label>'+
  '<strong id="range-count" aria-live="polite">Checking catalog…</strong></fieldset>'+
@@ -83,7 +84,7 @@ export async function renderResources(root,signal){
  catch{
   if(signal.aborted)return;
   known=false;
-  scope.options[0].disabled=true;scope.value='diverse';
+  scope.options[0].disabled=true;scope.options[1].disabled=true;scope.value='novel';
   range.insertAdjacentHTML('beforebegin','<p>Community submissions could not be checked. <button class="secondary" id="retry-resources">Retry</button></p>');
   $('#retry-resources').onclick=()=>location.reload();
  }
@@ -102,7 +103,7 @@ export async function renderResources(root,signal){
  function select(){
   const custom=scope.value==='range';
   lo.readOnly=hi.readOnly=!custom;
-  const ranges={all:[1,top],batch:[expansionFirst,expansionLast],diverse:[diverseFirst,expansionLast],
+  const ranges={all:[1,top],batch:[expansionFirst,expansionLast],novel:[novelFirst,expansionLast],diverse:[diverseFirst,diverseLast],
    original:[expansionFirst,firstEditionLast],range:[1,Math.min(top,1000)]};
   [lo.value,hi.value]=ranges[scope.value];
   update();
@@ -127,7 +128,7 @@ export async function renderResources(root,signal){
    if(cancelled)throw new DOMException('Cancelled','AbortError');
    $('#filename').textContent=sink.name||name;
    addEventListener('beforeunload',preventClose);
-   worker=new Worker(new URL('./resource-worker.js?v=edition2',import.meta.url),{type:'module'});
+   worker=new Worker(new URL('./resource-worker.js?v=edition3',import.meta.url),{type:'module'});
    await new Promise((resolve,reject)=>{
     stop=reject;
     worker.onerror=()=>reject(Error('The export worker could not start. Reload this page and try again.'));

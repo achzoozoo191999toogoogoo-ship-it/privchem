@@ -1,5 +1,5 @@
-import {modernName} from './modern-names.js?v=names16';
-import {parents,expansionFirst,expansionCount,editionIndex,expandedRecord,editionFid,expansionCandidates} from './expansion.js?v=edition2';
+import {modernName} from './modern-names.js?v=names17';
+import {parents,expansionFirst,expansionCount,editionIndex,expandedRecord,editionFid,expansionCandidates} from './expansion.js?v=edition3';
 const {free,stride,particleOffset,keys,delta,groups,formula,setCount,orders,sizeOf,startOf,build,prefixes}=editionIndex;
 const end=expansionFirst+expansionCount;
 const metalNames=new Set('silver potassium sodium lithium caesium rubidium'.split(' '));

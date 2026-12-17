@@ -32,6 +32,10 @@
 .creator .cr-name{margin:8px 0 16px;overflow-wrap:anywhere}
 .creator .cr-name div{font-size:17px;line-height:1.35;margin:4px 0}
 .creator .cr-name small{color:#57626a}
+.creator .cr-preference{margin-top:18px}
+.creator .cr-preference label{display:flex;align-items:center;gap:9px;cursor:pointer}
+.creator .cr-preference label input{width:17px;height:17px;flex:none;margin:0;accent-color:var(--accent)}
+.creator .cr-preference p{margin:6px 0 0 26px}
 .creator .cr-view{position:relative;height:260px;display:grid;place-items:center;min-width:0}
 .creator .cr-view canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 .creator .cr-empty{text-align:center;color:#f69265;max-width:235px}

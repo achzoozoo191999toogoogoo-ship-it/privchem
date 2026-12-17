@@ -2,7 +2,7 @@
 
 [Open the compound explorer](https://achzoozoo191999toogoogoo-ship-it.github.io/privchem/)
 
-PrivChem combines 280,317,794 catalog records with public community submissions. Search by FID, name fragment, molecular formula or SMILES. [Browse the expansion](https://achzoozoo191999toogoogoo-ship-it.github.io/privchem/#search/Expansion) or [explore particle combinations](https://achzoozoo191999toogoogoo-ship-it.github.io/privchem/#search/Particles).
+PrivChem combines 305,317,793 catalog records with public community submissions. Search by FID, name fragment, molecular formula or SMILES. [Browse the expansion](https://achzoozoo191999toogoogoo-ship-it.github.io/privchem/#search/Expansion) or [explore particle combinations](https://achzoozoo191999toogoogoo-ship-it.github.io/privchem/#search/Particles).
 
 ## Hosting and ownership
 
@@ -16,7 +16,7 @@ To preview a clone, run `python -m http.server 8080 --bind 127.0.0.1` in the roo
 
 | Batch | FIDs | Count |
 | --- | --- | ---: |
-| Early submissions | 1–2,968 except 2,821 | 2,967 |
+| Early submissions | 1–2,968 except 4 and 2,821 | 2,966 |
 | Original | 2,969–2,002,968 | 2,000,000 |
 | Expansion | 2,002,969–10,317,616 | 8,314,648 |
 | Later submissions | 10,317,617–10,317,795 | 179 |
@@ -24,11 +24,13 @@ To preview a clone, run `python -m http.server 8080 --bind 127.0.0.1` in the roo
 | SMILES edition | 10,317,806–156,317,805 | 146,000,000 |
 | Public submission between editions | 156,317,806 | 1 |
 | Second SMILES edition | 156,317,807–280,317,806 | 124,000,000 |
-| Subsequent public submissions | 280,317,807 onward | Live |
+| Public submission between editions | 280,317,807 | 1 |
+| Third SMILES edition | 280,317,808–305,317,807 | 25,000,000 |
+| Subsequent public submissions | 305,317,808 onward | Live |
 
-The 3,146 submitted records are included in the total. FID 2,821 was empty. Some older numbers now refer to two records. Search “FID 2003147” to see both matches. Each page uses its current FID. Search also accepts the original trillion-based FIDs.
+The 3,145 archived records are included in the total. FID 4 has been retired and FID 2,821 was empty. Some older numbers now refer to two records. Search “FID 2003147” to see both matches. Each page uses its current FID. Search also accepts the original trillion-based FIDs.
 
-Submitted records preserve the title, structure and available calculated name separately. FIDs 3 and 4 retain the original drawings without a verified systematic name. The archive uses 128 rows per gzip chunk with a compact search index.
+Submitted records preserve the title, structure and available calculated name separately. FID 3 retains its original drawing without a verified systematic name. The archive uses 128 rows per gzip chunk with a compact search index.
 
 The first batch uses OpenClatura with OPSIN checks. The 8,314,648-record expansion uses 56 parent structures with named substituent positions and explicit salt records. Individual OPSIN checks covered each salt, every D/T record and a sample of the other entries. Templates may give alternative systematic names. The catalog makes no claim that a structure has been made, is stable, is safe, or remains absent from PubChem.
 
@@ -38,13 +40,15 @@ The first edition’s 146 million records combine 146 SMILES parents with one mi
 
 The second edition adds 124 million FIDs. It interleaves 198 molecular templates and two sets of standalone mixtures. Each molecular template has 620,000 ordered branch placements from 153 substituents. Some include additional disconnected components from a dictionary of 196 molecules. In total, 16,611,136 new names have semicolon-separated components. Dot-separated SMILES include every molecular component, and the formula counts them all. The [second audit](data/diverse-audit.json) covers all assigned FIDs and includes a sample of RDKit graph, formula and charge checks. Generated names describe template choices and can differ from preferred IUPAC names. Neither an individual chemical stability assessment nor a comprehensive novelty check is implied.
 
-The [first decoder](expansion.js), [second decoder](diverse.js) and the tables listed in the audit encode the catalog without a running service. Keep those tables and their ordering unchanged to preserve FIDs. Run `node tools/audit-edition.mjs` and `node tools/audit-diverse.mjs` to reproduce the audits. The website keeps the first ten public submission IDs unchanged. Submission key 10,317,806 retains its public FID 156,317,806. Later keys have a public offset of 270,000,000. Installations that previously reserved the old range can [restore consecutive database keys](database/reserve-edition.sql). No database change is needed for the original continuous counter.
+The third edition adds 25 million FIDs. A reversible permutation mixes 1,000 site pairs on 352 parent structures with 25 small substituents and 1,000 modular branches. Each block of 250,000 includes one of 100 individually checked complex structures in place of a regular combination. The [third audit](data/novel-audit.json) covers every ID and reports the number of full name and formula checks. Run `node tools/audit-novel.mjs` to repeat the audit. With RDKit installed, `python tools/verify-novel.py` checks graph uniqueness within this edition by comparing both sides of possible joining bonds. This test treats distinct tautomers as different graphs. It does not establish novelty against public databases.
 
-The [compound list](https://achzoozoo191999toogoogoo-ship-it.github.io/privchem/#explore) pages through every public FID in descending order. The early block through 10,317,805 includes all but the historical gap at FID 2,821. The [edition list](https://achzoozoo191999toogoogoo-ship-it.github.io/privchem/#explore/expansion) has 10,800,001 pages including the submission between editions. The former edition IDs from 156,317,806 through 245,999,999 moved down by 146,000,000. Stored bookmarks migrate once. Reused numbers link to the older record on the summary page.
+The [first decoder](expansion.js), [second decoder](diverse.js), [third decoder](novel.js) and the tables listed in the audit encode the catalog without a running service. Keep those tables and their ordering unchanged to preserve FIDs. Run `node tools/audit-edition.mjs` and `node tools/audit-diverse.mjs` to reproduce the audits. The website keeps the first ten public submission IDs unchanged. Submission key 10,317,806 retains its public FID 156,317,806. Key 10,317,807 keeps FID 280,317,807. Later keys have a public offset of 295,000,000. Installations that previously reserved the old range can [restore consecutive database keys](database/reserve-edition.sql). No database change is needed for the original continuous counter.
+
+The [compound list](https://achzoozoo191999toogoogoo-ship-it.github.io/privchem/#explore) pages through every public FID in descending order. The early block through 10,317,805 includes all but the gaps at FIDs 4 and 2,821. The [edition list](https://achzoozoo191999toogoogoo-ship-it.github.io/privchem/#explore/expansion) has 11,800,001 pages including the two submissions between editions. The former edition IDs from 156,317,806 through 245,999,999 moved down by 146,000,000. Stored bookmarks migrate once. Reused numbers link to the older record on the summary page.
 
 ## Resources
 
-[Resources](https://achzoozoo191999toogoogoo-ship-it.github.io/privchem/#resources) streams gzip downloads for the full public catalog, either SMILES edition or an inclusive FID range. Supported browsers open a file picker with Downloads as the starting folder. Check the destination and available disk space before saving. The browser generates each file on demand. Keep the tab open until completion. Each UTF-8 line has the FID, a tab, one value and a newline. No header is included. Missing values remain blank. No private drafts or account fields are exported.
+[Resources](https://achzoozoo191999toogoogoo-ship-it.github.io/privchem/#resources) streams gzip downloads for the full public catalog, any SMILES edition or an inclusive FID range. Supported browsers open a file picker with Downloads as the starting folder. Check the destination and available disk space before saving. The browser generates each file on demand. Keep the tab open until completion. Each UTF-8 line has the FID, a tab, one value and a newline. No header is included. Missing values remain blank. No private drafts or account fields are exported.
 
 Choose FID-IUPAC.gz for systematic names, FID-IUPAC-Purified.gz for lowercase letters without locants, stereochemical markers or fusion descriptors, or FID-SMILES.gz, FID-Formula.gz and FID-Title.gz for the corresponding fields. Purified strings can match multiple compounds. Use the FID as the join key.
 
@@ -158,4 +162,4 @@ Choose **Save draft** to keep a creation in this browser. People sharing a brows
 
 **Publish to PrivChem** automatically checks for duplicate structures, including when publishing a saved draft. The browser downloads a formula index shard from [the generated archive](tools/index-formulas.py), checks the archived submissions and asks the public view for community candidates by formula or drawing type. Matching uses graph identity, including charge, isotopes and specified stereochemistry. For eligible structures the browser sends the standard InChIKey to PubChem and compares returned structures. Fictional elements, particle drawings and structures without a supported standard key use PrivChem alone. Matches and failed lookups stop publication. A private draft can still be saved. This browser check cannot guarantee uniqueness across simultaneous submissions or unreadable legacy drawings.
 
-Searches send the query to Supabase to find community submissions. The search history, name imports and automatic name calculations stay in this browser. Choosing “Look up IUPAC name” shares the calculated InChIKey with PubChem and checks the returned structure locally. The site bundles [Supabase Auth](vendor/supabase/LICENSE.txt), [RDKit.js](vendor/rdkit/LICENSE.txt) and [Lato](vendor/lato/LICENSE). PrivChem is an independent project inspired by [PubChem](https://pubchem.ncbi.nlm.nih.gov/).
+Searches send the query to Supabase to find community submissions. Name imports and calculations run locally by default. Create recognizes verified PubChem names for selected structures offline, including [oxalyl difluoride](https://pubchem.ncbi.nlm.nih.gov/compound/9668). Enabling **Prefer PubChem IUPAC names** in Create or choosing **Look up IUPAC name** on a compound shares the InChIKey with PubChem and checks the returned structure locally. The preview preference persists in this browser. The site bundles [Supabase Auth](vendor/supabase/LICENSE.txt), [RDKit.js](vendor/rdkit/LICENSE.txt) and [Lato](vendor/lato/LICENSE). PrivChem is an independent project inspired by [PubChem](https://pubchem.ncbi.nlm.nih.gov/).

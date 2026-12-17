@@ -1,6 +1,6 @@
-import {modernName} from './modern-names.js?v=names16';
-import {parents,diverseRecord,diverseFid,diverseIndex,expansionCandidates} from './diverse.js?v=edition2';
-import {diverseFirst,diverseCount} from './fid-ranges.js?v=edition2';
+import {modernName} from './modern-names.js?v=names17';
+import {parents,diverseRecord,diverseFid,diverseIndex,expansionCandidates} from './diverse.js?v=edition3';
+import {diverseFirst,diverseCount} from './fid-ranges.js?v=edition3';
 const {cores,block,groups,components,keys,extras,delta,formula,orders,sizeOf,
  startOf,setCount,build,parentOf,mixture,pairs,triples,pairCount}=diverseIndex;
 const last=diverseFirst+diverseCount-1;

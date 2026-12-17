@@ -1,5 +1,5 @@
 import {get,publish,communityFid} from './publishing.js';
-import {oldToCurrent} from './fid-ranges.js?v=edition2';
+import {oldToCurrent} from './fid-ranges.js?v=edition3';
 import { draw, identifiers } from './molecule.js';
 import { drawDiagram } from './diagram.js';
 import {calculateName,noName,needsNameRefresh,refreshedFields,labelSource} from './naming.js';

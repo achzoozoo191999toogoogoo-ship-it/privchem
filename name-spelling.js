@@ -1,4 +1,4 @@
-import {modernName,opsinMetalName,ringAliases} from './modern-names.js?v=names16';
+import {modernName,opsinMetalName,ringAliases,acidAlias} from './modern-names.js?v=names17';
 import {elements,isotopes} from './data/elements.js?v=isotopes5';
 import {photonAt,units,photons} from './data/photons.js?v=rays3';
 import {alkylName} from './fictional-alkyl.js?v=names10';
@@ -6,7 +6,7 @@ export {modernName};
 export function searchNames(value){
   const modern=modernName(value);
   const legacy=modern.replace(/(\d{1,2})([+-])(?=[,)])/g,(text,n,sign,i)=>/[a-z]\([\d+,-]*$/i.test(modern.slice(0,i))?sign+n:text);
-  return [...new Set([value,modern,opsinMetalName(modern),legacy,...ringAliases(modern)])];
+  return [...new Set([value,modern,acidAlias(modern),opsinMetalName(modern),legacy,...ringAliases(modern)])];
 }
 const atomByNumber=new Map(elements.map(e=>[e.number,e]));
 const labels=new Map(),isotopeNames=new Map();

@@ -1,6 +1,6 @@
 import {mountAccount} from './account.js';
 import {previousFidMatch} from './catalog.js';
-import {oldToCurrent} from './fid-ranges.js?v=edition2';
+import {oldToCurrent} from './fid-ranges.js?v=edition3';
 const paths={
  draw:'<path d="M12 2 21 7v10l-9 5-9-5V7Z"/>',
  file:'<path fill="currentColor" d="M12 3l7 7h-5v7h-4v-7H5Z"/><path d="M5 21h14"/>',
@@ -37,6 +37,8 @@ try{
   if(mapped.some((fid,i)=>fid!==existing[i]))write('saved',mapped);
   write('savedIds2',true);
  }
+ const bookmarks=read('saved',[]);
+ if(bookmarks.some(id=>Number(id)===4))write('saved',bookmarks.filter(id=>Number(id)!==4));
 }catch{}
 
 export const $=s=>document.querySelector(s);

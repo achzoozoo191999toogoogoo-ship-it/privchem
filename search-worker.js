@@ -1,4 +1,4 @@
-import { search, COUNT } from './catalog.js?v=edition2';
+import { search, COUNT } from './catalog.js?v=edition3';
 let pages;
 onmessage = async ({data}) => {
   try {

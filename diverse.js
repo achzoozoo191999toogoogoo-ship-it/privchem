@@ -2,9 +2,9 @@
 // part of the permanent FID mapping. Decode only records a reader needs.
 import templates from './data/diverse-templates.js';
 import branches from './data/diverse-branches.js';
-import fragments from './data/diverse-components.js';
+import fragments from './data/diverse-components.js?v=edition3';
 import formulas from './data/diverse-formulas.js';
-import {diverseFirst,diverseCount} from './fid-ranges.js?v=edition2';
+import {diverseFirst,diverseCount} from './fid-ranges.js?v=edition3';
 
 const block=620000, cores=templates.length, width=cores+2;
 const split=s=>[...s.matchAll(/([A-Z][a-z]?)(\d*)/g)].map(([,e,n])=>[e,+n||1]);
@@ -194,6 +194,6 @@ export function* expansionCandidates(raw){
 export const diverseIndex={cores,block,groups,components,keys,delta,extras,formula,orders,sizeOf,
  startOf,setCount,build,parentOf,mixture,componentIds,pairs,triples,pairCount};
 export async function* searchDiverse(raw,opts){
- const {findDiverse}=await import('./diverse-search.js?v=edition2');
+ const {findDiverse}=await import('./diverse-search.js?v=edition3');
  yield* findDiverse(raw,opts);
 }

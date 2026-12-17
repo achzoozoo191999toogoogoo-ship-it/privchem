@@ -1,11 +1,13 @@
 // GitHub Pages serves the data as opaque gzip files. Split only the current
 // window into rows, never materialize millions of decoded molecules at once.
 import manifest from './data/manifest.js';
-import archive from './data/archive.js';
-import {expandedRecord,searchExpansion} from './expansion.js?v=edition2';
-import {diverseRecord,searchDiverse} from './diverse.js?v=edition2';
-import {expansionCount,firstEditionCount,diverseCount,expansionFirst,expansionLast,diverseFirst,firstEditionLast,isGenerated} from './fid-ranges.js?v=edition2';
-import {iupacSpelling,normalizeNames,modernName} from './name-spelling.js?v=names16';
+import archive from './data/archive.js?v=edition3';
+import {novelRecord,searchNovel} from './novel.js?v=edition3';
+import {novelFirst,novelCount,diverseLast} from './fid-ranges.js?v=edition3';
+import {expandedRecord,searchExpansion} from './expansion.js?v=edition3';
+import {diverseRecord,searchDiverse} from './diverse.js?v=edition3';
+import {expansionCount,firstEditionCount,diverseCount,expansionFirst,expansionLast,diverseFirst,firstEditionLast,isGenerated} from './fid-ranges.js?v=edition3';
+import {iupacSpelling,normalizeNames,modernName} from './name-spelling.js?v=names17';
 
 // The generated range is dense. Public archive records can have gaps below it
 // and remapped IDs above it, so their positions come from the export index.
@@ -57,7 +59,9 @@ async function rowsFor(chunk, signal) {
     cache.set(file, rows);
     return rows;
   }
-  const response = await fetch(new URL('./data/' + file + '.bin', import.meta.url), {signal});
+  const url=new URL('./data/' + file + '.bin',import.meta.url);
+  if(file.startsWith('archive-'))url.search='?v=edition3';
+  const response = await fetch(url,{signal});
   if (!response.ok) throw new Error('Catalog file ' + file + ' returned HTTP ' + response.status);
   const stream = response.body.pipeThrough(new DecompressionStream('gzip'));
   const rows = (await new Response(stream).text()).split('\n');
@@ -98,6 +102,7 @@ function unpack(row, fid, compact) {
 
 export function randomFid() {
   const i = Math.floor(Math.random() * COUNT);
+  if(i>=COUNT-novelCount)return novelFirst+i-(COUNT-novelCount);
   if(i>=originalCount+firstEditionCount)return diverseFirst+i-originalCount-firstEditionCount;
   if(i>=originalCount)return expansionFirst + i - originalCount;
   return i < ARCHIVE_COUNT ? archive.ids[i] : GENERATED_FIRST + i - ARCHIVE_COUNT;
@@ -123,7 +128,7 @@ export async function get(fid, {signal} = {}) {
   check(signal);
   const key = Number(fid);
   if (!Number.isSafeInteger(key)) return null;
-  if (isExpansionFid(key)) return key>=diverseFirst?diverseRecord(key):expandedRecord(key);
+  if (isExpansionFid(key)) return key>=novelFirst?novelRecord(key):key>=diverseFirst?diverseRecord(key):expandedRecord(key);
   if (key >= LEGACY) {
     const alias = key - LEGACY;
     const chunk = files.find(c => c.min <= alias && alias <= c.max);
@@ -149,6 +154,8 @@ export async function page(before = null, limit = 24, {signal} = {}) {
   let end = before == null ? expansionLast : Math.min(expansionLast, Number(before) - 1);
   if (!Number.isSafeInteger(end) || !Number.isSafeInteger(limit) || limit <= 0) return [];
   const records = [];
+  while(end>=novelFirst&&records.length<limit)records.push(novelRecord(end--));
+  end=Math.min(end,diverseLast);
   while(end>=diverseFirst&&records.length<limit)records.push(diverseRecord(end--));
   end=Math.min(end,firstEditionLast);
   while(end>=expansionFirst&&records.length<limit)records.push(expandedRecord(end--));
@@ -295,7 +302,8 @@ export async function* search(query,{signal,batchSize}={}) {
   const original=searchOriginal(q,raw,stop,size);
   const expansion=searchExpansion(raw,{signal:stop,batchSize:size});
   const diverse=searchDiverse(raw,{signal:stop,batchSize:size});
-  const sources=[original,diverse,expansion],counts=[originalCount,diverseCount,firstEditionCount],progress=[0,0,0];
+  const novel=searchNovel(raw,{signal:stop,batchSize:size});
+  const sources=[original,novel,diverse,expansion],counts=[originalCount,novelCount,diverseCount,firstEditionCount],progress=counts.map(()=>0);
   const pending=new Map();
   const advance=i=>pending.set(i,sources[i].next().then(step=>({i,step}),error=>({i,error})));
   try{
@@ -307,14 +315,14 @@ export async function* search(query,{signal,batchSize}={}) {
       check(stop);
       if(progress[0]<originalCount)advance(0);
     }
-    advance(1);advance(2);
+    for(let i=1;i<sources.length;i++)advance(i);
     while(pending.size){
       const {i,step,error}=await Promise.race(pending.values());
       pending.delete(i);
       check(stop);
       if(error)throw error;
       progress[i]=step.done?counts[i]:step.value.scanned;
-      const scanned=progress[0]+progress[1]+progress[2];
+      const scanned=progress.reduce((sum,n)=>sum+n,0);
       if(!step.done||scanned===COUNT)yield {records:step.value?.records||[],scanned};
       check(stop);
       if(progress[i]<counts[i])advance(i);

@@ -21,8 +21,12 @@ globalThis.fetch=async url=>{
 };
 
 const index=await archivedRecords();
-assert.equal(ARCHIVE_COUNT,3146);
-assert.equal(COUNT,280_317_794);
+assert.equal(ARCHIVE_COUNT,3145);
+assert.equal(COUNT,305_317_793);
+assert.equal(await get(4),null);
+assert.ok(!index.some(row=>row.fid===4));
+assert.deepEqual((await page(6,3)).map(row=>row.fid),[5,3,2]);
+assert.deepEqual((await Array.fromAsync(search('FID 4'))).flatMap(x=>x.records),[]);
 assert.equal(await get(156_317_806),null,'Community submissions stay outside the static archive');
 assert.equal(index.length,ARCHIVE_COUNT);
 assert.equal(new Set(index.map(r=>r.fid)).size,ARCHIVE_COUNT);
@@ -39,4 +43,4 @@ assert.deepEqual((await page(2970,2)).map(r=>r.fid),[2969,2968]);
 const matches=[];
 for await(const {records} of search('FID 2003147'))matches.push(...records.map(r=>r.fid));
 assert.deepEqual(matches,[2_003_147,10_317_795]);
-console.log('Verified all 3,146 archive records, combined total, page boundaries and remapped FID search.');
+console.log('Verified all 3,145 archive records, combined total, page boundaries and remapped FID search.');

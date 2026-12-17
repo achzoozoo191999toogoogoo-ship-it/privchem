@@ -3,9 +3,11 @@ import {prepareDepiction} from './depiction.js';
 import {largeInfo,shortRingTitle} from './numbers.js';
 import {largeSketch} from './large-layout.js';
 import {calculateName,parseName,noName,labelSource} from './naming.js';
+import {installName} from './name-spelling.js';
+import {lookupName} from './local-namer.js';
 import {smilesFor} from './sketch-smiles.js';
 import {checkSketch} from './structure-check.js';
-import fragments from './data/fragments.js';
+import fragments from './data/fragments.js?v=components8';
 
 import { speciesPicker, symbolFor } from './species.js';
 import { drawDiagram } from './diagram.js';
@@ -403,6 +405,10 @@ export function renderCreate(container,{onSave,initial,updating=false}={}) {
             </div>
             <p class="cr-tip" role="status">Select a symbol and tap to place it. Use a bond tool to connect atoms. Particles stay free.</p>
           </div>
+          <div class="cr-preference">
+            <label><input type="checkbox" name="preferPubChem" aria-describedby="cr-lookup-detail"> Prefer PubChem IUPAC names</label>
+            <p id="cr-lookup-detail">Sends the structure’s InChIKey to PubChem for an exact match. PrivChem calculates the name locally when no match is available.</p>
+          </div>
           <div class="cr-message" role="status"></div>
           <div class="cr-footer">
             <label>Record title <span>(optional)</span><input type="text" placeholder="Defaults to the formula" autocomplete="off"></label>
@@ -448,12 +454,22 @@ export function renderCreate(container,{onSave,initial,updating=false}={}) {
   }
   const preview=find('.cr-view canvas'), result=find('.cr-results'),empty=find('.cr-empty');
   let active=true, mode='smiles', version=0, timer, props, saving=false, pendingNote;
+  const prefer=find('[name="preferPubChem"]'),preferenceKey='privchem.preferPubChemIUPAC';
+  let lookup;
+  try{prefer.checked=localStorage.getItem(preferenceKey)==='true';}catch{}
+  prefer.onchange=()=>{
+    try{localStorage.setItem(preferenceKey,String(prefer.checked));}catch{}
+    if(mode==='iupac'&&iupac.value.trim())generate();
+    else schedule();
+  };
   const editor=sketchEditor(find('[data-pane="draw"]'),()=>{if(mode==='draw') schedule();});
   title.value=initial?.name||'';
   smiles.value=initial?.smiles||'';
   function notify(text='',error=false) {message.textContent=text;message.classList.toggle('cr-error',error);}
   function reset() {
     version++;
+    lookup?.abort();
+    lookup=undefined;
     duplicate=false;status.textContent='';
     clearTimeout(timer);
     props=null;
@@ -556,6 +572,18 @@ export function renderCreate(container,{onSave,initial,updating=false}={}) {
       let failed=false;
       try{Object.assign(record,await calculateName(record));}catch{failed=true;}
       if(!current())return;
+      if(prefer.checked&&!diagramOnly&&record.smiles&&!record.pubchemNameCid){
+        find('.cr-name strong').textContent='Checking PubChem…';
+        lookup=new AbortController();
+        try{
+          const hit=await lookupName(record.smiles,{signal:AbortSignal.any([lookup.signal,AbortSignal.timeout(5000)])});
+          if(!current())return;
+          if(hit)installName(record,{systematicName:hit.name,systematicNameSource:hit.source,pubchemNameCid:hit.cid});
+        }catch{
+          if(!current())return;
+          importNote='PubChem could not be reached. Showing the local calculation.';
+        }
+      }
       const calculated=record.systematicName||record.componentName;
       find('.cr-name strong').textContent=record.structureLabel?'Structure label':'IUPAC name';
       find('.cr-name div').textContent=calculated||record.structureLabel||(failed?'The local calculator could not finish. Reopen the saved compound to retry.':noName);

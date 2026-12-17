@@ -228,8 +228,26 @@ export function ringAliases(name){
  return [ringForm(name,1),ringForm(name,2)];
 }
 
+// Retained acid and acyl names (IUPAC P-65.1.1.1, P-65.1.7.2.1).
+// Match methanoyl in one pass so its ethanoyl suffix never becomes "macetyl".
+// Acyl groups can also appear in the middle of a name (e.g. acetyloxy).
+const retained=[
+ ['methanoic acid','formic acid'],['ethanoic acid','acetic acid'],['ethanedioic acid','oxalic acid'],
+ ['methanoate','formate'],['ethanoate','acetate'],['ethanedioate','oxalate'],
+ ['methanoyl','formyl'],['ethanoyl','acetyl'],['ethanedioyl','oxalyl']
+];
+function acidForms(from){
+ const terms=new Map(retained.map(pair=>[pair[from],pair[1-from]]));
+ const pattern=new RegExp([...terms.keys()].map(word=>word+
+  (word.endsWith('yl')?'(?!ene|ide|idene|enic)':'(?=\\s*(?:;|$|[)\\]}]))')).join('|'),'gi');
+ return value=>value.replace(pattern,word=>terms.get(word.toLowerCase()));
+}
+export const retainedName=acidForms(0);
+export const acidAlias=acidForms(1);
+
 export function modernName(name){
  if(typeof name!=='string')return name;
+ if(/ethan(?:edi)?o/i.test(name))name=retainedName(name);
  name=ringForm(name,0);
  if(/\((?:[+−-]?[ivx]|[+−-]\d|\d\d?[+−-])/i.test(name))name=oxidationNames(name,false);
  if(/H[0-9₀-₉]/.test(name)&&name.includes('('))name=hydrogenNames(name);

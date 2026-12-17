@@ -3,9 +3,9 @@
 importScripts('./vendor/rdkit/RDKit_minimal.js');
 const tools=Promise.all([
  initRDKitModule({locateFile:file=>new URL('./vendor/rdkit/'+file,location.href).href}),
- import('./structure-identity.js?v=names10'),import('./archive-match.js'),import('./catalog.js?v=edition2'),
- import('./local-namer.js?v=names16'),import('./molecule.js?v=hydrogen1'),import('./expansion.js?v=edition2'),
- import('./diverse.js?v=edition2')
+ import('./structure-identity.js?v=names10'),import('./archive-match.js'),import('./catalog.js?v=edition3'),
+ import('./local-namer.js?v=names17'),import('./molecule.js?v=hydrogen1'),import('./expansion.js?v=edition3'),
+ import('./diverse.js?v=edition3'),import('./novel.js?v=edition3')
 ]);
 
 // A parent without its optional branches must occur in the molecule.
@@ -36,7 +36,7 @@ async function expansionMatch(rd,{expansionCandidates,parents},identity,key,form
 let receive;
 const candidates=new Promise(resolve=>{receive=resolve;});
 async function check({record,excludeFid}){
- const [rd,{identity,smilesIdentity},{archiveMatch},{archivedRecords},{pubchemMatch},{properties},expansion,diverse]=await tools;
+ const [rd,{identity,smilesIdentity},{archiveMatch},{archivedRecords},{pubchemMatch},{properties},expansion,diverse,novel]=await tools;
  const key=identity(rd,record);
  if(!key)throw Error('This structure could not be compared. Check the atoms and bonds.');
  const chemical=key.startsWith('s:');
@@ -54,17 +54,18 @@ async function check({record,excludeFid}){
   if(!Array.isArray(rows))throw Error('Catalog unavailable');
   return rows.find(r=>Number(r.fid)!==excludeFid&&identity(rd,r)===key);
  };
- const [pub,community,game,generated,expanded,newest]=await Promise.allSettled([
+ const [pub,community,game,generated,expanded,second,third]=await Promise.allSettled([
   chemical?pubchemMatch(rd,smiles):{unsupported:true},
   candidates.then(find),
   archivedRecords().then(find),
   chemical?archiveMatch(formula,s=>smilesIdentity(rd,s)===key):null,
   smiles?expansionMatch(rd,expansion,identity,key,formula,smiles,particles.length,excludeFid):null,
-  chemical?expansionMatch(rd,diverse,identity,key,formula,smiles,0,excludeFid):null
+  chemical?expansionMatch(rd,diverse,identity,key,formula,smiles,0,excludeFid):null,
+  chemical?expansionMatch(rd,novel,identity,key,formula,smiles,0,excludeFid):null
  ]);
- const fid=community.value?.fid||game.value?.fid||generated.value?.fid||expanded.value?.fid||newest.value?.fid;
+ const fid=community.value?.fid||game.value?.fid||generated.value?.fid||expanded.value?.fid||second.value?.fid||third.value?.fid;
  return {fid:fid?Number(fid):undefined,cid:pub.value?.cid,unsupported:!!pub.value?.unsupported,
-  privError:!fid&&[game,generated,expanded,newest,community].some(r=>r.status==='rejected'),
+  privError:!fid&&[game,generated,expanded,second,third,community].some(r=>r.status==='rejected'),
   pubError:pub.status==='rejected'};
 }
 

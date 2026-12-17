@@ -1,4 +1,4 @@
-import library from './data/fragments.js?v=components7';
+import library from './data/fragments.js?v=components8';
 const normalize=text=>text.normalize('NFKC').toLowerCase().replace(/[‐‑–−]/g,'-').trim();
 const names=new Map();
 for(const entry of library){
@@ -26,5 +26,7 @@ export function lookupFragment(rd,smiles){
  }
  const entry=index.get(smiles)??index.get(canonical(rd,smiles));
  if(!entry)return null;
- return {systematicName:entry.iupac||entry.name,systematicNameSource:'PrivChem library · exact structure match'};
+ const systematicName=entry.iupac||entry.name;
+ if(entry.cid)return {systematicName,systematicNameSource:'PubChem',pubchemNameCid:entry.cid};
+ return {systematicName,systematicNameSource:'PrivChem library · exact structure match'};
 }

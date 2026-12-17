@@ -1,7 +1,7 @@
 import { elements, isotopes } from './data/elements.js';
 import particles,{antiElements,rays} from './data/particles.js';
 import {photonAt,photonCategory,photons,units} from './data/photons.js';
-import fragments from './data/fragments.js';
+import fragments from './data/fragments.js?v=components8';
 import {draw} from './molecule.js';
 import {iupacSpelling} from './name-spelling.js';
 

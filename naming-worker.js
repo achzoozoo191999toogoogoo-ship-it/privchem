@@ -174,8 +174,8 @@ async function compute({smiles,diagram,input}){
   return {smiles:parsed.map(r=>r.smiles).join('.'),free,note:parsed.map(r=>r.note).filter(Boolean).join(' ')};
  }
  octet??=initOctet();
- const [{graphCandidates},{piperazineCandidates},{searchGraph},{graphLabel}]=await Promise.all([
-  load('graph-fallback.js'),load('piperazine.js'),load('name-search.js'),load('graph-label.js')
+ const [{graphCandidates},{piperazineCandidates},{searchGraph},{graphLabel},{retainedName}]=await Promise.all([
+  load('graph-fallback.js'),load('piperazine.js'),load('name-search.js'),load('graph-label.js'),load('modern-names.js')
  ]);
  const deadline=performance.now()+1800;
  const standard=s=>{
@@ -184,6 +184,9 @@ async function compute({smiles,diagram,input}){
   const name=withMol(rd,s,mol=>{
    const candidate=octet.iupacName(toGraph(mol,elements));
    if(!candidate)return null;
+   // Verify the displayed name itself after selecting a retained acyl parent.
+   const preferred=retainedName(candidate);
+   if(preferred!==candidate&&canonical(parse(preferred))===mol.get_smiles())return preferred;
    const check=canonical(parse(candidate));
    return check&&check===mol.get_smiles()?candidate:null;
   });
@@ -218,7 +221,10 @@ async function compute({smiles,diagram,input}){
     suggest:g=>octet.iupacName(g),verify:name=>canonical(parse(name))===expected,
     candidates:[piperazineCandidates,graphCandidates],deadline
    });
-   return candidate?asName(candidate,'PrivChem · graph rules checked with OPSIN and RDKit'):null;
+   if(!candidate)return null;
+   const preferred=retainedName(candidate);
+   const chosen=preferred!==candidate&&canonical(parse(preferred))===expected?preferred:candidate;
+   return asName(chosen,'PrivChem · graph rules checked with OPSIN and RDKit');
   });
  };
  // Prefer a whole salt or complex. Retain duplicate fragments, but do
