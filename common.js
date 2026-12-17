@@ -110,4 +110,4 @@ function updatePin(){
 addEventListener('scroll',updatePin,{passive:true});
 addEventListener('resize',updatePin);
 document.addEventListener('click',e=>{if(!e.target.closest('.tools details'))$('#mast details')?.removeAttribute('open');});
-$('#footer').innerHTML='<div class="wrap">'+brand+'<a href="./#resources">Resources</a><a href="./#about">About the data</a><a href="./#help">Help</a><a href="https://github.com/achzoozoo191999toogoogoo-ship-it/privchem">GitHub</a></div>';
+$('#footer').innerHTML='<div class="wrap">'+brand+'<a href="./#resources">Resources</a><a href="./#about">About the data</a><a href="./#help">Help</a><a href="https://github.com/fleroxatin/privchem">GitHub</a></div>';
