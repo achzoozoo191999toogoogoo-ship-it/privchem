@@ -32,6 +32,7 @@ export function drawingRecord(sketch){
   const name=v.isotopeName||(isotope?isotopeName(element,isotope):null);
   const label=name||(isotope?names.get(element)+'-'+isotope:names.get(element));
   const atom={...point,element,charge:v.charge||0,isotope};
+  if(element===7&&v.autoCharge&&atom.charge===1)atom.autoCharge=true;
   if(name)atom.isotopeName=name;
   if(v.rad)atom.radical=1;
   diagram.atoms.push(atom);map.set(index,atoms.length);
@@ -71,7 +72,8 @@ export function restoreSketch(diagram){
  const point=v=>({symbol:v.symbol,x:260+52*v.x,y:155-52*v.y});
  for(const a of diagram.atoms||[]){
   ids.set(a.id,atoms.length);
-  atoms.push({...point(a),element:a.element,charge:a.charge||0,mass:a.isotope||0,isotopeName:a.isotopeName,rad:!!a.radical});
+  atoms.push({...point(a),element:a.element,charge:a.charge||0,mass:a.isotope||0,isotopeName:a.isotopeName,rad:!!a.radical,
+    ...(a.autoCharge&&a.element===7&&a.charge===1?{autoCharge:true}:{})});
  }
  for(const p of diagram.particles||[]){
   atoms.push({...point(p),kind:p.kind,name:p.wavelength?p.name:p.name.toLowerCase(),category:p.category,chargeThirds:p.chargeThirds,wavelength:p.wavelength});

@@ -1,7 +1,7 @@
 import { elements, isotopes } from './data/elements.js';
 import particles,{antiElements,rays} from './data/particles.js';
 import {photonAt,photonCategory,photons,units} from './data/photons.js';
-import fragments from './data/fragments.js?v=components8';
+import fragments from './data/fragments.js?v=components9';
 import {draw} from './molecule.js';
 import {iupacSpelling,plainTerminology} from './name-spelling.js';
 
@@ -158,5 +158,8 @@ export function speciesPicker(pane,choose,insert){
  q.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();const first=list.querySelector('button');if(first)pick(first.entry);}};
  mass.oninput=()=>{if(!mass.value||mass.validity.valid)update();};
  tab(active);
- return {current,valid:()=>!controls.hidden?validLength():mass.disabled||mass.checkValidity(),dispose:()=>thumbnails.disconnect()};
+ function refreshThumbnails(){
+  for(const canvas of list.querySelectorAll('canvas[data-smiles]'))thumbnails.observe(canvas);
+ }
+ return {current,refreshThumbnails,valid:()=>!controls.hidden?validLength():mass.disabled||mass.checkValidity(),dispose:()=>thumbnails.disconnect()};
 }

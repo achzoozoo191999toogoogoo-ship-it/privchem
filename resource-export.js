@@ -1,9 +1,9 @@
 // The source catalog pages run newest first. Export ascending FIDs in
 // bounded windows so a range can be downloaded independently and joined.
-import {FIRST,LAST,page} from './catalog.js?v=contains2';
+import {FIRST,LAST,page} from './catalog.js?v=names21';
 import {recordCount,sourceRange} from './fid-ranges.js?v=edition3';
-import {listPublic} from './remote-records.js?v=contains2';
-import {plainTerminology} from './name-spelling.js?v=names19';
+import {listPublic} from './remote-records.js?v=names21';
+import {plainTerminology} from './name-spelling.js?v=names21';
 
 // Remove only fusion descriptors, not whole bracketed substituents.
 const fusion=/\[(?:[\d.,:′'’-]+[a-z]{1,2}|[a-z])(?:[\d.,:′'’-]+[a-z]{1,2})*[\d.,:′'’-]*\]/g;

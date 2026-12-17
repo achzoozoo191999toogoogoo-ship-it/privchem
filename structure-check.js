@@ -4,6 +4,31 @@
 // https://www.rdkit.org/docs/RDKit_Book.html#valence-calculation-and-allowed-valences
 const numbers={H:1,B:5,C:6,N:7,O:8,F:9};
 
+// Infer N+ only in the interactive drawing. A manual charge, a radical or
+// a donor's outgoing coordinate bond must not be interpreted as a fourth bond.
+// The flag lets erasing a bond reverse an inferred charge after saving as well.
+export function resolveNitrogen(sketch){
+  const {atoms,bonds}=sketch;
+  if(!atoms.some(a=>a.symbol==='N'||a.autoCharge))return sketch;
+  const totals=new Uint32Array(atoms.length);
+  for(const {a,b,order} of bonds){
+    totals[a]+=order===9?0:order;
+    totals[b]+=order===9?1:order;
+  }
+  let next;
+  atoms.forEach((v,i)=>{
+    const inferred=v.autoCharge===true&&v.charge===1;
+    if(v.charge&&!inferred)return;
+    const needs=totals[i]===4&&v.symbol==='N'&&(!v.element||v.element===7)&&!v.kind&&!v.rad;
+    if(needs===inferred)return;
+    next??=atoms.slice();
+    const atom=next[i]={...v,charge:needs?1:0};
+    if(needs)atom.autoCharge=true;
+    else delete atom.autoCharge;
+  });
+  return next?{...sketch,atoms:next}:sketch;
+}
+
 // Only inspect the failed atom's component. A triangle of three ordinary
 // bonds cannot encode the delocalized bond of the trihydrogen cation.
 function hydrogenTriangle(atoms,bonds,index){

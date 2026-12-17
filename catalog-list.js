@@ -1,5 +1,5 @@
-import {FIRST,LAST,page} from './catalog.js?v=names20';
-import {listPublic} from './remote-records.js?v=names20';
+import {FIRST,LAST,page} from './catalog.js?v=names21';
+import {listPublic} from './remote-records.js?v=names21';
 import {expansionLast,missingFids,recordCount,sourceRange} from './fid-ranges.js?v=edition3';
 
 export const pageSize=25;

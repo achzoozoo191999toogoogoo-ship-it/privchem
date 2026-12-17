@@ -1,3 +1,5 @@
+import {hideCarbon} from './display-options.js';
+
 // Use the same basis for RDKit's SVG output and the drawing editor. Implicit
 // SVG coordinates otherwise align the principal axis, tilting ordinary bonds.
 export function prepareDepiction(mol,onGraph){
@@ -101,16 +103,21 @@ function bridgedAcene(graph,rings){
 // RDKit groups H on heteroatoms and, with explicitMethyl, terminal carbons.
 // Internal carbons need labels too. Use the molecule's actual H counts
 // so isotopic H, radicals and stereochemical bonds are never redrawn as H.
-function carbonLabels({atoms,bonds}){
+function carbonLabels({atoms,bonds},skeletal){
  const degree=new Uint32Array(atoms.length);
  for(const {atoms:[i,j]} of bonds){degree[i]++;degree[j]++;}
  const labels={};
- atoms.forEach(({z=6,impHs,isotope,chg},i)=>{
-  if(z!==6||!impHs||degree[i]<2)return;
+ atoms.forEach(({z=6,impHs,isotope,chg,nRad},i)=>{
+  if(z!==6)return;
+  // RDKit's skeletal mode hides the hydrogen counts on annotated carbons
+  // too. Keep their complete labels and leave lone atoms to RDKit.
+  if(skeletal){
+   if(!degree[i]||!(isotope||chg||nRad))return;
+  }else if(!impHs||degree[i]<2)return;
   const mass=isotope?'<sup>'+isotope+'</sup>':'';
   const count=impHs>1?'<sub>'+impHs+'</sub>':'';
   const charge=chg?'<sup>'+(Math.abs(chg)>1?Math.abs(chg):'')+(chg>0?'+':'-')+'</sup>':'';
-  labels[i]=mass+'CH'+count+charge;
+  labels[i]=mass+'C'+(impHs?'H'+count:'')+charge;
  });
  return labels;
 }
@@ -120,9 +127,10 @@ function carbonLabels({atoms,bonds}){
 // complete isomeric SMILES before drawing. Never edit the original molecule.
 export function depictionSVG(rd,mol,options){
  let atomLabels;
- const layout=prepareDepiction(mol,graph=>{atomLabels=carbonLabels(graph);});
+ const skeletal=hideCarbon();
+ const layout=prepareDepiction(mol,graph=>{atomLabels=carbonLabels(graph,skeletal);});
  const render=(m,rotate)=>m.get_svg_with_highlights(JSON.stringify({
-  explicitMethyl:true,atomLabels,baseFontSize:.4,...options,rotate
+  explicitMethyl:!skeletal,atomLabels,baseFontSize:.4,...options,rotate
  }));
  if(!layout?.customCoords)return render(mol,layout?.degrees??0);
  let copy;

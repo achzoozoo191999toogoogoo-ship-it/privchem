@@ -3,6 +3,7 @@ import {readFileSync} from 'node:fs';
 import {gunzipSync} from 'node:zlib';
 import manifest from '../data/manifest.js';
 import parents from '../data/ring-parents.js';
+import {get} from '../catalog.js';
 import init from '../vendor/rdkit/RDKit_minimal.js';
 import * as opsin from '../vendor/naming/opsin.js';
 
@@ -26,6 +27,16 @@ function inspect(s,fn){
   try{return m?fn(m):null;}finally{m?.delete();}
 }
 const canonical=s=>inspect(s,m=>m.get_smiles());
+
+// Each corrected compact-batch parent and a labelled isotope. Both
+// spellings must still reconstruct exactly the stored molecular graph.
+globalThis.fetch=async url=>new Response(readFileSync(url));
+for(const fid of [10317573,10317566,10317546,10317491,10317441,10312477]){
+ const row=await get(fid),expected=canonical(row.smiles);
+ assert.ok(expected);
+ assert.equal(canonical(parse(row.name)),expected,row.name);
+ assert.equal(canonical(parse(row.aliases[0])),expected,row.aliases[0]);
+}
 
 // A singly substituted structure identifies the symmetry class of each
 // site even when the other three positions are all left unsubstituted.

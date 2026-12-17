@@ -2,7 +2,7 @@ import {supabaseUrl,publishableKey} from './supabase-config.js';
 import {isGenerated,missingFids,publicOffset,internalCutoff} from './fid-ranges.js?v=edition3';
 import {upgradeSmiles} from './data/elements.js';
 import {normalizeNames} from './name-spelling.js';
-import {recordMatcher} from './record-match.js?v=search3';
+import {recordMatcher} from './record-match.js?v=names21';
 
 // Public reads go through the redacted view. The authenticated table has
 // owner-only RLS. Never select or accept creator IDs, draft IDs or credentials.
@@ -107,6 +107,7 @@ async function cleanDrawing(d){
     const iso=t.isotopes.find(i=>i.number===a.element&&i.mass===isotope);
     check(!a.isotopeName||a.isotopeName===iso?.name);
     return {...pos,element:a.element,symbol:element.symbol,charge,isotope,
+      ...(a.autoCharge===true&&a.element===7&&charge===1?{autoCharge:true}:{}),
       ...(iso?{isotopeName:iso.name}:{}),...(a.radical===1||a.radical===true?{radical:1}:{})};
   });
   const bonds=d.bonds.map(b=>{

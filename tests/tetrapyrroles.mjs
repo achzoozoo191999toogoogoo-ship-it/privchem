@@ -21,7 +21,9 @@ for(const [name,formula,atoms,bonds,parent] of [
     assert.equal(mol.get_smiles(),entry.smiles);
     assert.equal(mol.get_inchi().split('/')[1],formula);
   }finally{mol.delete();}
-  assert.equal(lookupFragment(rd,parent).systematicName,name);
+  const preferred=name==='porphyrin'?'21,23-dihydroporphyrin':name;
+  assert.equal(lookupFragment(rd,parent).systematicName,preferred);
+  assert.equal(readFragment(preferred),entry.smiles);
   const drawing=sketchFor(rd,entry.smiles);
   checkSketch(drawing);
   assert.equal(drawing.atoms.length,atoms);
@@ -31,7 +33,7 @@ for(const [name,formula,atoms,bonds,parent] of [
   for(const atom of restored.atoms)atom.x*=-1;
   const smiles=smilesFor(rd,restored);
   assert.equal(smiles,entry.smiles);
-  assert.equal(lookupFragment(rd,smiles).systematicName,name);
+  assert.equal(lookupFragment(rd,smiles).systematicName,preferred);
 }
 // The editor may import unspecified double bonds but must never silently
 // discard explicit E/Z descriptors.

@@ -1,5 +1,5 @@
 import {preload} from './molecule.js';
-import {iupacSpelling,modernName} from './name-spelling.js?v=names17';
+import {iupacSpelling,modernName} from './name-spelling.js?v=names21';
 import {largeInfo} from './numbers.js';
 
 // A standard InChIKey can conflate tautomers. Check the isomeric graph too.

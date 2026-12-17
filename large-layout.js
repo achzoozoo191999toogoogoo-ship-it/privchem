@@ -1,3 +1,5 @@
+import {hideCarbon} from './display-options.js';
+
 // Iterative layout for the single-ring and chain graphs recognized by numbers.js.
 // Keep the editor's 48-unit bond length regardless of the preview's dimensions.
 const length=48;
@@ -80,8 +82,13 @@ export function drawLarge(canvas,info,options={}){
  const size=length*zoom;
  const hydrogens=new Int8Array(atoms.length).fill(4);
  for(const {a,b,order} of bonds){hydrogens[a]-=order;hydrogens[b]-=order;}
- const carbon=['','CH','CH₂','CH₃','CH₄'];
- const labels=atoms.map(({symbol},i)=>symbol==='C'?carbon[hydrogens[i]]:symbol);
+ const skeletal=hideCarbon(),carbon=['','CH','CH₂','CH₃','CH₄'];
+ const labels=atoms.map(({symbol},i)=>{
+  if(symbol!=='C')return symbol;
+  const previous=i?i-1:info.ring?info.bonds.length-1:-1;
+  if(info.bonds[previous]===2&&info.bonds[i]===2)return 'C';
+  return skeletal&&hydrogens[i]<4?'':carbon[hydrogens[i]];
+ });
  const stroke=options.lineWidth??Math.max(1,Math.min(2.6,Math.min(width,height)*.011));
  const color=symbol=>{
   const rgb=options.palette?.[atomic[symbol]];

@@ -6,8 +6,9 @@ import {calculateName,parseName,noName} from './naming.js';
 import {installName} from './name-spelling.js';
 import {lookupName} from './local-namer.js';
 import {smilesFor} from './sketch-smiles.js';
-import {checkSketch} from './structure-check.js';
-import fragments from './data/fragments.js?v=components8';
+import {checkSketch,resolveNitrogen} from './structure-check.js';
+import {hideCarbon,setHideCarbon} from './display-options.js';
+import fragments from './data/fragments.js?v=components9';
 
 import { speciesPicker, symbolFor } from './species.js';
 import { drawDiagram } from './diagram.js';
@@ -116,11 +117,20 @@ function sketchEditor(pane,changed) {
         ctx.beginPath();ctx.moveTo(a.x+dx,a.y+dy);ctx.lineTo(b.x+dx,b.y+dy);ctx.stroke();
       }
     }
-    for(const b of sketch.bonds) line(sketch.atoms[b.a],sketch.atoms[b.b],b.order,dark?'#d1e4fa':'#193b58');
+    const skeletal=hideCarbon(),connected=skeletal?new Set():null,doubles=skeletal?new Map():null;
+    for(const b of sketch.bonds){
+      const a=sketch.atoms[b.a],v=sketch.atoms[b.b];
+      line(a,v,b.order,dark?'#d1e4fa':'#193b58');
+      if(skeletal)for(const atom of [a,v]){
+        connected.add(atom);
+        if(b.order===2)doubles.set(atom,(doubles.get(atom)||0)+1);
+      }
+    }
     ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='600 16px Lato, "Segoe UI Symbol", sans-serif';
     for(const v of sketch.atoms) {
       const {x,y,symbol,charge,rad}=v;
-      if(zoom<.3&&symbol==='C'&&!v.kind&&!v.mass&&!charge&&!rad)continue;
+      if(symbol==='C'&&(!v.element||v.element===6)&&!v.kind&&!v.mass&&!v.isotopeName&&!charge&&!rad&&
+         (skeletal?connected.has(v)&&!(doubles.get(v)>1):zoom<.3))continue;
       const label=symbolFor(v)+(charge?(Math.abs(charge)>1?Math.abs(charge):'')+(charge>0?'+':'−'):'')+(rad?'·':'');
       const w=ctx.measureText(label).width+5;
       ctx.fillStyle=dark?'#000':'#fff';ctx.fillRect(x-w/2,y-11,w,22);
@@ -136,7 +146,8 @@ function sketchEditor(pane,changed) {
   }
   function commit(next) {
     if(next===sketch) return;
-    history.push(sketch);sketch=next;paint();changed();
+    history.push(sketch);sketch=resolveNitrogen(next);paint();changed();
+    if(sketch!==next&&sketch.atoms.some(a=>a.autoCharge))notice.textContent='A fourth bond gives nitrogen a +1 formal charge. Removing the bond removes the automatic charge.';
   }
   function select(next) {
     tool=next;
@@ -285,8 +296,8 @@ function sketchEditor(pane,changed) {
         if(vertex.kind&&bonds.some(b=>b.a===i||b.b===i)){
           notice.textContent='Place a free particle on an empty spot or erase the bonds first.';return;
         }
-        const {x,y,charge,rad}=atoms[i];
-        atoms[i]=vertex.kind?{x,y,...vertex}:{x,y,charge,rad,...vertex};
+        const {x,y,charge=0,rad,autoCharge}=atoms[i];
+        atoms[i]=vertex.kind?{x,y,...vertex}:{x,y,charge:autoCharge?0:charge,rad,...vertex};
       }else atoms.push({...p,...vertex});
     } else if(tool==='move') {
       if(i<0 || (j>=0 && j!==i)) return;
@@ -316,7 +327,11 @@ function sketchEditor(pane,changed) {
     } else if(i>=0) {
       if(atoms[i].kind){notice.textContent='Charge and radical tools apply to atoms.';return;}
       if(tool==='rad') atoms[i].rad=!atoms[i].rad;
-      else atoms[i].charge=(atoms[i].charge||0)+(tool==='plus'?1:-1);
+      else if(atoms[i].autoCharge){
+        if(tool==='minus'){notice.textContent='Nitrogen needs +1 for four ordinary bonds. Remove a bond or lower its order first.';return;}
+        delete atoms[i].autoCharge;
+        notice.textContent='The +1 charge is set manually and will stay if you remove a bond.';
+      }else atoms[i].charge=(atoms[i].charge||0)+(tool==='plus'?1:-1);
     } else return;
     commit(next);
   };
@@ -332,7 +347,8 @@ function sketchEditor(pane,changed) {
       return drawingRecord(cleanLayout(rd,sketch)).record.diagram;
     },
     get empty(){return !sketch.atoms.length;},
-    restore(diagram){sketch=restoreSketch(diagram);fit(sketch);paint();},
+    refreshDisplay(){paint();picker.refreshThumbnails();},
+    restore(diagram){sketch=resolveNitrogen(restoreSketch(diagram));fit(sketch);paint();},
     importParts(rd,{smiles,diagram,free=[],pieces}){
       const next=diagram?restoreSketch(diagram):smiles?sketchFor(rd,smiles):{atoms:[],bonds:[]};
       if(pieces){
@@ -420,7 +436,10 @@ export function renderCreate(container,{onSave,initial,updating=false}={}) {
           </div>
         </section>
         <section class="cr-box cr-preview">
-          <div class="cr-heading">Structure preview</div>
+          <div class="cr-flex cr-preview-head">
+            <div class="cr-heading">Structure preview</div>
+            <label title="Use skeletal lines for bonded carbons in 2D views. Keep isotope, charge and radical labels."><input type="checkbox" name="hideCarbon"> Hide carbon</label>
+          </div>
           <div class="cr-view">
             <canvas aria-label="Structure preview" hidden></canvas>
             <div class="cr-empty"><svg viewBox="0 0 88 60" width="80" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M9 20 28 9l19 11v22L28 53 9 42zM15 23l13-7m13 7v16m-13 7-13-7m32-19 17-10 15 9"/><circle cx="79" cy="19" r="5" fill="white"/></svg><p>Preview a structure to see its properties.</p></div>
@@ -463,11 +482,20 @@ export function renderCreate(container,{onSave,initial,updating=false}={}) {
     else schedule();
   };
   const editor=sketchEditor(find('[data-pane="draw"]'),()=>{if(mode==='draw') schedule();});
+  let redrawPreview;
+  const carbon=find('[name="hideCarbon"]');
+  carbon.checked=hideCarbon();
+  carbon.onchange=()=>{
+    setHideCarbon(carbon.checked);
+    editor.refreshDisplay();
+    redrawPreview?.();
+  };
   title.value=initial?.name||'';
   smiles.value=initial?.smiles||'';
   function notify(text='',error=false) {message.textContent=text;message.classList.toggle('cr-error',error);}
   function reset() {
     version++;
+    redrawPreview=undefined;
     lookup?.abort();
     lookup=undefined;
     duplicate=false;status.textContent='';
@@ -527,6 +555,7 @@ export function renderCreate(container,{onSave,initial,updating=false}={}) {
       if(!current()) return;
       notify('Calculating properties…');
       let tmp,parsed;
+      const skeletal=hideCarbon();
       if(drawing){
         parsed=value?await describe(value):{};
       }else{
@@ -555,12 +584,22 @@ export function renderCreate(container,{onSave,initial,updating=false}={}) {
           if(!current())return;
           importNote='Showing the original positions because automatic layout was unavailable.';
         }
-        drawDiagram(preview,diagram,drawing.title,hydrogens);
+        redrawPreview=()=>drawDiagram(preview,diagram,drawing.title,hydrogens);
+        redrawPreview();
       }
       else{
         preview.width=tmp.width;preview.height=tmp.height;
         preview.getContext('2d').drawImage(tmp,0,0);
         preview.setAttribute('aria-label','Structure preview');
+        redrawPreview=()=>{
+          const target=document.createElement('canvas'),frame=find('.cr-view'),hidden=hideCarbon();
+          draw(target,value,{width:frame.clientWidth,height:frame.clientHeight}).then(()=>{
+            if(!current()||hidden!==hideCarbon())return;
+            preview.width=target.width;preview.height=target.height;
+            preview.getContext('2d').drawImage(target,0,0);
+          }).catch(()=>{if(current())notify('Could not redraw this preview.',true);});
+        };
+        if(skeletal!==hideCarbon())redrawPreview();
       }
       find('.cr-name strong').textContent='Calculating name…';
       find('.cr-name div').textContent=find('.cr-name small').textContent='';

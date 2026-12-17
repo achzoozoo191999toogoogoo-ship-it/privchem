@@ -55,6 +55,7 @@ if(!isMainThread){
    }
    const target=indexedRow?specials:keys;
    insert(target,row.name);
+   for(const alias of row.aliases||[])insert(target,alias);
    insert(target,row.formula);
    insert(target,row.smiles);
   }

@@ -1,12 +1,15 @@
 // Render saved drawings and cleaned previews using their exact coordinates.
 import {defaultWavelength,formatWavelength} from './data/photons.js';
+import {hideCarbon} from './display-options.js';
 const ink = '#1c2e45';
 const colors = {H:'#38425a', C:ink, N:'#1f52d4', O:'#d92333', F:'#008a70',
   P:'#ed630a', S:'#c78505', Cl:'#088742', Br:'#b3381a', I:'#7d2eb0'};
 const digits = (n, glyphs = '⁰¹²³⁴⁵⁶⁷⁸⁹') => String(n).replace(/\d/g, d => glyphs[d]);
 
-function atomText({symbol, isotope, isotopeName, charge, radical, hydrogens, degree}) {
-  if (symbol === 'C' && degree && !hydrogens && !isotope && !isotopeName && !charge && !radical) return '';
+function atomText({symbol, isotope, isotopeName, charge, radical, hydrogens, degree, doubles}, skeletal) {
+  // Keep the middle C of C=C=C visible so two straight double bonds
+  // cannot be mistaken for one.
+  if (symbol === 'C' && degree && doubles < 2 && (skeletal || !hydrogens) && !isotope && !isotopeName && !charge && !radical) return '';
   let text = (isotope ? digits(isotope) : isotopeName ? '⁽?⁾' : '') + (symbol || '?');
   if (hydrogens) text += 'H' + (hydrogens > 1 ? digits(hydrogens, '₀₁₂₃₄₅₆₇₈₉') : '');
   if (charge) text += (Math.abs(charge) > 1 ? digits(Math.abs(charge)) : '') + (charge > 0 ? '⁺' : '⁻');
@@ -67,7 +70,7 @@ export function drawDiagram(canvas, diagram, label, hydrogens=[]) {
   const valid = v => Number.isFinite(v?.x) && Number.isFinite(v.y);
   const atoms = new Map();
   for (const [i,v] of list(diagram.atoms).entries()) {
-    if (valid(v)) atoms.set(v.id,{...v,hydrogens:hydrogens[i]??v.hydrogens,degree:0,valence:0});
+    if (valid(v)) atoms.set(v.id,{...v,hydrogens:hydrogens[i]??v.hydrogens,degree:0,valence:0,doubles:0});
   }
   const bonds = [];
   for (const edge of list(diagram.bonds)) {
@@ -75,6 +78,7 @@ export function drawDiagram(canvas, diagram, label, hydrogens=[]) {
     if (!a || !b || a === b) continue;
     a.degree++; b.degree++;
     const order = ({aromatic:1.5,double:2,triple:3})[edge.style] ?? edge.order ?? 1;
+    if (order === 2) { a.doubles++; b.doubles++; }
     a.valence += edge.style === 'dative' ? 0 : order;
     b.valence += edge.style === 'dative' ? 1 : order;
     bonds.push({...edge,a,b});
@@ -97,8 +101,9 @@ export function drawDiagram(canvas, diagram, label, hydrogens=[]) {
     }
   }
   const points = Array.from(atoms.values());
+  const skeletal = hideCarbon();
   for (const v of points) {
-    v.text = atomText(v);
+    v.text = atomText(v, skeletal);
     v.color = colors[v.symbol] || '#0f7783';
   }
   for (const p of list(diagram.particles)) {

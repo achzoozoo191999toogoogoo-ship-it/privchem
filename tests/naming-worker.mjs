@@ -4,6 +4,9 @@ import {runInThisContext} from 'node:vm';
 import init from '../vendor/rdkit/RDKit_minimal.js';
 import {elements} from '../data/elements.js';
 import {normalizeNames,modernName,searchNames} from '../name-spelling.js';
+import templates from '../data/fragments.js';
+import verified from '../data/pubchem-names.js';
+import {organicTerms} from '../modern-names.js';
 
 // Run the actual worker offline using the bundled WASM and OPSIN data.
 const rd=await init();
@@ -77,8 +80,26 @@ for(const {name,number,symbol} of elements){
   assert.equal((await request(await parse(alkyl))).componentName,alkyl);
  }
 }
-for(const name of ['lithium(1+)','hydrogen astatide','sodium astatide','galileum dibunsenide','aluminium tribunsenide',
- 'silicon tetraastatide','tin tetraphilippide','boron trichloride','tennessanylacetic acid']){
+for(const [alias,preferred,smiles,cid] of [
+ ['ammonia','azane','N',222],['ammonium','azanium','[NH4+]',223],
+ ['tetramethylammonium','tetramethylazanium','C[N+](C)(C)C',6380],
+ ['ammonium chloride','azanium chloride','[Cl-].[NH4+]',25517],
+ ['water','oxidane','O',962],['hydrogen astatide','astatane','[AtH]',23996],
+ ['boron trichloride','trichloroborane','ClB(Cl)Cl',25135]
+]){
+ for(const input of [alias,preferred]){
+  const record=await parse(input);
+  assert.equal(canonical(record.smiles),canonical(smiles),input);
+  const hit=await request(record);
+  assert.equal(hit.systematicName,preferred);
+  assert.equal(hit.pubchemNameCid,cid);
+ }
+}
+assert.equal((await calculate('[H]N([H])[H]')).systematicName,'azane');
+assert.equal((await calculate('[H][N+]([H])([H])[H]')).systematicName,'azanium');
+assert.equal((await calculate('N.C[N+](C)(C)C')).systematicName,'azane;tetramethylazanium');
+for(const name of ['lithium(1+)','sodium astatide','galileum dibunsenide','aluminium tribunsenide',
+ 'silicon tetraastatide','tin tetraphilippide','tennessanylacetic acid']){
  const record=await parse(name);
  assert.ok(record,name);
  const result=await request(record);
@@ -227,3 +248,56 @@ for(const [smiles,name] of [
  assert.equal(canonical((await parse(name)).smiles),canonical(smiles));
 }
 console.log('Verified five-part names, ions, named isotope centres, invalid input and mixed components in the worker.');
+
+const checked=[...templates.filter(t=>t.cid).map(t=>[t.smiles,t.cid,t.iupac||t.name]),...verified];
+const cids=new Set();
+for(const [structure,cid,expected] of checked){
+ assert.ok(!cids.has(cid),cid);
+ cids.add(cid);
+ const result=await calculate(structure);
+ normalizeNames(result);
+ assert.equal(result.systematicName,expected,'CID '+cid);
+ assert.equal(result.pubchemNameCid,cid);
+ assert.equal(canonical((await parse(expected)).smiles),canonical(structure),expected);
+}
+assert.ok(cids.size>=1664);
+assert.equal((await calculate('c1ccc[cH+]cc1')).systematicName,'tropylium');
+assert.equal((await calculate('C1=CC=CCC=C1')).systematicName,'cyclohepta-1,3,5-triene');
+assert.ok(searchNames('azanium').includes('ammonium'));
+assert.ok(searchNames('ammonia').includes('azane'));
+const oldDraft={name:'Custom name',systematicName:'ammonia;ammonium chloride'};
+normalizeNames(oldDraft);
+assert.equal(oldDraft.name,'Custom name');
+assert.equal(oldDraft.systematicName,'azane;azanium chloride');
+console.log(checked.length+' offline PubChem names parsed and verified against their original structures.');
+
+// Test the general rules directly so the exact structure table cannot mask
+// a regression in the fallback for new compounds.
+const alkene={atoms:[{el:'C'},{el:'C'},{el:'O'}],bonds:[{a:0,b:1,order:2},{a:1,b:2,order:2}]};
+for(const [from,to] of [
+ ['2-methoxyethan-1-ol','2-methoxyethanol'],
+ ['2-ethoxyethan-1-amine','2-ethoxyethanamine'],
+ ['1-phenylethan-1-one','1-phenylethanone'],
+ ['4-methylbenzene-1-sulfonamide','4-methylbenzenesulfonamide'],
+ ['phenylacetic acid','2-phenylacetic acid'],
+ ['2-methylbenzothiazole','2-methyl-1,3-benzothiazole'],
+ ['5-bromoindole-2-carboxamide','5-bromo-1H-indole-2-carboxamide'],
+ ['3-methyl-1H-indole','3-methyl-1H-indole'],
+ ['(2E)-but-2-enedioic acid','(E)-but-2-enedioic acid'],
+ ['1,2-di(propan-2-yl)benzene','1,2-di(propan-2-yl)benzene']
+]){
+ assert.equal(organicTerms(from,alkene),to);
+ assert.equal(canonical((await parse(from)).smiles),canonical((await parse(to)).smiles),from);
+}
+assert.equal(organicTerms('(2E)-penta-2,4-dienoic acid',{...alkene,bonds:[alkene.bonds[0],alkene.bonds[0]]}),
+ '(2E)-penta-2,4-dienoic acid');
+for(const [s,expected] of [
+ ['CCCCCCCCC[N+](C)(C)C','trimethyl(nonyl)azanium'],
+ ['CCCCC[N+](CCC)(CCC)CCC','pentyl(tripropyl)azanium'],
+ ['C[N+](CC)(CCC)CCCCCCCCC','ethyl-methyl-nonyl-propylazanium'],
+ ['C[N+](C)(C)CCCCCCO','6-hydroxyhexyl(trimethyl)azanium']
+]){
+ const name=await calculate(s);
+ assert.equal(name.systematicName,expected);
+ assert.equal(canonical((await parse(expected)).smiles),canonical(s));
+}

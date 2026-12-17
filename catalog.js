@@ -7,8 +7,8 @@ import {novelFirst,novelCount,diverseLast} from './fid-ranges.js?v=edition3';
 import {expandedRecord,searchExpansion} from './expansion.js?v=contains1';
 import {diverseRecord,searchDiverse} from './diverse.js?v=contains1';
 import {expansionCount,firstEditionCount,diverseCount,expansionFirst,expansionLast,diverseFirst,firstEditionLast,isGenerated} from './fid-ranges.js?v=edition3';
-import {iupacSpelling,normalizeNames,modernName} from './name-spelling.js?v=names20';
-import {recordMatcher,recordTerms} from './record-match.js?v=search3';
+import {iupacSpelling,normalizeNames,modernName} from './name-spelling.js?v=names21';
+import {recordMatcher,recordTerms} from './record-match.js?v=names21';
 
 // The generated range is dense. Public archive records can have gaps below it
 // and remapped IDs above it, so their positions come from the export index.
@@ -41,8 +41,18 @@ const groups = manifest.groups.map(([smiles, name]) => ({
   branch: smiles ? '(' + smiles + ')' : '',
   key: name.replace(/[^a-z]/g, ''), name
 }));
+// These five unsubstituted parents match PubChem CIDs 95864, 72899, 594832,
+// 20563682 and 585053. Add the parent locants at decode time only. The
+// manifest, substitution positions and assigned FIDs remain immutable.
+const parentLocants = new Map([
+  ['benzothiophene-2-carboxylic acid','1-'],
+  ['indole-2-carboxylic acid','1H-'],
+  ['indole-2-carboxamide','1H-'],
+  ['benzoxazole-2-carboxylic acid','1,3-'],
+  ['benzothiazole-2-carboxylic acid','1,3-']
+]);
 const parents = manifest.parents.map(([smiles, positions, name]) => ({
-  parts: smiles.split('{}'), positions, name
+  parts: smiles.split('{}'), positions, name, locants:parentLocants.get(name)
 }));
 const ids = new Uint8Array(128);
 for (let i = 0; i < manifest.alphabet.length; i++) ids[manifest.alphabet.charCodeAt(i)] = i;
@@ -97,8 +107,11 @@ function unpack(row, fid, compact) {
     if (id === 42 || id === 43) isotope = id - 40;
   }
   terms.sort((a,b) => a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0);
-  const name = terms.map(x => x[1]).join('-') + parent.name;
-  return {fid, name, smiles, formula:row.slice(5), family:parent.name, isotope, snapshot, source:'PrivChem'};
+  const prefix = terms.map(x => x[1]).join('-');
+  const name = prefix + (parent.locants ? (prefix ? '-' : '') + parent.locants : '') + parent.name;
+  const item = {fid, name, smiles, formula:row.slice(5), family:parent.name, isotope, snapshot, source:'PrivChem'};
+  if (parent.locants) item.aliases=[prefix + parent.name];
+  return item;
 }
 
 export function randomFid() {
@@ -206,13 +219,33 @@ function specialMatcher(q, raw) {
   return null;
 }
 
+// The on-disk gram index predates the inserted parent locants. A query
+// overlapping a new locant must end inside the new parent. Use the same
+// prefix plus the original parent as an additional, conservative index key.
+// Negative offsets cover queries starting partway into a locant (e.g. H-indol).
+const indexKey=s=>s.toLowerCase().replace(/[^a-z0-9]/g,'');
+function indexKeys(terms){
+  const keys=new Set(terms.map(indexKey));
+  for(const key of [...keys]){
+    for(const [parent,locants] of parentLocants){
+      const old=indexKey(parent),added=indexKey(locants),next=added+old;
+      for(let i=Math.max(1-added.length,key.length-next.length);i<key.length;i++){
+        if(i<0?next.slice(-i).startsWith(key):next.startsWith(key.slice(i))){
+          keys.add((i>0?key.slice(0,i):'')+old);
+        }
+      }
+    }
+  }
+  return [...keys];
+}
+
 // A substring can occur only in files containing all its 3-, 4- and 6-grams.
 // OR alternate spellings together. This only rules out files, never
 // accepts a row. A missing or incompatible index falls back to full scans.
 // See tools/archive-grams.mjs for the file format and source fields.
 let grams;
 async function selectFiles(terms,signal){
-  const keys=[...new Set(terms.map(s=>s.toLowerCase().replace(/[^a-z0-9]/g,'')))];
+  const keys=indexKeys(terms);
   if(!keys.length||keys.some(s=>s.length<3))return null;
   const slots=files.length+1,words=Math.ceil(slots/32),width=1+words;
   if(!grams){
@@ -284,16 +317,15 @@ async function* searchOriginal(q,raw,signal,size,textOnly) {
   const {literal,variants,keys}=recordTerms(raw);
   if(alias)variants.push(alias);
   const selected=filter?null:await selectFiles([raw,literal,...variants,...keys],signal);
-  // The two older generated ranges have exactly these three fields.
-  // Avoid normalizing identifiers and materializing aliases on 10M rows.
-  const match=r=>{
-    if(r.smiles.includes(raw)||r.formula.toLowerCase().includes(literal))return true;
-    const name=r.name.toLowerCase();
+  const matchName=value=>{
+    const name=value.toLowerCase();
     if(variants.some(s=>name.includes(s)))return true;
     if(!keys.length)return false;
     const compact=name.replace(/[^a-z0-9;]/g,'');
     return keys.some(k=>compact.includes(k));
   };
+  const match=r=>r.smiles.includes(raw)||r.formula.toLowerCase().includes(literal)||
+    matchName(r.name)||r.aliases?.some(matchName);
   // Indexed special rows are disjoint from the remaining searchable rows.
   // If the optional index is unavailable, the regular files include them.
   if(filter||selected?.(files.length)){

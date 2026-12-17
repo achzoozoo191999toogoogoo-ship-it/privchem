@@ -1,4 +1,5 @@
 import {elements} from './data/elements.js?v=isotopes5';
+import {pubchemTerms} from './pubchem-terms.js?v=names21';
 
 // PrivChem displays magnitude first for ions and metal states. Keep
 // the original sign and distinguish the centre from the net graph charge.
@@ -245,8 +246,47 @@ function acidForms(from){
 export const retainedName=acidForms(0);
 export const acidAlias=acidForms(1);
 
+// Parent ring locants from exact PubChem matches. Try them on substituted
+// rings too, but reject a different tautomer or attachment position.
+const heteroParents=new Map([
+ ['indole','1H-indole'],['isoindole','2H-isoindole'],['pyrrole','1H-pyrrole'],
+ ['imidazole','1H-imidazole'],['pyrazole','1H-pyrazole'],
+ ['oxazole','1,3-oxazole'],['isoxazole','1,2-oxazole'],
+ ['thiazole','1,3-thiazole'],['isothiazole','1,2-thiazole'],
+ ['benzofuran','1-benzofuran'],['isobenzofuran','2-benzofuran'],
+ ['benzothiophene','1-benzothiophene'],['benzoxazole','1,3-benzoxazole'],
+ ['benzothiazole','1,3-benzothiazole'],['phenoxazine','10H-phenoxazine'],
+ ['phenothiazine','10H-phenothiazine']
+]);
+const heteroEnd=new RegExp('('+[...heteroParents.keys()].sort((a,b)=>b.length-a.length).join('|')+
+ ')(?=$|-\\d+(?:,\\d+)*-(?:carboxylic acid|carboxamide|carbaldehyde|carbonitrile|sulfonamide)$)');
+
+// Proposals for the local structure namer. Accept them only after checking
+// the complete graph with OPSIN and RDKit, never by rewriting a user title.
+export function organicTerms(name,graph){
+ let next=name.replace(/ethan-1-(ol|one|amine)$/,'ethan$1')
+  .replace(/benzene-1-sulfonamide$/,'benzenesulfonamide')
+  .replace(/(^|\d-)\(((?:methyl|ethyl|propyl)sulfanyl|propan-2-yl|pyridin-[234]-yl|methoxymethyl|propan-2-ylidene)\)/g,'$1$2')
+  .replace(/(^|\d-)\(methanesulf(on|in)yl\)/g,'$1methylsulf$2yl')
+  .replace(/^(methylsulf(?:on|in)yl)ethane$/,'1-$1ethane')
+  .replace(/^((?:methyl |ethyl )?)(fluoro|chloro|bromo|iodo|methoxy|ethoxy|propoxy|hydroxy|phenyl|cyclopropyl|\(methylamino\)|(?:methyl|ethyl|propyl)sulfanyl|methylsulfinyl|methylsulfonyl)(acetic acid|acetate)$/,
+   (_,ester,group,acid)=>ester+'2-'+group+acid)
+  .replace(/\[(\d-(?:pyridin-[234]-yl|propan-2-yl)phenyl)\]/g,'($1)')
+  .replace(heteroEnd,(word,ring,pos,text)=>{
+   const prefix=text.slice(0,pos);
+   if(prefix&&!/(?:yl|oxy|fluoro|chloro|bromo|iodo|amino|nitro|cyano|hydroxy|[)\]])$/.test(prefix))return word;
+   return (prefix?'-':'')+heteroParents.get(ring);
+  });
+ if(/^\(\d+[EZ]\)-/.test(next)&&graph.bonds.filter(b=>b.order===2&&
+   graph.atoms[b.a].el==='C'&&graph.atoms[b.b].el==='C').length===1){
+  next=next.replace(/^\(\d+([EZ])\)-/,'($1)-');
+ }
+ return next;
+}
+
 export function modernName(name){
  if(typeof name!=='string')return name;
+ name=pubchemTerms(name);
  if(/ethan(?:edi)?o/i.test(name))name=retainedName(name);
  name=ringForm(name,0);
  if(/\((?:[+−-]?[ivx]|[+−-]\d|\d\d?[+−-])/i.test(name))name=oxidationNames(name,false);

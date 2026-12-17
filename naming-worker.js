@@ -83,12 +83,17 @@ async function compute({smiles,diagram,input}){
  const {largeStructure,largeInfo}=await load('numbers.js');
  const {alkylDiagram,alkylName}=await load('fictional-alkyl.js');
  const {parseIsotopeHydride,isotopeHydrideName}=await load('isotope-hydrides.js');
+ const {lookupFragment,readFragment}=await load('fragment-names.js');
+ const {pubchemTerms}=await load('pubchem-terms.js');
  // A free element and its common cation are distinct. Resolve bare element
  // names before the salt parser can add the cation's usual charge.
  const singleAtom=name=>/^[a-z]+$/i.test(name)&&extended.parseExtendedName(name);
  if(input){
   const parsed=singleAtom(input)||largeStructure(input)||alkylDiagram(input);
   if(parsed)return parsed;
+  // Resolve complete names (including salts and hydrates) before splitting.
+  const known=readFragment(input)||readFragment(pubchemTerms(input));
+  if(known)return {smiles:known};
  }
  // Older particle drawings stored only Cartesian atoms and bonds.
  if(!smiles&&diagram?.atoms?.length&&diagram.atoms.every(a=>a.element<=118)){
@@ -110,7 +115,7 @@ async function compute({smiles,diagram,input}){
   const info=largeInfo(s);
   return info&&asName(info.name,'PrivChem · numerical prefixes and carbon backbone');
  };
- const known=smiles&&!input&&(numerical(smiles)||special(smiles));
+ const known=smiles&&!input&&(numerical(smiles)||lookupFragment(rd,smiles)||special(smiles));
  if(known)return mixed(known);
  const {heterocycleName,heterocycleSmiles}=await load('heterocycles.js');
  if(input){
@@ -120,7 +125,6 @@ async function compute({smiles,diagram,input}){
  const parse=await (parser??=initParser());
  const porTools={parse,elements,inspect:(s,fn)=>withMol(rd,s,m=>fn(m,toGraph(m,elements)))};
  const {porphyrinName,porphyrinSmiles}=await load('porphyrin.js');
- const {lookupFragment,readFragment}=await load('fragment-names.js');
  const {acylHalideName,parseAcylHalide}=await load('acyl-halides.js');
  const {elementHalideName,parseElementHalide}=await load('element-halides.js');
  if(input){
@@ -133,7 +137,7 @@ async function compute({smiles,diagram,input}){
    if(large)return large;
    const hydride=parseIsotopeHydride(name,rd);
    if(hydride)return hydride;
-   const s=cages.cageSmiles(name)||coord.coordinationSmiles(rd,name)||readFragment(name)||heterocycleSmiles(rd,name);
+   const s=readFragment(name)||readFragment(pubchemTerms(name))||cages.cageSmiles(name)||coord.coordinationSmiles(rd,name)||heterocycleSmiles(rd,name);
    if(s)return {smiles:s};
    const halide=parseAcylHalide(name,rd)||parseElementHalide(name,rd);
    if(halide)return halide;
@@ -176,21 +180,29 @@ async function compute({smiles,diagram,input}){
   return {smiles:parsed.map(r=>r.smiles).join('.'),free,note:parsed.map(r=>r.note).filter(Boolean).join(' ')};
  }
  octet??=initOctet();
- const [{graphCandidates},{piperazineCandidates},{searchGraph},{graphLabel},{retainedName}]=await Promise.all([
+ const {azaniumName}=await load('azanium.js');
+ const [{graphCandidates},{piperazineCandidates},{searchGraph},{graphLabel},{retainedName,organicTerms}]=await Promise.all([
   load('graph-fallback.js'),load('piperazine.js'),load('name-search.js'),load('graph-label.js'),load('modern-names.js')
  ]);
  const deadline=performance.now()+1800;
+ const preferredName=(candidate,graph,expected)=>{
+  const retained=retainedName(candidate);
+  const organic=organicTerms(retained,graph);
+  for(const name of new Set([organic,retained,candidate])){
+   if(canonical(parse(name))===expected)return name;
+  }
+  return null;
+ };
  const standard=s=>{
   if(!s)return null;
   if(cache.has(s))return cache.get(s);
   const name=withMol(rd,s,mol=>{
-   const candidate=octet.iupacName(toGraph(mol,elements));
+   const graph=toGraph(mol,elements);
+   const azanium=azaniumName(graph);
+   if(azanium&&canonical(parse(azanium))===mol.get_smiles())return azanium;
+   const candidate=octet.iupacName(graph);
    if(!candidate)return null;
-   // Verify the displayed name itself after selecting a retained acyl parent.
-   const preferred=retainedName(candidate);
-   if(preferred!==candidate&&canonical(parse(preferred))===mol.get_smiles())return preferred;
-   const check=canonical(parse(candidate));
-   return check&&check===mol.get_smiles()?candidate:null;
+   return preferredName(candidate,graph,mol.get_smiles());
   });
   if(cache.size>=512)cache.clear();
   cache.set(s,name);
@@ -198,10 +210,8 @@ async function compute({smiles,diagram,input}){
  };
  const identify=(s,d)=>{
   if(s==='[CH2]')return asName('methanediyl','PrivChem · exact radical structure');
-  const known=s&&s!==smiles&&(numerical(s)||special(s));
+  const known=s&&s!==smiles&&(numerical(s)||lookupFragment(rd,s)||special(s));
   if(known)return known;
-  const fragment=s&&lookupFragment(rd,s);
-  if(fragment)return fragment;
   const atomic=extended.atomName({smiles:s,diagram:d});
   if(atomic)return (atomic.fictional?asGame:asName)(atomic.name,atomic.fictional?exclusive:'PrivChem · element and ion names');
   const halide=acylHalideName({smiles:s,diagram:d},rd)||elementHalideName({smiles:s,diagram:d},rd);
@@ -236,8 +246,7 @@ async function compute({smiles,diagram,input}){
     if(proposal&&!/[|→←…]/.test(proposal)&&verify(proposal))candidate=proposal;
    }
    if(!candidate)return null;
-   const preferred=retainedName(candidate);
-   const chosen=preferred!==candidate&&canonical(parse(preferred))===expected?preferred:candidate;
+   const chosen=preferredName(candidate,graph,expected)||candidate;
    return asName(chosen,'PrivChem · graph rules checked with OPSIN and RDKit');
   });
  };
