@@ -194,6 +194,6 @@ export function* expansionCandidates(raw){
 export const diverseIndex={cores,block,groups,components,keys,delta,extras,formula,orders,sizeOf,
  startOf,setCount,build,parentOf,mixture,componentIds,pairs,triples,pairCount};
 export async function* searchDiverse(raw,opts){
- const {findDiverse}=await import('./diverse-search.js?v=edition3');
+ const {findDiverse}=await import('./diverse-search.js?v=contains1');
  yield* findDiverse(raw,opts);
 }

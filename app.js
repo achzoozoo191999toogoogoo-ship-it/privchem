@@ -1,6 +1,6 @@
 import {COUNT,randomFid} from './catalog.js';
 import {expansionLast,expansionFirst,expansionCount} from './fid-ranges.js?v=edition3';
-import {pageBounds,catalogSlice,latestFid} from './catalog-list.js?v=edition3';
+import {pageBounds,catalogSlice,latestFid} from './catalog-list.js?v=contains1';
 import {get,publish} from './publishing.js';
 import {listPublic,countPublic} from './remote-records.js';
 import {session,requireLogin} from './account.js';
@@ -14,11 +14,11 @@ let saved=new Set(read('saved',[])),mine=createdRecords(),view=read('view','list
 let cleanup,version=0,shown=0,context='';
 let controller=new AbortController();
 const collections=['Expansion','Heterocycles','Alkanes','Alkenes','Alkynes','Large molecules','Mixtures','Main group','Particles','Metals'];
-const collectionLinks=collections.map(label=>'<a href="#search/'+encodeURIComponent(label)+'">'+label+'</a>').join(' · ');
+const collectionLinks=collections.map(label=>'<a href="#collection/'+encodeURIComponent(label)+'">'+label+'</a>').join(' · ');
 function home(){
  const links=[
  ['help','Learn More',[['About PrivChem','about'],['How to Search','help'],['Search History','history']]],
- ['search','Explore Resources',[['Compound Catalog','explore'],['Community Submissions','community'],['Metal Salts','search/Metal%20salts'],['Isotopes','search/Isotopes']]],
+ ['search','Explore Resources',[['Compound Catalog','explore'],['Community Submissions','community'],['Metal Salts','collection/Metal%20salts'],['Isotopes','collection/Isotopes']]],
  ['export','Access Data',[['Resources & Downloads','resources'],['Saved Compounds','saved'],['My Publications','mine'],['Data Sources','about'],['Random Compound',randomFid()]]],
  ['draw','Create Compounds',[['Draw a Structure','create/draw'],['All drawing items','create/all'],['Components','create/components'],['Particles','create/particles'],['Import a SMILES String','create'],['Import an IUPAC Name','create/iupac']]]
  ];
@@ -26,7 +26,7 @@ function home(){
  '<p><strong>Browse collections</strong><br>'+collectionLinks+'</p>'+
  '<div class="resources">'+links.map(([glyph,title,items])=>'<section><div class="pic">'+icon(glyph,46)+'</div><div><h3>'+title+'</h3>'+items.map(([name,href])=>'<a href="'+(typeof href==='number'?routeID({fid:href}):'#'+href)+'">'+name+'</a>').join('')+'</div></section>').join('')+'</div></div>'+
  '<aside><a href="#explore"><strong id="total">'+fmt(COUNT)+'</strong>Compounds</a>'+
- '<a href="#search/Expansion"><strong>'+fmt(expansionCount)+'</strong>Expansion records</a></aside></section>';
+ '<a href="#explore/expansion"><strong>'+fmt(expansionCount)+'</strong>Expansion records</a></aside></section>';
  const total=$('#total');
  countPublic({signal:controller.signal}).then(n=>{total.textContent=fmt(COUNT+n);}).catch(()=>{});
 }
@@ -145,6 +145,8 @@ async function render(path){
  const signal=controller.signal;
  shown=0;
  let [area,...rest]=path.split('/');let q;
+ const browseCollection=area==='collection';
+ if(browseCollection)area='search';
  try{q=decodeURIComponent(rest.join('/'));}catch{q='';}
  context=area;
  const own=area==='mine',publicOnly=area==='community'||own;
@@ -154,7 +156,7 @@ async function render(path){
  if(area==='resources'){
   document.title='Resources | PrivChem';
   main.textContent='Loading resources…';
-  const {renderResources}=await import('./resources.js?v=edition3');
+  const {renderResources}=await import('./resources.js?v=contains1');
   if(!signal.aborted)await renderResources(main,signal);
   return;
  }
@@ -172,13 +174,13 @@ async function render(path){
  }
  if(area==='help'){
   document.title='How to Search | PrivChem';
-  main.innerHTML=back+'<article class="note"><h2>How to Search</h2><p>Enter a full or partial chemical name, a formula, or a case-sensitive SMILES fragment. Use a number or <a href="./compound/?fid=2969">FID:2969</a> to open one compound. Enter a collection such as <a href="#search/Metal%20salts">metal salts</a> or <a href="#search/Isotopes">isotopes</a> to browse it.</p><p>Use ID File to load several FIDs from a text file separated by commas, spaces or new lines. The list stays in this tab. Rare text searches can read the entire compressed catalog. Open a different page to stop a search.</p><p>On each record, use Names and Identifiers to check how the systematic name was determined. Draw opens the sketcher in Create.</p></article>';return;
+  main.innerHTML=back+'<article class="note"><h2>How to Search</h2><p>Enter a full or partial chemical name, a formula, or a case-sensitive SMILES fragment. Use <a href="./compound/?fid=2969">FID:2969</a> to open one compound. A bare number also finds text containing those digits. Choose a collection such as <a href="#collection/Metal%20salts">metal salts</a> or <a href="#collection/Isotopes">isotopes</a> to browse it. Search continues past exact matches. Results are ranked as they load. Use Next to continue through large result sets.</p><p>Use ID File to load several FIDs from a text file separated by commas, spaces or new lines. The list stays in this tab. Rare text searches can read the entire compressed catalog. Open a different page to stop a search.</p><p>On each record, use Names and Identifiers to check how the systematic name was determined. Draw opens the sketcher in Create.</p></article>';return;
  }
  if(area==='about'){
   main.innerHTML=back+'<article class="note"><h2>About PrivChem</h2><p>PrivChem is a catalog of fictional molecular structures. Each catalog record has a fictional ID (FID). Search by FID, name, molecular formula or SMILES.</p><h3>What’s in the catalog?</h3>'+
-  '<p>The <a href="#search/Expansion">295,000,000-record expansion</a> uses SMILES templates to generate compounds. The site decodes each record on demand. The latest 25 million records combine 352 parent structures with varied side chains. Each block of 250,000 contains one specially selected complex structure. The preceding 124 million records include fused rings, chains, metal salts and <a href="#search/Mixtures">multi-component structures</a>. A semicolon separates molecular components in their names. The expansion includes 20,000 combinations of a molecule and a free particle. For these combinations the formula, weight, identifiers and 2D and 3D views cover the molecular part alone.</p>'+
+  '<p>The <a href="#explore/expansion">295,000,000-record expansion</a> uses SMILES templates to generate compounds. The site decodes each record on demand. The latest 25 million records combine 352 parent structures with varied side chains. Each block of 250,000 contains one specially selected complex structure. The preceding 124 million records include fused rings, chains, metal salts and <a href="#collection/Mixtures">multi-component structures</a>. A semicolon separates molecular components in their names. The expansion includes 20,000 combinations of a molecule and a free particle. For these combinations the formula, weight, identifiers and 2D and 3D views cover the molecular part alone.</p>'+
   '<p>'+collectionLinks+'</p>'+
-  '<p>The original 2,000,000 generated records use OpenClatura names checked with OPSIN. The next 8,314,648 include 8,315 salts across 33 metals, 8,315 molecules containing deuterium and 2,494 containing tritium. Their systematic names come from structure templates. OPSIN checks covered all metal and isotope entries plus a sample of the other structures. Another 3,145 entries preserve submitted records.</p><h3>How to interpret a record</h3><p>The 295,000,000-record expansion has not undergone full PubChem screening. Only the two earlier generated batches were screened for matching connectivity in December 2026 <a href="https://ftp.ncbi.nlm.nih.gov/pubchem/Compound/Extras/">PubChem snapshots</a>. A fictional entry makes no claim of experimental stability, novelty or safety. Molecular weights and descriptors are calculated locally using <a href="https://www.rdkit.org/">RDKit</a>. Formulas count all hydrogen isotopes together. SMILES and isotope labels distinguish them.</p><h3>Your records</h3><p><a href="#create">Create</a> a structure or open an existing draft in <a href="#saved">Saved</a>. Choose Publish to PrivChem to make the title, structure and names publicly available under a permanent FID. Your account can edit that FID from <a href="#mine">My publications</a>. Community submissions are unverified. The public catalog omits your email and account ID.</p><p>Bookmarks and unpublished drafts stay in this browser. Export a backup from Saved before clearing site data. The local naming calculator uses Octet Draw, OPSIN and RDKit alongside PrivChem rules for selected cages, metal complexes and fictional names. The calculator checks the structure independently of your title. Only the creating browser profile can edit a local compound. Everyone who uses that profile shares its access. Publishing automatically compares your structure with PrivChem and sends the InChIKey to PubChem when available. In Create, enable Prefer PubChem IUPAC names to send the InChIKey for an exact structure match during preview. The preference is saved in this browser. Supabase handles accounts and public submissions. Searches send your query to Supabase to find community submissions. The archived catalog and molecular viewer run locally.</p><h3>Drawing library</h3><p>Choose <a href="#create/all">All</a> to search every element, component, particle and named isotope together. Use Clean layout to align a drawing, then Undo to restore its positions.</p><p><a href="#create/components">Components</a> adds rings, functional groups and ions to a drawing. Connect them by dragging between atoms. Local naming checks exact structures and tests generated names by parsing them again. Element counts appear separately when a systematic name is unavailable. Fictional particles and elements use PrivChem conventions.</p><p>In <a href="#create/draw">Create → Draw</a>, use the Anti-elements filter to browse antihydrogen through antigalileum. The library includes fictional elements, named isotopes and particles. Some symbols are specific to PrivChem. Choose <a href="#create/rays">Particles → Rays &amp; light</a> to browse 169 entries including historical and disproven names, fictional Planck and ethereal rays and light with a chosen wavelength. Band labels follow <a href="https://imagine.gsfc.nasa.gov/science/toolbox/spectrum_chart.html">NASA’s approximate ranges</a>.</p><h3>Credits</h3><p><a href="./vendor/supabase/LICENSE.txt">Supabase Auth license</a></p><p>Octet Draw by Sam Ellis and OPSIN by Daniel Lowe. <a href="./vendor/naming/Octet-Draw-Apache-2.0.txt">Apache 2.0</a> · <a href="./vendor/naming/OPSIN-js-NOTICES.txt">OPSIN notices</a></p><p>Fictional names and symbols adapted from <a href="https://fandomium.fandom.com/wiki/Periodic_table">Fandomium contributors</a> under <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a>. See the <a href="https://github.com/achzoozoo191999toogoogoo-ship-it/privchem#drawing-library">drawing library sources</a>.</p><p><a href="./vendor/rdkit/LICENSE.txt">RDKit license</a> · <a href="./vendor/lato/LICENSE">Lato font license</a></p></article>';
+  '<p>The original 2,000,000 generated records use OpenClatura names checked with OPSIN. The next 8,314,648 include 8,315 salts across 33 metals, 8,315 molecules containing deuterium and 2,494 containing tritium. Their systematic names come from structure templates. OPSIN checks covered all metal and isotope entries plus a sample of the other structures. Another 3,145 entries preserve submitted records.</p><h3>How to interpret a record</h3><p>The 295,000,000-record expansion has not undergone full PubChem screening. Only the two earlier generated batches were screened for matching connectivity in December 2026 <a href="https://ftp.ncbi.nlm.nih.gov/pubchem/Compound/Extras/">PubChem snapshots</a>. A fictional entry makes no claim of experimental stability, novelty or safety. Molecular weights and descriptors are calculated locally using <a href="https://www.rdkit.org/">RDKit</a>. Formulas count all hydrogen isotopes together. SMILES and isotope labels distinguish them.</p><h3>Your records</h3><p><a href="#create">Create</a> a structure or open an existing draft in <a href="#saved">Saved</a>. Choose Publish to PrivChem to make the title, structure and names publicly available under a permanent FID. Your account can edit that FID from <a href="#mine">My publications</a>. Community submissions are unverified. The public catalog omits your email and account ID.</p><p>Bookmarks and unpublished drafts stay in this browser. Export a backup from Saved before clearing site data. The local naming calculator uses Octet Draw, OPSIN and RDKit alongside PrivChem rules for selected cages, metal complexes and fictional names. The calculator checks the structure independently of your title. Only the creating browser profile can edit a local compound. Everyone who uses that profile shares its access. Publishing automatically compares your structure with PrivChem and sends the InChIKey to PubChem when available. In Create, enable Prefer PubChem IUPAC names to send the InChIKey for an exact structure match during preview. The preference is saved in this browser. Supabase handles accounts and public submissions. Text search checks public submissions in your browser. The archived catalog and molecular viewer run locally.</p><h3>Drawing library</h3><p>Choose <a href="#create/all">All</a> to search every element, component, particle and named isotope together. Use Clean layout to align a drawing, then Undo to restore its positions.</p><p><a href="#create/components">Components</a> adds rings, functional groups and ions to a drawing. Connect them by dragging between atoms. Local naming checks exact structures and tests generated names by parsing them again. Element counts appear separately when a systematic name is unavailable. Fictional particles and elements use PrivChem conventions.</p><p>In <a href="#create/draw">Create → Draw</a>, use the Anti-elements filter to browse antihydrogen through antigalileum. The library includes fictional elements, named isotopes and particles. Some symbols are specific to PrivChem. Choose <a href="#create/rays">Particles → Rays &amp; light</a> to browse 170 entries including historical and disproven names, fictional Planck and ethereal rays, the theoretical infinite ray (∞ m) and light with a chosen wavelength. Band labels follow <a href="https://imagine.gsfc.nasa.gov/science/toolbox/spectrum_chart.html">NASA’s approximate ranges</a>.</p><h3>Credits</h3><p><a href="./vendor/supabase/LICENSE.txt">Supabase Auth license</a></p><p>Octet Draw by Sam Ellis and OPSIN by Daniel Lowe. <a href="./vendor/naming/Octet-Draw-Apache-2.0.txt">Apache 2.0</a> · <a href="./vendor/naming/OPSIN-js-NOTICES.txt">OPSIN notices</a></p><p>Fictional names and symbols adapted from <a href="https://fandomium.fandom.com/wiki/Periodic_table">Fandomium contributors</a> under <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a>. See the <a href="https://github.com/achzoozoo191999toogoogoo-ship-it/privchem#drawing-library">drawing library sources</a>.</p><p><a href="./vendor/rdkit/LICENSE.txt">RDKit license</a> · <a href="./vendor/lato/LICENSE">Lato font license</a></p></article>';
   return;
  }
  if(area==='create'){
@@ -214,12 +216,12 @@ async function render(path){
   if(q==='rays')main.querySelector('.spectrum-link').click();
   return;
  }
- if(area==='search'&&q.toLowerCase()==='expansion'){
+ if(browseCollection&&q.toLowerCase()==='expansion'){
   history.replaceState(null,'','#explore/expansion');
   return render('explore/expansion');
  }
  if(area==='search'&&q){
-  cleanup=renderSearch(main,q,{mine,saved:()=>saved,updateSaved,signal,retry:route});
+  cleanup=renderSearch(main,q,{mine,textOnly:!browseCollection,saved:()=>saved,updateSaved,signal,retry:route});
   return;
  }
  const isSaved=area==='saved';
@@ -240,7 +242,7 @@ async function render(path){
   $('#filter').add(new Option('Community submissions','community'));
   $('#random').onclick=()=>location.href=routeID({fid:randomFid()});
   const filter=$('#filter');for(const opt of filter.options)if(opt.value.toLowerCase()===q.toLowerCase())opt.selected=true;
-  filter.onchange=()=>navigate(filter.value==='community'?'community':filter.value==='Expansion'?'explore/expansion':filter.value?'search/'+encodeURIComponent(filter.value):'explore');
+  filter.onchange=()=>navigate(filter.value==='community'?'community':filter.value==='Expansion'?'explore/expansion':filter.value?'collection/'+encodeURIComponent(filter.value):'explore');
  }
  main.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{
   setView(b.dataset.view);try{write('view',view);}catch{}

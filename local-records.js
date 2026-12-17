@@ -57,6 +57,7 @@ function updateLabels(r){
     if(p.kind==='cosmic-ray')name='cosmic rays';
     if(p.kind==='planck-ray')name='planck rays';
     if(p.kind==='ethereal-ray')name='ethereal rays';
+    if(p.kind==='infinite-ray')name='infinite ray';
     if(p.kind==='caloric-ray')name='caloric rays';
     if(p.kind==='n-ray')name='n-rays';
     if(p.kind==='photon'&&w?.value>0&&Object.hasOwn(units,w.unit)){

@@ -68,6 +68,10 @@ assert.ok(fixed('planck-ray',2));
 assert.ok(fixed('ethereal-ray',1));
 assert.equal(fixed('planck-ray',1),fixed('planck-ray',2));
 assert.notEqual(fixed('planck-ray',2),fixed('ethereal-ray',1));
+const infinite=drawing([],[],[{kind:'infinite-ray',wavelength:{value:'∞',unit:'m'}}]);
+assert.ok(infinite);
+assert.notEqual(infinite,fixed('planck-ray',2));
+assert.notEqual(infinite,drawing([],[],[{kind:'photon',wavelength:{value:1e99,unit:'km'}}]));
 assert.equal(light(0,'nm'),null);
 assert.notEqual(drawing([],[],[proton]),drawing([],[],[proton,proton]));
 assert.equal(identity(rd,{diagram:{bonds:{},atoms:[{id:3,element:17,charge:-1},{id:4,element:11,charge:1}],particles:[proton]}}),

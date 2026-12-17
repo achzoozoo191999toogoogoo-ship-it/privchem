@@ -4,7 +4,8 @@
 // Use an absent halogen as a reversible label while naming the parent structure.
 // No proxy atom, formula or molecular weight is returned to the caller.
 import {elements,isotopes} from './data/elements.js?v=isotopes5';
-import {modernName} from './modern-names.js?v=names10';
+import {modernName,signedState} from './modern-names.js?v=names10';
+import {halides} from './acyl-halides.js?v=names18';
 
 const byNumber=new Map(elements.map(e=>[e.number,e]));
 const bySymbol=new Map(elements.filter(e=>e.number<=118).map(e=>[e.symbol,e]));
@@ -22,6 +23,9 @@ function register(element,iso){
   // Keep the old numbered placeholders searchable. Former symbols can
   // now belong to different elements, so never infer identity from them.
   if(!iso&&element.number>118)names.set('element '+element.number,entry);
+  // All elements can occur on their own. Keep standard parent atoms out
+  // of the proxy substitution table used for fictional end groups.
+  if(!iso&&element.number<85)return;
   if(iso){
     // Always retain the element identity, even for a fictional isotope.
     // ¹⁸⁹Sc, [189Sc], Sc-189 and scandium-189 refer to the same atom.
@@ -42,7 +46,7 @@ function register(element,iso){
     if(!iso&&(element.number===117||element.number===118))prefixes.set(base+'io',entry);
   }
 }
-for(const e of elements)if(e.number>=85)register(e);
+for(const e of elements)register(e);
 for(const iso of isotopes)register(byNumber.get(iso.number),iso);
 const pattern=new RegExp([...prefixes.keys()].sort((a,b)=>b.length-a.length).join('|'),'gi');
 const token=e=>'['+(e.mass||'')+e.symbol+']';
@@ -68,6 +72,27 @@ for(const [i,a] of hydrogen.entries()){
 }
 const vertex=(e,id,x,y)=>({id,x,y,symbol:e.symbol,element:e.number,charge:0,isotope:e.mass||0,
   ...(e.isotopeName?{isotopeName:e.isotopeName}:{})});
+const anions=new Map([...halides].map(([z,name])=>[name,byNumber.get(z)]));
+// Match a complete atom only. Never flatten hydrides, isotope labels,
+// charge-separated salts or atoms with an explicit radical annotation.
+export function atomName({smiles,diagram}){
+  let e,q;
+  if(smiles){
+    const match=/^\[([A-Z][a-z]?)(?:([+-])([1-9]\d?)?)?\]$/.exec(smiles);
+    if(!match)return null;
+    e=bySymbol.get(match[1]);
+    q=match[2]?Number(match[2]+(match[3]||'1')):0;
+  }else{
+    if(diagram?.atoms?.length!==1||diagram.bonds?.length)return null;
+    const a=diagram.atoms[0];
+    if(a.isotope||a.isotopeName||a.radical||a.rad||a.hydrogens)return null;
+    e=byNumber.get(a.element);
+    q=a.charge||0;
+  }
+  if(!e||!Number.isInteger(q)||Math.abs(q)>99||q>e.number)return null;
+  const name=q===-1&&halides.has(e.number)?halides.get(e.number):e.name+(q?'('+signedState(q)+')':'');
+  return {name,fictional:e.number>118};
+}
 function lookup(a){
   const n=a.element||bySymbol.get(a.symbol)?.number;
   if(a.isotopeName){
@@ -98,9 +123,16 @@ function bondList(graph){
 
 export function parseExtendedName(input,parseStandard,rd){
   const text=input.trim().replace(/[‐‑–−]/g,'-');
-  const single=names.get(nameKey(text));
-  if(single)return single.number<=118?{smiles:token(single)}:
-    {diagram:{atoms:[vertex(single,1,0,0)],bonds:[],particles:[]}};
+  const normalized=nameKey(text);
+  const ion=normalized.match(/^([a-z]+)\(([1-9]\d?)([+-])\)$/);
+  const single=names.get(ion?.[1]||normalized)||anions.get(normalized);
+  if(single){
+    const charge=ion?Number(ion[3]+ion[2]):anions.has(normalized)?-1:0;
+    if(charge>single.number||ion&&single.mass)return null;
+    const mark=charge?(charge>0?'+':'-')+(Math.abs(charge)===1?'':Math.abs(charge)):'';
+    return single.number<=118?{smiles:token(single).slice(0,-1)+mark+']'}:
+      {diagram:{atoms:[{...vertex(single,1,0,0),charge}],bonds:[],particles:[]}};
+  }
   const pair=hydrogenPairs.get(text.toLowerCase());
   if(pair)return {smiles:pair};
   // OPSIN already understands deuterio/tritio, including locants on

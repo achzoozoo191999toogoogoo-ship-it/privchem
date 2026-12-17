@@ -1,19 +1,17 @@
+import {generatedTerms,plan} from './generated-match.js?v=contains1';
 import {modernName} from './modern-names.js?v=names17';
-import {parents,diverseRecord,diverseFid,diverseIndex,expansionCandidates} from './diverse.js?v=edition3';
+import {parents,diverseRecord,diverseFid,diverseIndex,expansionCandidates} from './diverse.js?v=contains1';
 import {diverseFirst,diverseCount} from './fid-ranges.js?v=edition3';
 const {cores,block,groups,components,keys,extras,delta,formula,orders,sizeOf,
  startOf,setCount,build,parentOf,mixture,pairs,triples,pairCount}=diverseIndex;
 const last=diverseFirst+diverseCount-1;
-const compact=s=>s.toLowerCase().replace(/[^a-z0-9]/g,'');
+const symbols='C H Ag As B Bi Br Cl Cs F Ga Ge I In K Li N Na O P Rb S Sb Se Si Sn Te Xe'.split(' ');
 const classes=new Set(['heterocycles','alkanes','alkenes','alkynes','large molecules','expansion','main group','mixtures']);
 const metals=new Set('silver potassium sodium lithium caesium rubidium'.split(' '));
 const metal=/^(?:metals?|metal salts?|heavy metals?)$/;
 const simple=components.map(c=>c.name.toLowerCase());
 const variants=groups.map(g=>g.name.toLowerCase());
 const available=parents.slice(0,cores);
-const matches=(row,q,raw,k)=>row.name.toLowerCase().includes(q)||k&&compact(row.name).includes(k)||
- row.smiles.includes(raw)||row.formula.toLowerCase().includes(q);
-
 // A copy of a dot SMILES, or a list like benzene;methane;fluorane,
 // can be looked up directly regardless of the order of its components.
 function componentMatch(ids){
@@ -58,59 +56,40 @@ function* exact(raw,q){
 
 // A query token must occur in a component, a branch, the core or at a
 // branch/core join. Reject entire sets before expanding site permutations.
-function* scan(q,raw,k){
- const byFormula=/^[a-z0-9]+$/.test(q)&&/^(?:[chbnosfikpv]|ag|li|na|as|br|cl|cs|ge|ga|in|rb|se|si|sn|sb|te|bi|xe|\d)+$/.test(q);
- const byGraph=/^[a-zA-Z0-9\[\]#=+().-]+$/.test(raw);
- const words=q.match(/[a-z]+/g)||[],tokens=raw.match(/[a-zA-Z]+/g)||[];
- const accepts=(checks,i,n)=>{
-  for(const [mask,extra] of checks){
-   let hit=false;
-   for(let h=0;h<n;h++)if(mask[keys[4*i+h]]){hit=true;break;}
-   if(!hit&&!extras[i].some(c=>extra.has(c)))return false;
-  }
-  return true;
- };
- const wordSets=words.map(w=>new Set(components.filter(c=>c.name.toLowerCase().includes(w))));
- const tokenSets=tokens.map(t=>new Set(components.filter(c=>c.smiles.includes(t))));
+function* scan(terms){
+ const {literal,matches}=terms;
+ const {core,byFormula,mixture:standalone}=plan(diverseIndex,terms,symbols);
  for(const [p,parent] of available.entries()){
-  const root=(parent.prefix+parent.name).toLowerCase(),graph=parent.parts.join('');
-  const needName=[],needGraph=[];
-  words.forEach((w,z)=>{
-   if(!root.includes(w))needName.push([variants.map(s=>s.includes(w)||compact(s+root).includes(w)),wordSets[z]]);
-  });
-  tokens.forEach((t,z)=>{
-   if(!graph.includes(t))needGraph.push([groups.map(g=>g.branch.includes(t)),tokenSets[z]]);
-  });
-  const possible=checks=>checks.every(([a,b])=>b.size||a.some(Boolean));
-  const nameOK=possible(needName),graphOK=byGraph&&possible(needGraph);
-  if(!nameOK&&!graphOK&&!byFormula){yield null;continue;}
+  const possible=core(parent);
+  if(!possible&&!byFormula){yield null;continue;}
   for(let i=0;i<setCount;i++){
    if(!(i%4096))yield null;
-   if(q.includes(';')&&!extras[i].length)continue;
+   if(literal.includes(';')&&!extras[i].length)continue;
    const n=sizeOf(i);
-   if(!(nameOK&&accepts(needName,i,n))&&!(graphOK&&accepts(needGraph,i,n))&&
-    !(byFormula&&formula(parent.code,delta[i]).toLowerCase().includes(q)))continue;
+   const formulaHit=byFormula&&formula(parent.code,delta[i]).toLowerCase().includes(literal);
+   if(!formulaHit&&!possible?.(i,n))continue;
+   const rank=startOf(i);
    for(let j=0;j<orders[n].length;j++){
-    const row=build(diverseFid(p,startOf(i)+j),p,i,j);
-    if(matches(row,q,raw,k))yield row;
+    const row=build(diverseFid(p,rank+j),p,i,j);
+    if(formulaHit||matches(row))yield row;
    }
   }
  }
  // The last two lanes have their own component index.
- if(!byFormula&&!wordSets.every(set=>set.size)&&!(byGraph&&tokenSets.every(set=>set.size)))return;
+ if(!standalone)return;
  for(let rank=0;rank<2*block;rank++){
   if(!(rank%4096))yield null;
   const p=cores+Math.floor(rank/block);
   const row=mixture(diverseFid(p,rank%block),p,rank);
-  if(matches(row,q,raw,k))yield row;
+  if(matches(row))yield row;
  }
 }
 
-export async function* findDiverse(raw,{signal,batchSize=24}={}){
- const q=modernName(raw).toLowerCase().replace(/\bcesium\b/g,'caesium'),k=compact(q);
- const category=classes.has(q)||metal.test(q)||metals.has(q)||!q;
+export async function* findDiverse(raw,{signal,batchSize=24,textOnly=false}={}){
+ const q=modernName(raw).toLowerCase().replace(/\bcesium\b/g,'caesium'),terms=generatedTerms(raw,textOnly);
+ const category=!q||!textOnly&&(classes.has(q)||metal.test(q)||metals.has(q));
  function* entries(){
-  if(/^(?:particles?|isotopes?|deuterium|deuterio|tritium|tritio|\[2h\]|\[3h\]|²h|³h)$/.test(q))return;
+  if(!textOnly&&/^(?:particles?|isotopes?|deuterium|deuterio|tritium|tritio|\[2h\]|\[3h\]|²h|³h)$/.test(q))return;
   if(category){
    const allowed=parents.map(p=>!q||q==='expansion'||p.family===q||
     (q==='main group'&&/\[(?:Si|Ge|As|Se|Sn|Sb|Te|In|Bi|Ga)|[BP]/.test(p.template))||
@@ -132,9 +111,9 @@ export async function* findDiverse(raw,{signal,batchSize=24}={}){
   const floor=last-4095;
   for(let f=last;f>=floor;f--){
    const r=diverseRecord(f);
-   if(!seen.has(f)&&matches(r,q,raw,k))yield r;
+   if(!seen.has(f)&&terms.matches(r))yield r;
   }
-  for(const r of scan(q,raw,k))if(!r||r.fid<floor&&!seen.has(r.fid))yield r;
+  for(const r of scan(terms))if(!r||r.fid<floor&&!seen.has(r.fid))yield r;
  }
  let records=[],scanned=0;
  for(const row of entries()){

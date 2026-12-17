@@ -1,7 +1,8 @@
 import {supabaseUrl,publishableKey} from './supabase-config.js';
 import {isGenerated,missingFids,publicOffset,internalCutoff} from './fid-ranges.js?v=edition3';
 import {upgradeSmiles} from './data/elements.js';
-import {normalizeNames,searchNames} from './name-spelling.js';
+import {normalizeNames} from './name-spelling.js';
+import {recordMatcher} from './record-match.js?v=search1';
 
 // Public reads go through the redacted view. The authenticated table has
 // owner-only RLS. Never select or accept creator IDs, draft IDs or credentials.
@@ -194,34 +195,52 @@ export async function* publicCandidates(formula,chemical,signal){
   }
 }
 
-function search(params,query){
-  const value=text(query);
-  if(!value)return;
-  const number=value.match(/^(fid[\s:#-]*)?(\d+|\d{1,3}(?:,\d{3})+)$/i);
-  const id=number?submissionId(Number(number[2].replaceAll(',',''))):null;
-  if(number?.[1]){
-    if(id===null)return false;
-    params.fid='eq.'+id;
-    return;
+// Drawing labels and updated spellings are reconstructed in mapRow, so a
+// text filter on the stored columns alone would discard real matches.
+// Page by the last scanned key. Apply the requested offset to hits only.
+async function matchingPublic(value,{before,offset,limit,signal,own,textOnly}){
+  const match=recordMatcher(value);
+  const params={order:'fid.desc',limit:Math.max(32,Math.min(100,limit+1))};
+  // Preserve the public-ID shortcut in number lookups without excluding
+  // formulas, locants and diagram terms. Free text never goes in a URL.
+  if(!textOnly&&/^\d{1,16}$/.test(value)){
+    const id=submissionId(Number(value));
+    const terms=['title','systematic_name','component_name','formula','smiles'].map(c=>c+'.match.'+value);
+    terms.push('diagram.not.is.null');
+    if(id!==null)terms.push('fid.eq.'+id);
+    params.or='('+terms.join(',')+')';
   }
-  // imatch avoids ILIKE's * / % / _ wildcard translation. Quote for the
-  // regex engine first, then for PostgREST's comma-separated OR syntax.
-  const terms=searchNames(value).flatMap(term=>{
-    const literal=term.replace(/[.*+?^$()|[\]{}\\]/g,'\\$&')
-      .replace(/alumini?um/gi,'alumini?um').replace(/ca?esium/gi,'ca?esium');
-    const pattern='"'+literal.replace(/["\\]/g,'\\$&')+'"';
-    const fields=term===value?['title','systematic_name','component_name','formula','smiles']:['title','systematic_name','component_name'];
-    return fields.map(c=>c+'.imatch.'+pattern);
-  });
-  if(id!==null)terms.push('fid.eq.'+id);
-  params.or='('+terms.join(',')+')';
+  const records=[];
+  for(;;){
+    if(before!=null)params.fid='lt.'+beforeId(Number(before));
+    const rows=await request(params,{signal,own});
+    for(const row of rows){
+      if(before!=null&&row.fid>=before)throw Error('Incomplete public catalog response.');
+      before=row.fid;
+      const record=await mapRow(row,own);
+      signal?.throwIfAborted();
+      if(!match(record)&&!match({name:row.title,systematicName:row.systematic_name,
+          componentName:row.component_name,formula:row.formula,smiles:row.smiles}))continue;
+      if(offset){offset--;continue;}
+      if(records.length===limit)return {records,more:true};
+      records.push(record);
+    }
+    if(rows.length<params.limit)return {records,more:false};
+  }
 }
 
-export async function listPublic({before,offset=0,limit=16,query,signal,own=false}={}){
+export async function listPublic({before,offset=0,limit=16,query,signal,own=false,textOnly=false}={}){
   if(!integer(limit)||!Number.isSafeInteger(offset)||offset<0||before!=null&&!integer(Number(before)))throw Error('Invalid catalog page.');
   const params={order:'fid.desc',limit:limit+1};
   if(offset)params.offset=offset;
-  if(search(params,query)===false)return {records:[],more:false};
+  const value=text(query);
+  const number=value.match(/^fid[\s:#-]*(\d+|\d{1,3}(?:,\d{3})+)$/i);
+  if(value&&!number)return matchingPublic(value,{before,offset,limit,signal,own,textOnly});
+  if(number){
+    const id=submissionId(Number(number[1].replaceAll(',','')));
+    if(id===null)return {records:[],more:false};
+    params.fid='eq.'+id;
+  }
   if(before!=null){
     const upper=beforeId(Number(before));
     if(params.fid&&Number(params.fid.slice(3))>=upper)return {records:[],more:false};

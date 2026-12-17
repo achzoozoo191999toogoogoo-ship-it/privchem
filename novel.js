@@ -112,6 +112,6 @@ export function* expansionCandidates(raw){
  }
 }
 export async function* searchNovel(raw,opts){
- const mod=await import('./novel-search.js?v=edition3');
+ const mod=await import('./novel-search.js?v=contains1');
  yield* mod.searchNovel(raw,opts);
 }

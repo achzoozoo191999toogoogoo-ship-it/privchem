@@ -1,6 +1,6 @@
 .results-view{--stripe:#fff1e9;--tool:#f5f6f7;--border:var(--line);margin-top:-10px}
 .dark .results-view{--stripe:#1b0e08;--tool:#2a201b;--border:#4c4643}
-.search-note{font-size:16px;font-weight:400;line-height:1.5;margin:0 0 20px}
+.search-note{font-size:16px;font-weight:400;line-height:1.5;margin:0 0 20px;overflow-wrap:anywhere}
 .results-bar{background:var(--stripe);font-weight:400;color:var(--ink);font-size:15px;padding:10px;text-transform:uppercase;scroll-margin-top:68px}
 #all-matches{margin-top:26px}
 .collection-tabs{display:flex;flex-wrap:wrap;border-bottom:1px solid var(--border);gap:6px}

@@ -1,8 +1,8 @@
+import {compact,generatedTerms} from './generated-match.js?v=contains1';
 import {modernName} from './modern-names.js?v=names17';
-import {parents,small,groups,exceptions,novelRecord,novelFid,parentOf,expansionCandidates,formula,hill} from './novel.js?v=edition3';
+import {parents,small,groups,exceptions,novelRecord,novelFid,parentOf,expansionCandidates,formula,hill} from './novel.js?v=contains1';
 import {novelFirst,novelCount,expansionLast} from './fid-ranges.js?v=edition3';
 
-const compact=s=>s.toLowerCase().replace(/[^a-z0-9]/g,'');
 const families=new Set(parents.map(p=>p.family));
 const unsupported=/^(?:particles?|isotopes?|deuterium|deuterio|tritium|tritio|\[2h\]|\[3h\]|²h|³h|metals?|metal salts?|heavy metals?|mixtures)$/;
 const mainGroup=/B(?!r)|P|Se|Si/;
@@ -92,12 +92,20 @@ function formulaMatches(q){
  };
 }
 
-function* partial(raw,q,seen){
- const k=compact(q),normalize=k?compact:s=>s.toLowerCase();
- const names=(k||q).length<=nameLimit&&joins(k||q,groupNames.map(normalize));
+function* partial({raw,literal,keys,terms,matches},seen){
+ const literalName=s=>s.toLowerCase();
+ const plans=[];
+ const addPlan=(query,normalize)=>{
+  if(query.length<=nameLimit){
+   plans.push({join:joins(query,groupNames.map(normalize)),normalize,dash:normalize('-')});
+  }
+ };
+ // Compact matching already covers literal alphabetic names. Preserve
+ // every explicitly typed locant, parenthesis and bond symbol otherwise.
+ for(const term of terms)if(!keys.includes(compact(term)))addPlan(term,literalName);
+ for(const key of keys)addPlan(key,compact);
  const graphs=raw.length<=smilesLimit&&/^[a-zA-Z0-9\[\]#=+().-]+$/.test(raw)&&joins(raw,groupGraphs);
- const formulas=q.length<=hill.length*7&&formulaMatches(q);
- const matches=row=>normalize(row.name).includes(k||q)||row.smiles.includes(raw)||row.formula.toLowerCase().includes(q);
+ const formulas=literal.length<=hill.length*7&&!/\d{4}/.test(literal)&&formulaMatches(literal);
  // Give common text queries a varied first page before enumerating the
  // remaining matches in dictionary order. Keep the deduplication set small.
  for(let fid=expansionLast;fid>expansionLast-512;fid--){
@@ -105,21 +113,23 @@ function* partial(raw,q,seen){
   if(!seen.has(fid)&&matches(row)){seen.add(fid);yield row;}
  }
  for(const row of exceptions.values())if(!seen.has(row.fid)&&matches(row))yield row;
- if(!names&&!graphs&&!formulas)return;
+ if(!plans.length&&!graphs&&!formulas)return;
  const ids=new Set();
- const dash=normalize('-');
+
  for(const [p,parent] of parents.entries()){
   const [x,y]=parent.locants,[u,v,w]=parent.parts;
-  const suffix=normalize((/^\d/.test(parent.name)?'-':'')+parent.name);
-  const right=normalize(y+'-');
+  for(const plan of plans){
+   plan.suffix=plan.normalize((/^\d/.test(parent.name)?'-':'')+parent.name);
+   plan.right=plan.normalize(y+'-');
+  }
   for(const [s,a] of small.entries()){
    ids.clear();
-   if(names){
+   for(const {join,normalize,dash,right,suffix} of plans){
     const left=normalize(x+'-'+a.name);
-    names(left+dash+right,suffix,hits=>{
+    join(left+dash+right,suffix,hits=>{
      for(const g of hits)if(a.key<groups[g].key)ids.add(g);
     });
-    names(right,dash+left+suffix,hits=>{
+    join(right,dash+left+suffix,hits=>{
      for(const g of hits)if(a.key>=groups[g].key)ids.add(g);
     });
    }
@@ -139,13 +149,13 @@ function* partial(raw,q,seen){
  }
 }
 
-export async function* searchNovel(raw,{signal,batchSize=24}={}){
+export async function* searchNovel(raw,{signal,batchSize=24,textOnly=false}={}){
  signal?.throwIfAborted();
  raw=String(raw??'').trim();
- const q=modernName(raw).toLowerCase();
- const category=!q||q==='expansion'||q==='main group'||families.has(q);
+ const q=modernName(raw).toLowerCase(),terms=generatedTerms(raw,textOnly);
+ const category=!q||!textOnly&&(q==='expansion'||q==='main group'||families.has(q));
  function* entries(){
-  if(unsupported.test(q)||q.includes(';'))return;
+  if(!textOnly&&unsupported.test(q)||q.includes(';'))return;
   if(category){
    for(let fid=expansionLast;fid>=novelFirst;fid--){
     if(fid%16384===0)yield expansionLast-fid;
@@ -158,7 +168,7 @@ export async function* searchNovel(raw,{signal,batchSize=24}={}){
   const seen=new Set();
   for(const row of exact(raw,q))if(!seen.has(row.fid)){seen.add(row.fid);yield row;}
   if(seen.size)yield 0;
-  yield* partial(raw,q,seen);
+  yield* partial(terms,seen);
  }
  let scanned=0,records=[];
  for(const item of entries()){

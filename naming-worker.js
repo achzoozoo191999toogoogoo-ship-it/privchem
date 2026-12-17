@@ -89,8 +89,11 @@ async function compute({smiles,diagram,input}){
  const {largeStructure,largeInfo}=await load('numbers.js');
  const {alkylDiagram,alkylName}=await load('fictional-alkyl.js');
  const {parseIsotopeHydride,isotopeHydrideName}=await load('isotope-hydrides.js');
+ // A free element and its common cation are distinct. Resolve bare element
+ // names before the salt parser can add the cation's usual charge.
+ const singleAtom=name=>/^[a-z]+$/i.test(name)&&extended.parseExtendedName(name);
  if(input){
-  const parsed=largeStructure(input)||alkylDiagram(input);
+  const parsed=singleAtom(input)||largeStructure(input)||alkylDiagram(input);
   if(parsed)return parsed;
  }
  // Older particle drawings stored only Cartesian atoms and bonds.
@@ -105,7 +108,7 @@ async function compute({smiles,diagram,input}){
   const c=cage(s);
   if(c)return asName(c,'PrivChem · exact cage structure');
   const metal=coordination(s);
-  if(metal)return asName(metal,'PrivChem · coordination and ion rules');
+  if(metal&&!/^\[[A-Z][a-z]?\+\d*\]$/.test(s))return asName(metal,'PrivChem · coordination and ion rules');
  };
  const mixed=hit=>particles.length?combine([hit,...particles.map(p=>asGame(p))]):hit;
  const numerical=s=>{
@@ -123,18 +126,22 @@ async function compute({smiles,diagram,input}){
  const porTools={parse,elements,inspect:(s,fn)=>withMol(rd,s,m=>fn(m,toGraph(m,elements)))};
  const {porphyrinName,porphyrinSmiles}=await load('porphyrin.js');
  const {lookupFragment,readFragment}=await load('fragment-names.js');
+ const {acylHalideName,parseAcylHalide}=await load('acyl-halides.js');
+ const {elementHalideName,parseElementHalide}=await load('element-halides.js');
  if(input){
   const read=name=>{
    if(name.startsWith('[μ-')){
     const structure=porphyrinSmiles(name,porTools);
     if(structure)return {smiles:structure};
    }
-   const large=largeStructure(name)||alkylDiagram(name);
+   const large=singleAtom(name)||largeStructure(name)||alkylDiagram(name);
    if(large)return large;
    const hydride=parseIsotopeHydride(name,rd);
    if(hydride)return hydride;
    const s=cages.cageSmiles(name)||coord.coordinationSmiles(rd,name)||readFragment(name)||heterocycleSmiles(rd,name);
    if(s)return {smiles:s};
+   const halide=parseAcylHalide(name,rd)||parseElementHalide(name,rd);
+   if(halide)return halide;
    const game=extended.parseExtendedName(name,parse,rd);
    if(game)return game;
    const parsed=parse(extended.expandIsotopeNames(name));
@@ -200,6 +207,10 @@ async function compute({smiles,diagram,input}){
   if(known)return known;
   const fragment=s&&lookupFragment(rd,s);
   if(fragment)return fragment;
+  const atomic=extended.atomName({smiles:s,diagram:d});
+  if(atomic)return (atomic.fictional?asGame:asName)(atomic.name,atomic.fictional?exclusive:'PrivChem · element and ion names');
+  const halide=acylHalideName({smiles:s,diagram:d},rd)||elementHalideName({smiles:s,diagram:d},rd);
+  if(halide)return s?asName(halide,'PrivChem · halide naming rule'):asGame(halide);
   const ring=s&&heterocycleName(rd,s);
   if(ring)return asName(ring,'PrivChem · Hantzsch–Widman ring rules');
   if(s?.length>=24&&!s.includes('.')&&(s.match(/[nN]/g)||[]).length>=4){

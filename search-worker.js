@@ -1,12 +1,13 @@
-import { search, COUNT } from './catalog.js?v=edition3';
+import { search, COUNT } from './catalog.js?v=contains1';
 let pages;
 onmessage = async ({data}) => {
   try {
-    if (data.query) pages = search(data.query, {batchSize: 16});
+    if (data.query) pages = search(data.query, {batchSize: 24,textOnly:data.textOnly===true});
     let matches = [], scanned = 0, start = performance.now(), lastTick=start, done = false;
     while (!done) {
       const step = await pages.next();
       if (step.done) { done = true; break; }
+      if(step.value.warning)postMessage({warning:step.value.warning});
       scanned = step.value.scanned;
       matches = step.value.records;
       done = scanned === COUNT;
@@ -18,6 +19,6 @@ onmessage = async ({data}) => {
       if(now-lastTick>35){await new Promise(resolve=>setTimeout(resolve,0));lastTick=now;}
     }
     // Structured cloning drops non-enumerable properties on archive hits.
-    postMessage({matches:matches.map(r=>r.catalogEntry?{fid:r.fid,catalogEntry:true}:r),scanned,done});
+    postMessage({matches:matches.map(r=>r.catalogEntry?{fid:r.fid,catalogEntry:true}:r),scanned:done?COUNT:scanned,done});
   } catch (e) {postMessage({error:e.message});}
 };

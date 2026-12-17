@@ -1,7 +1,7 @@
 // Local exact-match keys. Names, display coordinates and formula are not
 // identifiers. Never treat two null keys as a match.
 import {elements,upgradeIsotope,upgradeSmiles} from './data/elements.js?v=isotopes5';
-import {photons,wavelengthKey} from './data/photons.js?v=rays3';
+import {photons,wavelengthKey} from './data/photons.js?v=rays4';
 import {largeInfo,largeSketchSmiles} from './numbers.js';
 import {smilesFor} from './sketch-smiles.js?v=names10';
 
@@ -100,7 +100,7 @@ function particleKey(p){
  if(typeof kind!=='string'||!kind)return null;
  const wave=p.wavelength??presets.get(kind);
  if(!wave)return kind;
- if(kind==='planck-ray'||kind==='ethereal-ray')return kind;
+ if(kind==='planck-ray'||kind==='ethereal-ray'||kind==='infinite-ray')return kind;
  if(kind!=='photon'&&!presets.has(kind))return null;
  const length=wavelengthKey(wave);
  return length?'photon:'+length:null;

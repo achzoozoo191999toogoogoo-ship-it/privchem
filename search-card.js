@@ -9,14 +9,15 @@ function node(tag,cls,text){
  if(text!=null)el.textContent=text;
  return el;
 }
-const compact=s=>s.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]/gu,'');
+const compact=s=>s.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N};]/gu,'');
+const nameKey=s=>/^[\p{L}\s]+(?:-[\p{L}\s]+)*$/u.test(s)?compact(s):'';
 // Keep source offsets so a normalized match highlights the original spelling,
 // including intervening hyphens, without treating the query as code or HTML.
-function highlighted(value,query,formula=false){
+function highlighted(value,query,formula=false,smiles=false){
  const text=String(value),out=document.createDocumentFragment();
- const literal=query.toLowerCase(),lower=text.toLowerCase();
+ const literal=smiles?query:query.toLowerCase(),lower=smiles?text:text.toLowerCase();
  const exact=literal&&lower.includes(literal);
- const key=exact?literal:compact(query);
+ const key=exact?literal:smiles?'':nameKey(query);
  const offsets=[];
  let match=lower;
  if(!exact&&key&&compact(text).includes(key)){
@@ -85,8 +86,9 @@ export function searchCard(r,query,{best=false,index=1,total=null}={}){
  const drawn=r.diagram&&!r.catalogEntry;
  const names=[...new Set([title,r.archivedTitle,...(drawn?[]:aliases)].filter(Boolean).map(s=>s===title?title:modernName(s)))];
  const shown=names.slice(0,5);
- const term=compact(query);
- const hit=term&&names.slice(5).find(s=>compact(s).includes(term));
+ const term=nameKey(query);
+ const matches=s=>s.toLowerCase().includes(query.toLowerCase())||term&&compact(s).includes(term);
+ const hit=query&&names.slice(5).find(matches);
  if(hit)shown[4]=hit;
  for(const name of shown){
   if(main.childNodes.length)main.append('; ');
@@ -106,7 +108,7 @@ export function searchCard(r,query,{best=false,index=1,total=null}={}){
   row.append(' ',content);parent.append(row);
   return data=>{
    row.hidden=data==null||data==='';
-   if(!row.hidden)content.replaceChildren(data instanceof Node?data:highlighted(data,query));
+   if(!row.hidden)content.replaceChildren(data instanceof Node?data:highlighted(data,query,false,label==='SMILES'));
   };
  }
  const id=link('');
@@ -137,8 +139,8 @@ export function searchCard(r,query,{best=false,index=1,total=null}={}){
  if(created&&Number.isFinite(created.getTime()))field(text,'Create Date')(created.toISOString().slice(0,10));
  if(!mixed&&r.particleComposition)field(text,'Particles')(r.particleComposition);
  if(r.drawingLabels)field(text,'Drawing labels')(r.drawingLabels);
- if(drawn&&term){
-  const terms=aliases.filter(s=>compact(s).includes(term)&&!names.includes(s)&&!r.drawingLabels?.includes(s)&&!r.particleComposition?.includes(s));
+ if(drawn&&query){
+  const terms=aliases.filter(s=>matches(s)&&!names.includes(s)&&!r.drawingLabels?.includes(s)&&!r.particleComposition?.includes(s));
   if(terms.length)field(text,'Drawing terms')(terms.join(', '));
  }
  const links=node('div','search-links');

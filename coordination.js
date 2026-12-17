@@ -2,11 +2,12 @@
 // https://publications.iupac.org/books/rbook/Red_Book_2005.pdf#page=164
 // Do not infer coordination from disconnected ligands or 2D positions.
 import {elements} from './data/elements.js?v=isotopes5';
+import {halides as endings} from './acyl-halides.js?v=names18';
 import {metalAnions as anionic,modernName,signedState} from './modern-names.js?v=names10';
 
 const names=new Map(elements.map(e=>[e.number,e.name]));
 const fixed={3:1,4:2,11:1,12:2,13:3,19:1,20:2,30:2,37:1,38:2,48:2,55:1,56:2};
-const halides={9:'fluoride',17:'chloride',35:'bromide',53:'iodide'};
+const halides=Object.fromEntries([...endings].filter(([z])=>z<=118));
 const mult=['','','di','tri','tetra','penta','hexa','hepta','octa','nona','deca','undeca','dodeca'];
 const complexMult=['','','bis','tris','tetrakis','pentakis','hexakis'];
 const enclosed=new Set(['ethane-1,2-diamine','oxalato','pyridine','acetonitrile','methanamine','trimethylphosphane']);
@@ -228,7 +229,8 @@ centres.sort((a,b)=>b.name.length-a.name.length);
 const ligandTokens=[];
 for(const [name,[branch,charge]] of Object.entries({
   ammine:['<-[NH3]',0],aqua:['<-[OH2]',0],carbonyl:['<-[C-]#[O+]',0],
-  fluorido:['F',-1],chlorido:['Cl',-1],bromido:['Br',-1],iodido:['I',-1],
+  ...Object.fromEntries(elements.filter(e=>halides[e.number]).map(({number:z,symbol})=>
+    [halides[z].slice(0,-1)+'o',[z>53?'['+symbol+']':symbol,-1]])),
   cyanido:['C#N',-1],hydroxido:['O',-1],amido:['N',-1],methyl:['C',-1],
   hydrido:['[H]',-1],oxido:['=O',-2],sulfido:['=S',-2],nitrido:['#N',-3],
   pyridine:['<-n9ccccc9',0],methanamine:['<-NC',0],acetonitrile:['<-N#CC',0],

@@ -53,7 +53,7 @@ export function speciesPicker(pane,choose,insert){
  let active='elements',selected=elementList.find(e=>e.number===6),selectedMode=active;
  const mass=pane.querySelector('[aria-label="Isotope mass number"]');
  const note=pane.querySelector('.species-current');
- const describe=(v,mode)=>v.wavelength?(v.fixed?'Fictional · ':'')+v.wavelength.value+' '+v.wavelength.unit:v.id&&v.number?'Anti · #'+v.number:v.id?v.category:mode==='elements'?'#'+v.number:
+ const describe=(v,mode)=>v.wavelength?(v.id==='infinite-ray'?'Theoretical · ':v.fixed?'Fictional · ':'')+v.wavelength.value+' '+v.wavelength.unit:v.id&&v.number?'Anti · #'+v.number:v.id?v.category:mode==='elements'?'#'+v.number:
   byNumber.get(v.number).name+(v.mass?'-'+v.mass:' · unspecified mass');
  function current(){
   const s=selected;
@@ -78,9 +78,9 @@ export function speciesPicker(pane,choose,insert){
   controls.hidden=!!entry.fixed||(entry.id!=='photon'&&!entry.wavelength);
   rayNote.hidden=!entry.description;
   rayNote.textContent=entry.description||'';
-  length.required=!!entry.wavelength;
+  length.required=!controls.hidden&&!!entry.wavelength;
   length.placeholder=entry.wavelength?'Required':'Optional';
-  length.value=entry.wavelength?.value??'';
+  length.value=controls.hidden?'':entry.wavelength?.value??'';
   unit.value=controls.hidden?'nm':entry.wavelength?.unit||'nm';
   mass.value=entry.mass||'';
   update();
@@ -99,6 +99,7 @@ export function speciesPicker(pane,choose,insert){
    if(filter.value&&!showRays&&filter.value!==entry.category)continue;
    const aliases=[entry.name,entry.symbol,entry.smiles,entry.iupac,...entry.aliases||[]].filter(Boolean);
    if(entry.wavelength)aliases.push('wavelength','wavelengths','photons');
+   if(entry.id==='infinite-ray')aliases.push('theoretical ray');
    if(entry.number)aliases.push(String(entry.number),'#'+entry.number,'element '+entry.number);
    if(entry.mass)aliases.push(String(entry.mass));
    if(entryType.get(entry)==='isotopes')aliases.push(byNumber.get(entry.number).name);

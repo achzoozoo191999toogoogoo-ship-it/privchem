@@ -3,7 +3,7 @@
 import {templates,branches,particleIds} from './data/expansion-templates.js?v=edition3';
 import formulas from './data/edition-formulas.js?v=exp1';
 import sets from './data/edition-sets.js?v=exp1';
-import particles from './data/particles.js?v=particles10';
+import particles from './data/particles.js?v=particles11';
 
 import {expansionFirst,firstEditionCount as expansionCount,oldFirst,oldToCurrent} from './fid-ranges.js?v=edition3';
 export {expansionFirst,expansionCount};
@@ -135,7 +135,7 @@ export function* expansionCandidates(raw){
  }
 }
 export async function* searchExpansion(raw,opts={}){
- const {findRecords}=await import('./edition-search.js?v=edition3');
+ const {findRecords}=await import('./edition-search.js?v=contains1');
  yield* findRecords(raw,opts);
 }
 export const editionIndex={free,stride,particleOffset,offset,keys,delta,groups,formula,setCount,orders,sizeOf,startOf,build,prefixes};

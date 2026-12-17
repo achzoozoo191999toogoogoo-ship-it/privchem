@@ -3,9 +3,9 @@
 importScripts('./vendor/rdkit/RDKit_minimal.js');
 const tools=Promise.all([
  initRDKitModule({locateFile:file=>new URL('./vendor/rdkit/'+file,location.href).href}),
- import('./structure-identity.js?v=names10'),import('./archive-match.js'),import('./catalog.js?v=edition3'),
- import('./local-namer.js?v=names17'),import('./molecule.js?v=hydrogen1'),import('./expansion.js?v=edition3'),
- import('./diverse.js?v=edition3'),import('./novel.js?v=edition3')
+ import('./structure-identity.js?v=names18'),import('./archive-match.js'),import('./catalog.js?v=contains1'),
+ import('./local-namer.js?v=names17'),import('./molecule.js?v=hydrogen1'),import('./expansion.js?v=contains1'),
+ import('./diverse.js?v=contains1'),import('./novel.js?v=contains1')
 ]);
 
 // A parent without its optional branches must occur in the molecule.

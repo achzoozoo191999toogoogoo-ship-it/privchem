@@ -107,7 +107,7 @@ async function display(r){
  (aliases.length?section(3,'Other-Names','2.3 Other Names')+'<p>'+aliases.map(esc).join('<br>')+'</p>':'')+
  section(2,...sections[3])+section(3,'Computed-Properties',chemical?'3.1 Computed Properties'+scope:'3.1 Recorded Properties')+
  '<div id="properties"></div>'+section(2,...sections[4])+'<table class="data"><tbody>'+row('Source',esc(origin(r)))+row('Record type',esc(r.recordType||'Compound'))+
- (r.expansion?row('Collection','<a href="./#search/Expansion">Expansion</a>')+row('Family',esc(r.family)):'')+
+ (r.expansion?row('Collection','<a href="./#explore/expansion">Expansion</a>')+row('Family',esc(r.family)):'')+
  row('Revision',r.revision)+row('Connectivity screening',r.expansion?'No full PubChem screening':esc(r.snapshot))+row('Name source','<span id="provenance">'+esc(name.source||'No systematic name recorded')+'</span>')+
  '</tbody></table><p class="source">Fictional records do not establish experimental stability or safety.</p></article>'+
  '<aside class="toc"><div class="toolbar"><button class="secondary" id="cite">'+icon('quote')+' Cite</button><button class="secondary" id="export">'+icon('export')+' Download</button></div>'+

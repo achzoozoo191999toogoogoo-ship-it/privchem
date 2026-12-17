@@ -2,12 +2,13 @@
 // window into rows, never materialize millions of decoded molecules at once.
 import manifest from './data/manifest.js';
 import archive from './data/archive.js?v=edition3';
-import {novelRecord,searchNovel} from './novel.js?v=edition3';
+import {novelRecord,searchNovel} from './novel.js?v=contains1';
 import {novelFirst,novelCount,diverseLast} from './fid-ranges.js?v=edition3';
-import {expandedRecord,searchExpansion} from './expansion.js?v=edition3';
-import {diverseRecord,searchDiverse} from './diverse.js?v=edition3';
+import {expandedRecord,searchExpansion} from './expansion.js?v=contains1';
+import {diverseRecord,searchDiverse} from './diverse.js?v=contains1';
 import {expansionCount,firstEditionCount,diverseCount,expansionFirst,expansionLast,diverseFirst,firstEditionLast,isGenerated} from './fid-ranges.js?v=edition3';
 import {iupacSpelling,normalizeNames,modernName} from './name-spelling.js?v=names17';
+import {recordMatcher,recordTerms} from './record-match.js?v=search1';
 
 // The generated range is dense. Public archive records can have gaps below it
 // and remapped IDs above it, so their positions come from the export index.
@@ -26,10 +27,10 @@ const originalCount=manifest.originalCount + manifest.expansionCount + ARCHIVE_C
 export const isExpansionFid=fid=>Number.isSafeInteger(fid)&&isGenerated(fid);
 export const COUNT = originalCount + expansionCount;
 const LEGACY = 1_000_000_000_000;
-const files = manifest.files.map(([file, offset, count, min, max]) => {
+const files = manifest.files.map(([file, offset, count, min, max],slot) => {
   const compact = file.startsWith('ext');
   const start = (compact ? manifest.expansionFirst : GENERATED_FIRST) + offset;
-  return {file, count, compact, start, end: start + count - 1, min, max};
+  return {file, count, compact, start, end: start + count - 1, min, max, slot};
 }).sort((a,b) => b.end - a.end);
 const newest = {file:'newest', compact:true, count:128, start:GENERATED_LAST - 127, end:GENERATED_LAST};
 const special = {file:'special', count:manifest.specialCount};
@@ -187,7 +188,7 @@ export async function page(before = null, limit = 24, {signal} = {}) {
 }
 
 // This subset has an explicit index because rarer metals and isotopes would
-// otherwise require downloading all 416 source pages to find a few matches.
+// otherwise require downloading all source pages to find a few matches.
 const metalNames = new Set(('silver aluminium aluminum barium bismuth calcium cadmium cerium cobalt '+
   'caesium cesium copper dysprosium iron gallium gadolinium indium potassium lanthanum lithium magnesium '+
   'manganese sodium neodymium nickel lead palladium platinum rubidium samarium tin strontium yttrium ytterbium zinc').split(' '));
@@ -199,33 +200,71 @@ function specialMatcher(q, raw) {
   if (/^metals?$|^metal salts?$/.test(q)) return r => !!r.metal;
   if (/^heavy metals?$/.test(q)) return r => heavy.has(r.metal);
   if (metalNames.has(q)) {
-    return r => r.metal && r.name.toLowerCase().startsWith(q);
+    return r => r.metal && r.name.toLowerCase().includes(q);
   }
   if (/^\[[A-Z][a-z]?\+\d?\]$/.test(raw)) return r => r.metal && r.smiles.includes(raw);
   return null;
 }
 
-function matches(r, q, raw) {
-  return r.name.toLowerCase().includes(q) || r.formula.toLowerCase().includes(q) || r.smiles.includes(raw);
+// A substring can occur only in files containing all its 3-, 4- and 6-grams.
+// OR alternate spellings together. This only rules out files, never
+// accepts a row. A missing or incompatible index falls back to full scans.
+// See tools/archive-grams.mjs for the file format and source fields.
+let grams;
+async function selectFiles(terms,signal){
+  const keys=[...new Set(terms.map(s=>s.toLowerCase().replace(/[^a-z0-9]/g,'')))];
+  if(!keys.length||keys.some(s=>s.length<3))return null;
+  const slots=files.length+1,words=Math.ceil(slots/32),width=1+words;
+  if(!grams){
+    try{
+      const response=await fetch(new URL('./data/archive-grams.bin?v=contains1',import.meta.url),{signal});
+      if(!response.ok)return null;
+      const stream=response.body.pipeThrough(new DecompressionStream('gzip'));
+      const table=new Uint32Array(await new Response(stream).arrayBuffer());
+      check(signal);
+      if(table[0]!==0x50434732||table[1]!==slots||table.length<=2||(table.length-2)%width)return null;
+      grams=table;
+    }catch{check(signal);return null;}
+  }
+  const selected=new Uint32Array(words),mask=new Uint32Array(words);
+  function intersect(gram){
+    let lo=0,hi=(grams.length-2)/width;
+    while(lo<hi){
+      const mid=(lo+hi)>>>1;
+      if(grams[2+mid*width]<gram)lo=mid+1;
+      else hi=mid;
+    }
+    const at=2+lo*width;
+    if(grams[at]!==gram)return false;
+    let any=0;
+    for(let i=0;i<words;i++)any|=(mask[i]&=grams[at+1+i]);
+    return !!any;
+  }
+  next:for(const key of keys){
+    mask.fill(0xffffffff);
+    let value=0;
+    for(let i=0;i<key.length;i++){
+      const c=key.charCodeAt(i);
+      value=(value%60466176)*36+(c>=97?c-87:c-48);
+      if(i>=2&&!intersect(value%46656))continue next;
+      if(i>=3&&!intersect(46656+value%1679616))continue next;
+      if(i>=5&&!intersect(46656+1679616+value))continue next;
+    }
+    for(let i=0;i<words;i++)selected[i]|=mask[i];
+  }
+  return slot=>!!(selected[slot>>>5]&(1<<(slot&31)));
 }
 
-// Ignore punctuation in archived names and aliases, never in case-sensitive SMILES.
-const nameKey = s => s.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
-function archiveMatcher(q, raw) {
-  const key = nameKey(q);
-  const nameMatches = name => name && (name.toLowerCase().includes(q) || (key && nameKey(name).includes(key)));
-  return r => matches(r,q,raw) || nameMatches(r.name) || nameMatches(r.systematicName)
-    || r.aliases?.some(nameMatches) || r.particleNames?.some(nameMatches)
-    || r.inchiKey?.toLowerCase().includes(q) || r.inchi?.includes(raw);
-}
-
-async function* searchOriginal(q,raw,signal,size) {
+async function* searchOriginal(q,raw,signal,size,textOnly) {
   let scanned = 0, records = [];
-  const particleQuery=/^particles?$/.test(q);
-  const filter = specialMatcher(q,raw);
+  const particleQuery=!textOnly&&/^particles?$/.test(q);
+  const filter = !textOnly&&specialMatcher(q,raw);
+  const alias=q==='deuterium'?'deuterio':q==='tritium'?'tritio':null;
+  const matches=recordMatcher(raw),aliasMatches=alias&&recordMatcher(alias);
   if (ARCHIVE_COUNT) {
     const rows = await rowsFor(archiveIndex, signal);
-    const match = particleQuery ? r=>r.particleNames?.length : filter || archiveMatcher(q,raw);
+    const match = particleQuery ? r=>r.particleNames?.length :
+      r=>matches(r)||aliasMatches?.(r)||filter&&filter(r);
     for (let i = rows.length - 1; i >= 0; i--) {
       check(signal);
       const item = archiveRecord(rows[i], i);
@@ -242,36 +281,49 @@ async function* searchOriginal(q,raw,signal,size) {
   yield {records, scanned:particleQuery?originalCount:scanned};
   if(particleQuery)return;
   records=[];
-  if (filter) {
-    const selected = await rowsFor(special, signal);
-    for (const row of selected) {
+  const {literal,variants,keys}=recordTerms(raw);
+  if(alias)variants.push(alias);
+  const selected=filter?null:await selectFiles([raw,literal,...variants,...keys],signal);
+  // The two older generated ranges have exactly these three fields.
+  // Avoid normalizing identifiers and materializing aliases on 10M rows.
+  const match=r=>{
+    if(r.smiles.includes(raw)||r.formula.toLowerCase().includes(literal))return true;
+    const name=r.name.toLowerCase();
+    if(variants.some(s=>name.includes(s)))return true;
+    if(!keys.length)return false;
+    const compact=name.replace(/[^a-z0-9;]/g,'');
+    return keys.some(k=>compact.includes(k));
+  };
+  // Indexed special rows are disjoint from the remaining searchable rows.
+  // If the optional index is unavailable, the regular files include them.
+  if(filter||selected?.(files.length)){
+    const rows=await rowsFor(special,signal);
+    for(const row of rows){
       check(signal);
-      const sep = row.indexOf('|');
-      const fid = manifest.expansionFirst + Number(row.slice(0, sep));
-      const item = unpack(row.slice(sep+1), fid, true);
-      if (filter(item)) records.push(item);
-      scanned = ARCHIVE_COUNT + GENERATED_LAST - fid + 1;
-      if (records.length >= size) {
-        yield {records, scanned};
-        records = [];
+      const sep=row.indexOf('|');
+      const fid=manifest.expansionFirst+Number(row.slice(0,sep));
+      const item=unpack(row.slice(sep+1),fid,true);
+      if(filter?filter(item):match(item))records.push(item);
+      if(filter)scanned=ARCHIVE_COUNT+GENERATED_LAST-fid+1;
+      if(records.length>=size){
+        yield {records,scanned};
+        records=[];
       }
     }
-    yield {records, scanned:originalCount};
-    return;
+    yield {records,scanned:filter?originalCount:scanned};
+    if(filter)return;
+    records=[];
   }
-  const archivedQuery=q.replaceAll('aluminium','aluminum').replaceAll('caesium','cesium');
   for (const chunk of files) {
+    if(selected&&!selected(chunk.slot)){scanned+=chunk.count;continue;}
     const rows = await rowsFor(chunk, signal);
     for (let i = 0; i < rows.length; i++) {
       if (!(i % 1024)) check(signal);
       scanned++;
       const row = rows[i];
-      if (!chunk.compact) {
-        const lower=row.toLowerCase();
-        if (!lower.includes(q) && (q===archivedQuery || !lower.includes(archivedQuery))) continue;
-      }
       const item = unpack(row, chunk.end - i, chunk.compact);
-      if (matches(item, q, raw)) records.push(item);
+      if(selected&&(item.metal||item.isotope))continue;
+      if (match(item)) records.push(item);
       if (records.length >= size) {
         yield {records, scanned};
         records = [];
@@ -280,50 +332,60 @@ async function* searchOriginal(q,raw,signal,size) {
     yield {records, scanned};
     records = [];
   }
+  yield {records,scanned:originalCount};
 }
 
 const expansionCollections=new Set(['expansion','heterocycles','alkanes','alkenes','alkynes','large molecules','mixtures','main group']);
-export async function* search(query,{signal,batchSize}={}) {
+export async function* search(query,{signal,batchSize,textOnly=false}={}) {
   const raw=String(query??'').trim(),q=iupacSpelling(modernName(raw).toLowerCase());
   const size=Math.max(1,Math.min(512,Math.floor(Number(batchSize)||24)));
   check(signal);
   const id=q.match(/^(?:fid[\s:#-]*)?(\d+|\d{1,3}(?:,\d{3})+)$/);
+  const direct=new Set();
   if(id){
     const fid=Number(id[1].replaceAll(',','')),previous=previousFidMatch(fid);
     const keys=previous?[fid,previous]:[fid];
     const results=await Promise.all(keys.map(key=>get(key,{signal})));
-    yield {records:results.filter(Boolean),scanned:COUNT};
-    return;
+    const records=results.filter(Boolean);
+    if(!textOnly||q.startsWith('fid')){
+      yield {records,scanned:COUNT};
+      return;
+    }
+    for(const row of records)direct.add(row.fid);
+    if(records.length)yield {records,scanned:0};
   }
   // Keep at most one pending batch per source. A selective match in the
   // expansion needn't wait for the full legacy archive, or vice versa.
   const lifetime=new AbortController();
   const stop=signal?AbortSignal.any([signal,lifetime.signal]):lifetime.signal;
-  const original=searchOriginal(q,raw,stop,size);
-  const expansion=searchExpansion(raw,{signal:stop,batchSize:size});
-  const diverse=searchDiverse(raw,{signal:stop,batchSize:size});
-  const novel=searchNovel(raw,{signal:stop,batchSize:size});
+  const original=searchOriginal(q,raw,stop,size,textOnly);
+  const options={signal:stop,batchSize:size,textOnly};
+  const expansion=searchExpansion(raw,options);
+  const diverse=searchDiverse(raw,options);
+  const novel=searchNovel(raw,options);
   const sources=[original,novel,diverse,expansion],counts=[originalCount,novelCount,diverseCount,firstEditionCount],progress=counts.map(()=>0);
   const pending=new Map();
   const advance=i=>pending.set(i,sources[i].next().then(step=>({i,step}),error=>({i,error})));
   try{
-    if(expansionCollections.has(q))progress[0]=originalCount;
-    else{
-      const {value}=await original.next();
-      progress[0]=value.scanned;
-      if(value.records.length)yield value;
-      check(stop);
-      if(progress[0]<originalCount)advance(0);
-    }
+    if(!textOnly&&expansionCollections.has(q))progress[0]=originalCount;
+    else advance(0);
+    // Prioritize indexed archive titles, then rotate ready sources.
+    // A stalled download must not prevent on-device results from loading.
+    if(pending.size)await Promise.race([pending.get(0),new Promise(resolve=>setTimeout(resolve,120))]);
     for(let i=1;i<sources.length;i++)advance(i);
     while(pending.size){
       const {i,step,error}=await Promise.race(pending.values());
       pending.delete(i);
       check(stop);
-      if(error)throw error;
-      progress[i]=step.done?counts[i]:step.value.scanned;
+      progress[i]=error||step.done?counts[i]:step.value.scanned;
       const scanned=progress.reduce((sum,n)=>sum+n,0);
-      if(!step.done||scanned===COUNT)yield {records:step.value?.records||[],scanned};
+      if(error){
+        yield {records:[],scanned,warning:i===0?'Archived results are incomplete.':'Some generated results are unavailable.'};
+        continue;
+      }
+      const rows=step.value?.records||[];
+      const records=direct.size?rows.filter(r=>!direct.has(r.fid)):rows;
+      if(!step.done||scanned===COUNT)yield {records,scanned};
       check(stop);
       if(progress[i]<counts[i])advance(i);
     }

@@ -30,7 +30,7 @@
   "format": "SHA-256 of UTF-8 rows in group, simple branch, placement order. Each row is FID, SMILES, formula and name separated by tabs and terminated by LF.",
   "sha256": "aa7947079ed518d24cc6a6896d945fd71a343c73c16d60a9a9d71579e40b8f3d",
   "sources": {
-    "novel.js": "5c263dec536e3b3bacca41a26e7dbd3f0a1b6d08597274dd663f0f955b81d56e",
+    "novel.js": "99aa7bfccac7296807617195b3627e1fb2a13db4b5a7aa7360e286ae9372e08d",
     "fid-ranges.js": "a607865e9046d4f43bc91647263f0935216eab2df5387700d61fe0b8340d1460",
     "data/novel-parents.js": "1003dd8cfe39b8f4c1d77819f2a73910bb065f12fbeb00c22eccca7914cf9ac7",
     "data/novel-groups.js": "05effa9741129a45390795f0cb3763972be20cabc6911e7047bc1526cfb79bd9",

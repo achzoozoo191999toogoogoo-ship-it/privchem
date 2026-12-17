@@ -60,6 +60,13 @@ for(const [kind,value,name] of [['planck-ray',2,'planck rays'],['ethereal-ray',1
  assert.equal(defaultWavelength(entry.wavelength),true);
 }
 assert.equal(fixedWavelength('photon'),undefined);
+const infinite=rays.find(p=>p.id==='infinite-ray');
+assert.equal(infinite.name,'infinite ray');
+assert.equal(infinite.fixed,true);
+assert.deepEqual(JSON.parse(JSON.stringify(infinite.wavelength)),{value:'∞',unit:'m'});
+assert.equal(formatWavelength(infinite.wavelength),'∞ m');
+assert.equal(defaultWavelength(infinite.wavelength),true);
+assert.equal(wavelengthKey(infinite.wavelength),null);
 assert.equal(defaultWavelength({value:3,unit:'ℓₚ'}),false);
 for(const wave of [undefined,null,{}, {value:NaN,unit:'m'},{value:3,unit:'bad'},{value:0,unit:'nm'}]){
  assert.equal(defaultWavelength(wave),false);

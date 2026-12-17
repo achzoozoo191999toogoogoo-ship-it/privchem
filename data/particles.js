@@ -10,7 +10,7 @@
 // Symbols include informal drawing abbreviations, e.g. Sph and Eɢ. Identify by ID.
 // Charge in thirds of e, omitted when unspecified or model dependent.
 import {elements} from './elements.js';
-import {photons,fixedWavelength} from './photons.js?v=rays3';
+import {photons,fixedWavelength} from './photons.js?v=rays4';
 import additionalRays from './rays.js?v=rays1';
 
 // Use the same ID and overbar convention as the original particle drawings.
@@ -33,7 +33,11 @@ const etherealRay={id:'ethereal-ray',name:'ethereal rays',symbol:'γₑ',categor
   aliases:['ethereal ray','ethereal photon','aethereal rays','one planck length','1 planck length'],
   chargeThirds:0,wavelength:fixedWavelength('ethereal-ray'),fixed:true,
   description:'A fictional PrivChem photon with a wavelength of one Planck length.'};
-export const rays=[cosmicRay,planckRay,etherealRay,...photons,...additionalRays];
+const infiniteRay={id:'infinite-ray',name:'infinite ray',symbol:'γ∞',category:'Fictional rays',
+  aliases:['infinite rays','infinity ray','infinite wavelength','infinite photon','∞','∞ m'],
+  chargeThirds:0,wavelength:fixedWavelength('infinite-ray'),fixed:true,
+  description:'A theoretical PrivChem ray with an infinite wavelength (∞ m).'};
+export const rays=[cosmicRay,planckRay,etherealRay,infiniteRay,...photons,...additionalRays];
 
 export default [
   ...antiElements,

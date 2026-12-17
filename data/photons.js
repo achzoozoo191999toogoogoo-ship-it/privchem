@@ -33,10 +33,14 @@ const presets=new Map(photons.map(p=>[wavelengthKey(p.wavelength),p.name]));
 // drawings where planck-ray was stored with a wavelength of one unit.
 const planckUnits=new Map([['ethereal-ray',1],['planck-ray',2]]);
 export function fixedWavelength(kind){
+  // JSON converts numeric Infinity to null. Preserve infinity symbolically
+  // and never round or reclassify this fictional ray as a radio wave.
+  if(kind==='infinite-ray')return {value:'∞',unit:'m'};
   const value=planckUnits.get(kind);
   if(value)return {value,unit:'ℓₚ'};
 }
 export function defaultWavelength(wavelength){
+  if(wavelength?.value==='∞'&&wavelength.unit==='m')return true;
   if(wavelength?.unit==='ℓₚ')return wavelength.value===1||wavelength.value===2;
   return presets.has(wavelengthKey(wavelength));
 }
@@ -46,6 +50,7 @@ export function defaultWavelength(wavelength){
 const scales=['km','m','cm','mm','µm','nm','pm','fm'].map(unit=>[unit,Math.log10(units[unit])]);
 const decimal=new Intl.NumberFormat('en',{maximumFractionDigits:2,useGrouping:false});
 export function formatWavelength(wavelength){
+  if(wavelength?.value==='∞'&&wavelength.unit==='m')return '∞ m';
   const key=wavelengthKey(wavelength);
   if(!key)return wavelength?.unit==='ℓₚ'?wavelength.value+' ℓₚ':'';
   // Shift the exponent before rounding so small inputs never underflow.

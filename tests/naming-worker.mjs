@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {runInThisContext} from 'node:vm';
 import init from '../vendor/rdkit/RDKit_minimal.js';
+import {elements} from '../data/elements.js';
 import {normalizeNames,modernName,searchNames} from '../name-spelling.js';
 
 // Run the actual worker offline using the bundled WASM and OPSIN data.
@@ -64,6 +65,40 @@ assert.equal(oxalylMixture.pubchemNameCid,undefined);
 assert.equal((await calculate('FC(=O)F')).systematicName,'carbonyl difluoride');
 assert.equal((await calculate('FC(=O)C(=O)Cl')).systematicName,'2-chloro-2-oxoacetyl fluoride');
 assert.equal((await calculate('FC(=O)[13C](=O)F')).pubchemNameCid,undefined);
+
+for(const {name,number,symbol} of elements){
+ const record=await parse(name);
+ if(number<=118)assert.equal(record?.smiles,'['+symbol+']',name);
+ else assert.equal(record?.diagram?.atoms?.[0].element,number,name);
+ const result=await request(record);
+ assert.equal(result.systematicName||result.componentName,name,name);
+ if(number>118){
+  const alkyl='methyl'+name;
+  assert.equal((await request(await parse(alkyl))).componentName,alkyl);
+ }
+}
+for(const name of ['lithium(1+)','hydrogen astatide','sodium astatide','galileum dibunsenide','aluminium tribunsenide',
+ 'silicon tetraastatide','tin tetraphilippide','boron trichloride','tennessanylacetic acid']){
+ const record=await parse(name);
+ assert.ok(record,name);
+ const result=await request(record);
+ assert.equal(result.systematicName||result.componentName,name,name);
+}
+assert.equal(await parse('carbon pentabunsenide'),null);
+for(const suffix of ['fluoride','chloride','bromide','iodide','astatide','tennesside','bunsenide','philippide']){
+ for(const name of [suffix,'oxalyl di'+suffix]){
+  const record=await parse(name);
+  assert.ok(record?.smiles||record?.diagram,name);
+  const hit=await request(record);
+  assert.equal(hit.systematicName||hit.componentName,name,name);
+ }
+}
+assert.equal((await calculate('O=C([At])C(=O)[At]')).systematicName,'oxalyl diastatide');
+const infinite=await parse('infinite ray;oxalyl diastatide');
+assert.equal(infinite.free[0].kind,'infinite-ray');
+assert.deepEqual(infinite.free[0].wavelength,{value:'∞',unit:'m'});
+const rayHit=await request({smiles:infinite.smiles,diagram:{particles:infinite.free}});
+assert.equal(rayHit.componentName,'infinite ray;oxalyl diastatide');
 
 for(const [alias,name,key] of [
  ['acenaphthene','1,2-dihydroacenaphthylene','CWRYPZZKDGJXCA-UHFFFAOYSA-N'],
