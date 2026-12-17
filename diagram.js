@@ -1,4 +1,4 @@
-// Use the saved Cartesian coordinates for drawings outside RDKit's vocabulary.
+// Render saved drawings and cleaned previews using their exact coordinates.
 import {defaultWavelength,formatWavelength} from './data/photons.js';
 const ink = '#1c2e45';
 const colors = {H:'#38425a', C:ink, N:'#1f52d4', O:'#d92333', F:'#008a70',
@@ -60,12 +60,15 @@ function drawBond(ctx, {a, b, style, order}, size) {
   ctx.restore();
 }
 
-export function drawDiagram(canvas, diagram, label) {
+export function drawDiagram(canvas, diagram, label, hydrogens=[]) {
   if (!diagram) return false;
   // Some records store an empty table as {}.
   const list = value => Array.isArray(value) ? value : [];
   const valid = v => Number.isFinite(v?.x) && Number.isFinite(v.y);
-  const atoms = new Map(list(diagram.atoms).filter(valid).map(v => [v.id,{...v,degree:0,valence:0}]));
+  const atoms = new Map();
+  for (const [i,v] of list(diagram.atoms).entries()) {
+    if (valid(v)) atoms.set(v.id,{...v,hydrogens:hydrogens[i]??v.hydrogens,degree:0,valence:0});
+  }
   const bonds = [];
   for (const edge of list(diagram.bonds)) {
     const a = atoms.get(edge.a), b = atoms.get(edge.b);

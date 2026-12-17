@@ -212,7 +212,18 @@ const name=(await calculate(ion)).systematicName;
 assert.equal(name,'pyrrolidine-1-carboxylate');
 assert.equal(canonical((await parse(name)).smiles),canonical(ion));
 
-const mixed=await calculate('[Co]1(CCNCC1)Cl.O');
-assert.equal(mixed.systematicName,undefined);
-assert.equal(mixed.structureLabel,'1-chloro-1-cobalta-4-azacyclohexane;water');
-console.log('Verified five-part name and ion round trips, invalid input and mixed structure labels in the worker.');
+const cobalt='[Co]1(CCNCC1)Cl.O';
+const mixed=await calculate(cobalt);
+assert.equal(mixed.structureLabel,undefined);
+assert.ok(mixed.systematicName);
+assert.equal(canonical((await parse(mixed.systematicName)).smiles),canonical(cobalt));
+assert.equal((await parse('glucinium hydride')).smiles,'[18BeH2]');
+for(const [smiles,name] of [
+ ['[18BeH2]','glucinium dihydride'],['[18BeH]','glucinium monohydride'],['[18Be]','glucinium'],
+ ['[18BeH]C','hydridomethylglucinium(2+)'],['[18Be](C)C','dimethylglucinium(2+)']
+]){
+ const hit=await calculate(smiles);
+ assert.equal(hit.componentName,name);
+ assert.equal(canonical((await parse(name)).smiles),canonical(smiles));
+}
+console.log('Verified five-part names, ions, named isotope centres, invalid input and mixed components in the worker.');

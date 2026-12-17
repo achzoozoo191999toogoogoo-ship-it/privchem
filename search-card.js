@@ -130,8 +130,7 @@ export function searchCard(r,query,{best=false,index=1,total=null}={}){
  const showWeight=w=>weight(!r.unknownMass&&Number.isFinite(w)?w.toFixed(2)+' g/mol':null);
  showWeight(r.weight);
  const calculated=r.systematicName||r.componentName||(!r.local&&!r.published&&!r.catalogEntry&&r.snapshot?r.name:null);
- if(r.structureLabel)field(text,'PrivChem structure label')(r.structureLabel);
- else if(calculated)field(text,'IUPAC Name','IUPAC-Name','Name and naming source')(calculated);
+ if(calculated)field(text,'IUPAC Name','IUPAC-Name','Name and naming source')(calculated);
  if(r.smiles||r.originalSmiles)field(text,'SMILES','SMILES','Molecular structure in line notation')(r.smiles||r.originalSmiles);
  const showKey=field(text,'InChIKey','InChIKey','Hashed International Chemical Identifier');
  const showID=field(text,'InChI','InChI','International Chemical Identifier');

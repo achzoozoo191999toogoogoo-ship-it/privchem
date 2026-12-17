@@ -51,8 +51,20 @@ function build(parent,mass,leaves,rd){
  return {diagram:{atoms,bonds,particles:[]}};
 }
 export function parseIsotopeHydride(input,rd){
- if(typeof input!=='string'||!/io/i.test(input))return null;
+ if(typeof input!=='string')return null;
  const text=input.normalize('NFKC').trim().toLowerCase();
+ // Unlabelled hydrogen can be implicit in bracket SMILES, even when the
+ // only explicit atom is the labelled parent. Never infer H on a bare name.
+ const hydride=text.match(/^([a-z]+)\s+([a-z]*)hydride$/);
+ if(hydride){
+  const entry=parents.get(hydride[1]);
+  if(!entry?.mass||elsewhere.has(entry.number))return null;
+  const prefix=hydride[2];
+  const n=!prefix?(entry.number===4?2:1):prefix==='mono'?1:countOf(prefix);
+  if(!n||entry.number<=118&&n>255)return null;
+  return build(byNumber.get(entry.number),entry.mass,Array(n).fill(0),rd);
+ }
+ if(!text.includes('io'))return null;
  let pos=0,match;
  const amounts=new Map();
  prefix.lastIndex=0;
@@ -91,7 +103,6 @@ function describe(atoms,bonds,rd,canonical){
   ids.add(a.id);
   leaves.push(mass);
  }
- if(!leaves.some(Boolean))return null;
  for(const b of bonds){
   if((b.order??1)!==1||b.style&&b.style!=='single'||b.stereo)return null;
   if(!ids.delete(b.a===center.id?b.b:b.b===center.id?b.a:null))return null;
@@ -100,12 +111,19 @@ function describe(atoms,bonds,rd,canonical){
  if(!Number.isInteger(plain)||plain<0||plain>255||plain&&parent.number>118)return null;
  for(let i=0;i<plain;i++)leaves.push(0);
  const mass=center.isotope||0;
- const root=labels.get(parent.number+':'+mass)?.name||
+ const named=labels.get(parent.number+':'+mass)?.name;
+ const root=named||
   (mass?'('+mass+parent.symbol+')':'')+parent.name;
- const terms=new Map();
- for(const i of leaves)terms.set(groups[i],(terms.get(groups[i])||0)+1);
- if([...terms.values()].some(n=>multiplier(n)==null))return null;
- const name=[...terms].sort().map(([p,n])=>multiplier(n)+p).join('')+root;
+ let name;
+ if(!leaves.some(Boolean)){
+  if(!named||!leaves.length||multiplier(leaves.length)==null)return null;
+  name=named+' '+(leaves.length===1?'mono':multiplier(leaves.length))+'hydride';
+ }else{
+  const terms=new Map();
+  for(const i of leaves)terms.set(groups[i],(terms.get(groups[i])||0)+1);
+  if([...terms.values()].some(n=>multiplier(n)==null))return null;
+  name=[...terms].sort().map(([p,n])=>multiplier(n)+p).join('')+root;
+ }
  if(parent.number<=118){
   // RDKit validates bond counts and preserves inferred radical states.
   const rebuilt=parseIsotopeHydride(name,rd);
@@ -115,7 +133,7 @@ function describe(atoms,bonds,rd,canonical){
 }
 export function isotopeHydrideName({smiles,diagram},rd){
  if(!smiles)return describe(diagram?.atoms,diagram?.bonds,rd);
- if(!/\[(?:[1-9]|10)H\]/.test(smiles)||/[.*:@>]/.test(smiles))return null;
+ if(!/\[\d+[A-Z]/.test(smiles)||/[.*:@>]/.test(smiles))return null;
  return withMol(rd,smiles,m=>{
   const {atoms,bonds}=JSON.parse(m.get_json()).molecules[0];
   return describe(atoms.map((a,id)=>({id,element:a.z||6,charge:a.chg,isotope:a.isotope,hydrogens:a.impHs})),

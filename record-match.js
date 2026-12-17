@@ -1,11 +1,11 @@
-import {iupacSpelling,searchNames} from './name-spelling.js?v=names19';
+import {iupacSpelling,searchNames} from './name-spelling.js?v=names20';
 
 const fold=value=>String(value??'').normalize('NFKC').toLowerCase().replace(/[‐‑‒–—−]/g,'-');
 export const compactName=value=>iupacSpelling(fold(value)).replace(/[^\p{L}\p{N}]/gu,'');
 const strings=values=>values.filter(value=>typeof value==='string'&&value.length);
 const array=values=>Array.isArray(values)?values:[];
 function names(r){
- const fields=[r.name,r.title,r.archivedTitle,r.systematicName,r.componentName,r.structureLabel,
+ const fields=[r.name,r.title,r.archivedTitle,r.systematicName,r.componentName,
   r.particleComposition,r.drawingLabels,...array(r.aliases),...array(r.particleNames)];
  // Some older drawings stored labels on the diagram without an alias list.
  for(const particle of array(r.diagram?.particles))fields.push(particle?.name,particle?.symbol);

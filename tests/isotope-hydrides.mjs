@@ -16,6 +16,12 @@ const examples=[
  ['[3H][Cs]','tritiocaesium'],
  ['[5H]Cl','pentiochlorine'],
  ['[10H][7Li]','decio(7Li)lithium'],
+ ['[18BeH2]','glucinium dihydride'],
+ ['[H][18Be][H]','glucinium dihydride'],
+ ['[18BeH]','glucinium monohydride'],
+ ['[189ScH3]','gadenium trihydride'],
+ ['[55ClH]','muriatine monohydride'],
+ ['[2H][18BeH]','deuteriohydridoglucinium'],
  ['[3H][18Be]','tritioglucinium'],
  ['[1H][119Nb]','protiocolumbium'],
  ['[7H][189Sc]','heptiogadenium'],
@@ -28,6 +34,13 @@ for(const [smiles,name] of examples){
  finally{molecule.delete();}
 }
 assert.deepEqual(read('ProtioDeuterioMagnesium'),read('deuterioprotiomagnesium'));
+assert.deepEqual(read('Glucinium hydride'),{smiles:'[18BeH2]'});
+assert.equal(write({diagram:{atoms:[{element:4,isotope:18,id:9},{element:1,id:2},{element:1,id:8}],
+ bonds:[{a:2,b:9,order:1},{a:9,b:8,order:1}]}}),'glucinium dihydride');
+for(const entry of isotopes.filter(e=>e.number>118)){
+ const name=entry.name+' trihydride';
+ assert.equal(write(read(name)),name);
+}
 assert.equal(read('protio(⁷Li)lithium').smiles,'[1H][7Li]');
 assert.equal(write(read('tritioasechinon')),'tritioaeschinon');
 for(const name of ['diprotioiron','trideuterioiron','tetratritioiron','tetriolithium','pentiolithium',
@@ -47,11 +60,12 @@ for(const entry of [...elements,...isotopes].filter(e=>e.number>118)){
  assert.equal(write({diagram}),name);
 }
 // Do not steal parent hydrides, erase a charge, or invent a bond.
-for(const smiles of ['[2H]O[2H]','[1H]N','[1H]C','[2H][1H]','[H][Li]','[11H][Li]',
+for(const smiles of ['[18Be]','[18BeH+]','[9BeH2]','[18BeH]Cl','[2H]O[2H]','[1H]N','[1H]C','[2H][1H]','[H][Li]','[11H][Li]',
  '[1H][Li+]','[1H-].[Li+]','[2H][Na].O','[1H][Li]Cl','[1H]->[Li]']){
  assert.equal(write({smiles}),null,smiles);
 }
-for(const text of ['dideuteriooxidane','deuteriooxygen','protiomethane','hydridolithium',
+for(const text of ['glucinium trihydride','beryllium hydride','glucinium','glucinium dihydride ion',
+ 'dideuteriooxidane','deuteriooxygen','protiomethane','hydridolithium',
  'protio(7Na)lithium','protio(65537Li)lithium','protioniton','trideuterioberyllium',
  'protiolithium chloride','protioprotioiron','[1H][Li]','',undefined]){
  assert.equal(read(text),null,text);

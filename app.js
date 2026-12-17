@@ -1,6 +1,6 @@
 import {COUNT,randomFid} from './catalog.js';
 import {expansionLast,expansionFirst,expansionCount} from './fid-ranges.js?v=edition3';
-import {pageBounds,catalogSlice,latestFid} from './catalog-list.js?v=contains2';
+import {pageBounds,catalogSlice,latestFid} from './catalog-list.js?v=names20';
 import {get,publish} from './publishing.js';
 import {listPublic,countPublic} from './remote-records.js';
 import {session,requireLogin} from './account.js';

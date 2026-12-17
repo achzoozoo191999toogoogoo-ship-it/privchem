@@ -1,6 +1,6 @@
 // Molfile exchange lets RDKit handle implicit hydrogens, aromaticity and ring closures.
 import {largeSketchSmiles} from './numbers.js';
-export function smilesFor(rd,{atoms,bonds}) {
+export function smilesFor(rd,{atoms,bonds},hydrogens) {
   const large=atoms.length>=100&&largeSketchSmiles({atoms,bonds});
   if(large)return large;
   const lines=['PrivChem','     RDKit          2D','','  0  0  0  0  0  0  0  0  0  0999 V3000'];
@@ -28,6 +28,14 @@ export function smilesFor(rd,{atoms,bonds}) {
   const mol = rd.get_mol(lines.join('\n')+'\nM  END\n');
   try {
     if(!mol?.is_valid()) throw Error('Check valences, charges and bond orders.');
+    // Read these before serializing. Canonical SMILES can change atom order
+    // and explicit hydrogens have to stay distinct from implicit counts.
+    if(hydrogens){
+      const {molecules,defaults}=JSON.parse(mol.get_json());
+      if(molecules[0].atoms.length===atoms.length){
+        for(const atom of molecules[0].atoms)hydrogens.push(atom.impHs??defaults.atom.impHs??0);
+      }
+    }
     return mol.get_smiles();
   } finally {mol?.delete();}
 }

@@ -67,17 +67,11 @@ const cache=new Map();
 function combine(records){
  if(!records.length||records.some(r=>!r))return null;
  if(records.length===1)return records[0];
- const values=records.map(r=>r.systematicName||r.componentName||r.structureLabel);
+ const values=records.map(r=>r.systematicName||r.componentName);
  if(values.some(x=>!x))return null;
  const text=values.sort().join(';');
- if(records.some(r=>r.structureLabel))return {structureLabel:text};
  if(records.some(r=>r.componentName))return asGame(text);
  return asName(text,'PrivChem · named separately from each connected structure');
-}
-function drawingGraph({atoms,bonds}){
- const ids=new Map(atoms.map((atom,i)=>[atom.id,i]));
- return {atoms:atoms.map(a=>({el:a.symbol,number:a.element,iso:a.isotope,rad:a.radical,charge:a.charge,h:a.hydrogens})),
-  bonds:bonds.map(b=>({a:ids.get(b.a),b:ids.get(b.b),order:b.style==='dative'?9:b.order})),rings:[]};
 }
 async function compute({smiles,diagram,input}){
  const [rd,cages,coord,extended,{elements}]=await tools;
@@ -108,6 +102,7 @@ async function compute({smiles,diagram,input}){
   const c=cage(s);
   if(c)return asName(c,'PrivChem · exact cage structure');
   const metal=coordination(s);
+  if(metal&&/\[\d+/.test(s))return asGame(metal);
   if(metal&&!/^\[[A-Z][a-z]?\+\d*\]$/.test(s))return asName(metal,'PrivChem · coordination and ion rules');
  };
  const mixed=hit=>particles.length?combine([hit,...particles.map(p=>asGame(p))]):hit;
@@ -228,10 +223,18 @@ async function compute({smiles,diagram,input}){
   if(!s||s.includes('.'))return null;
   return withMol(rd,s,mol=>{
    const expected=mol.get_smiles();
-   const candidate=searchGraph(toGraph(mol,elements),{
-    suggest:g=>octet.iupacName(g),verify:name=>canonical(parse(name))===expected,
+   const graph=toGraph(mol,elements);
+   const verify=name=>canonical(parse(name))===expected;
+   let candidate=searchGraph(graph,{
+    suggest:g=>octet.iupacName(g),verify,
     candidates:[piperazineCandidates,graphCandidates],deadline
    });
+   // A simple ring or chain proposal is useful only if the parser can
+   // reconstruct this entire graph, including charges and isotope masses.
+   if(!candidate){
+    const proposal=graphLabel(graph);
+    if(proposal&&!/[|→←…]/.test(proposal)&&verify(proposal))candidate=proposal;
+   }
    if(!candidate)return null;
    const preferred=retainedName(candidate);
    const chosen=preferred!==candidate&&canonical(parse(preferred))===expected?preferred:candidate;
@@ -243,13 +246,10 @@ async function compute({smiles,diagram,input}){
  if(smiles){
   const whole=identify(smiles,diagram);
   if(whole)return mixed(whole);
+  if(!smiles.includes('.'))return {};
   const unique=new Map(),results=[];
   for(const s of smiles.split('.')){
-   if(!unique.has(s)){
-    const found=s!==smiles&&identify(s);
-    const label=!found&&withMol(rd,s,m=>graphLabel(toGraph(m,elements)));
-    unique.set(s,found||(label?{structureLabel:label}:null));
-   }
+   if(!unique.has(s))unique.set(s,identify(s));
    results.push(unique.get(s));
   }
   const hit=combine(results);
@@ -259,12 +259,8 @@ async function compute({smiles,diagram,input}){
  const groups=separate(diagram),results=[];
  for(const group of groups){
   const found=groups.length>1?await compute({diagram:group.diagram}):identify(null,group.diagram);
-  if(found?.systematicName||found?.componentName||found?.structureLabel)results.push(found);
-  else{
-   const label=graphLabel(drawingGraph(group.diagram));
-   if(!label)return {};
-   results.push({structureLabel:label});
-  }
+  if(!found?.systematicName&&!found?.componentName)return {};
+  results.push(found);
  }
  return mixed(combine(results))||{};
 }

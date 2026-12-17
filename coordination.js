@@ -1,7 +1,7 @@
 // IUPAC Red Book IR-9.2, additive nomenclature for one explicit metal centre.
 // https://publications.iupac.org/books/rbook/Red_Book_2005.pdf#page=164
 // Do not infer coordination from disconnected ligands or 2D positions.
-import {elements} from './data/elements.js?v=isotopes5';
+import {elements,isotopes} from './data/elements.js?v=isotopes5';
 import {halides as endings} from './acyl-halides.js?v=names18';
 import {metalAnions as anionic,modernName,signedState} from './modern-names.js?v=names10';
 
@@ -20,6 +20,7 @@ const simpleIon={
 };
 function metal(z){return !!(anionic[z]||fixed[z]||(z>=57&&z<=71));}
 const metalSymbols=new Set(elements.filter(e=>metal(e.number)).map(e=>e.symbol));
+const isotopeCentres=new Map(isotopes.filter(i=>i.mass&&metal(i.number)).map(i=>[i.number+':'+i.mass,i]));
 // Restrict the rule set to routine states. Ordinary M-N single bonds give
 // NH2 ligands in SMILES, so a drawing that implies Co(IX) must not silently
 // become a cobalt(III) ammine complex.
@@ -133,8 +134,13 @@ function ligand(edge,c){
 
 function complex(atoms,s){
   const centres=atoms.filter(a=>metal(a.z));
-  if(centres.length!==1||atoms.some(a=>a.isotope))return null;
+  if(centres.length!==1)return null;
   const c=centres[0], z=c.z, charge=atoms.reduce((v,a)=>v+a.chg,0);
+  const iso=isotopeCentres.get(z+':'+c.isotope);
+  // A named centre can retain its identity as bonds replace hydrogens.
+  // Leave pure hydrides and labelled hydrogen ligands to isotope-hydrides.
+  if(atoms.some(a=>a!==c&&a.isotope))return null;
+  if(c.isotope&&(!iso||charge<0||!c.edges.some(e=>e.to.z!==1)))return null;
   if(atoms.some(a=>a!==c&&a.nRad)||!c.edges.length&&!c.impHs)return null;
   const ligands=[], seen=new Set();
   let state=charge+c.impHs;
@@ -159,7 +165,7 @@ function complex(atoms,s){
     const opposite=[0,2,1,3][sp[1]];
     stereo=ligands[0]===ligands[opposite]?'trans-':'cis-';
   }
-  if(!charge&&counts.size===1&&fixed[z]){
+  if(!iso&&!charge&&counts.size===1&&fixed[z]){
     const anion=[...Object.values(halides),'hydroxide','hydride','oxide','sulfide']
       .find(name=>name.slice(0,-1)+'o'===ligands[0]);
     if(anion)return [names.get(z)+' '+anion,0];
@@ -171,14 +177,14 @@ function complex(atoms,s){
     prefix+=multiplier+(wrapped?'('+l+')':l);
   }
   const suffix='('+signedState(state)+')';
-  return [stereo+prefix+(charge<0?anionic[z]:names.get(z))+suffix,charge];
+  return [stereo+prefix+(iso?.name||(charge<0?anionic[z]:names.get(z)))+suffix,charge];
 }
 
 export function coordinationName(rd,smiles){
   // Only bracketed metal symbols can initiate this path.
   if(typeof smiles!=='string'||!smiles.includes('[')||/[|*\\/\s:]/.test(smiles)||
      smiles.replace(/@SP[123]/g,'').includes('@'))return null;
-  if(![...smiles.matchAll(/\[([A-Z][a-z]?)/g)].some(m=>metalSymbols.has(m[1])))return null;
+  if(![...smiles.matchAll(/\[\d*([A-Z][a-z]?)/g)].some(m=>metalSymbols.has(m[1])))return null;
   try{
     const species=new Map();
     let centres=0,total=0;
@@ -222,6 +228,9 @@ for(const {number:z,symbol,name} of elements){
     const ion=monoIon({z,chg:charge});
     if(ion)(charge>0?positive:negative).set(normalize(ion[0]),{smiles:'['+symbol+chargeMark(charge)+']',charge});
   }
+}
+for(const {name,number:z,mass} of isotopeCentres.values()){
+  centres.push({name,z,symbol:mass+elements.find(e=>e.number===z).symbol});
 }
 centres.sort((a,b)=>b.name.length-a.name.length);
 // Bonded anions are written with covalent bonds and the corresponding

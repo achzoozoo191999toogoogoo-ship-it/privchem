@@ -59,7 +59,7 @@ export function searchGraph(graph,{suggest,verify,candidates,deadline}){
   }
  }
  // Bound the extra CPU used by unsuccessful guesses, never the number
- // of atoms accepted by the editor. The worker can still give a skeleton.
+ // of atoms accepted by the editor.
  if(performance.now()>=deadline)return null;
  for(const alternative of traversals(graph)){
   const match=check(propose(alternative));

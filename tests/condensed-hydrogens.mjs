@@ -3,6 +3,9 @@ import init from '../vendor/rdkit/RDKit_minimal.js';
 import {depictionSVG} from '../depiction.js';
 import {drawDiagram} from '../diagram.js';
 import {drawLarge} from '../large-layout.js';
+import {smilesFor} from '../sketch-smiles.js';
+import {drawingRecord} from '../drawing-record.js';
+import {cleanLayout} from '../clean-layout.js';
 
 const rd=await init();
 function labels(smiles){
@@ -46,4 +49,23 @@ assert.deepEqual(text,['CH₃','CH','NH₂','²H','H⁺','H','C','NH₄⁺']);
 text.length=0;
 drawLarge(canvas,{branches:[[],[],[],[],['Cl']],bonds:[1,1,2,1]});
 assert.deepEqual(text,['CH₃','CH₂','CH','CH','CH₂','Cl']);
+// Preview runs Clean layout on a copy. The hydrogens still belong to the
+// atoms in drawing order, including an isolated isotope and an explicit H.
+const sketch={
+ atoms:[{symbol:'Be',mass:18},{symbol:'N'},{symbol:'H'},{symbol:'C'},{symbol:'O'}]
+  .map(v=>({...v,x:0,y:0})),
+ bonds:[{a:1,b:2,order:1},{a:1,b:3,order:1},{a:3,b:4,order:1}]
+};
+const original=structuredClone(sketch),hydrogens=[];
+const smiles=smilesFor(rd,drawingRecord(sketch),hydrogens);
+assert.ok(smiles.includes('[18BeH2]'));
+assert.deepEqual(hydrogens,[2,1,0,2,1]);
+const cleaned=drawingRecord(cleanLayout(rd,sketch));
+assert.equal(smilesFor(rd,cleaned),smiles);
+assert.deepEqual(sketch,original);
+const snapshot=structuredClone(cleaned.record.diagram);
+text.length=0;
+drawDiagram(canvas,cleaned.record.diagram,cleaned.title,hydrogens);
+assert.deepEqual(text,['¹⁸BeH₂','NH₂','CH₂','OH']);
+assert.deepEqual(cleaned.record.diagram,snapshot);
 console.log('Condensed 2D hydrogen labels passed.');

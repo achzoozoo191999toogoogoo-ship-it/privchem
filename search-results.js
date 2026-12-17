@@ -1,6 +1,6 @@
 import {COUNT,get} from './catalog.js';
 import {listPublic} from './remote-records.js';
-import {compactName as compact,recordMatcher,recordFields as fields} from './record-match.js?v=search2';
+import {compactName as compact,recordMatcher,recordFields as fields} from './record-match.js?v=search3';
 import {searchCard,disposeSearchCards} from './search-card.js';
 import {esc,fmt,icon,read,download} from './common.js';
 
@@ -45,7 +45,7 @@ export function renderSearch(main,query,{mine,saved,updateSaved,signal,retry,tex
  const find=q=>main.querySelector(q),all=q=>main.querySelectorAll(q);
  const results=new Map(),scores=new WeakMap(),k=compact(query);
  const sort=find('#result-sort'),status=find('#status'),more=find('#load'),pageBox=find('#result-page');
- const w=new Worker(new URL('./search-worker.js?v=contains2',import.meta.url),{type:'module'});
+ const w=new Worker(new URL('./search-worker.js?v=names20',import.meta.url),{type:'module'});
  let index=0,collection='Compounds',archiveDone=false,waiting=true,communityDone=false,communityBusy=false,before,failed=false,desired=0;
  let target=pageSize*5,locked=[],within='',refiner,communityFailed=false;
  const warnings=new Set();

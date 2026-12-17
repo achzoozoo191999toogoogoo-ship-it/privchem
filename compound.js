@@ -2,7 +2,7 @@ import {get,publish,communityFid} from './publishing.js';
 import {oldToCurrent} from './fid-ranges.js?v=edition3';
 import { draw, identifiers } from './molecule.js';
 import { drawDiagram } from './diagram.js';
-import {calculateName,noName,needsNameRefresh,refreshedFields,labelSource} from './naming.js';
+import {calculateName,noName,needsNameRefresh,refreshedFields} from './naming.js';
 import {normalizeNames,installName,isotopeLabel} from './name-spelling.js';
 import {localRecord,createdRecords,canEdit,storeName} from './local-records.js';
 import { $, icon, esc, formula, toID, routeID, read, write, tell, download, mast } from './common.js';
@@ -16,7 +16,6 @@ const section=(level,slug,title)=>'<h'+level+' id="'+slug+'">'+esc(title)+'<a hr
 const row=(label,value)=>value==null||value===''?'':'<tr><th scope="row">'+esc(label)+'</th><td>'+value+'</td></tr>';
 const colors={pubchem:'PubChem',orthonym:'Orthonym',openclatura:'OpenClatura',fullerene:'PrivChem fullerene nomenclature',components:'PrivChem naming convention'};
 function naming(r){
- if(r.structureLabel&&!r.systematicName&&!r.componentName)return {name:r.structureLabel,source:labelSource,custom:true,label:true};
  if(r.systematicName)return {name:r.systematicName,source:colors[r.systematicNameSource]||r.systematicNameSource||'PrivChem',cid:r.pubchemNameCid};
  if(r.componentName)return {name:r.componentName,source:r.published&&!r.namingVersion?'Community submission · PrivChem naming convention':
   (/component list/i.test(r.componentNameSource)||!r.componentNameSource?'PrivChem naming convention':r.componentNameSource),custom:true};
@@ -33,14 +32,10 @@ function item(slug,title,value,source){
  return section(4,slug,title)+'<div class="value"><span>'+esc(value)+'</span><button title="Copy" aria-label="Copy '+esc(title)+'" data-copy>'+icon('copy')+'</button></div><p class="source">'+esc(source)+'</p>';
 }
 function nameHTML(data){
- if(data.label)return item('IUPAC-Name','2.1.1 Structure label',data.name,data.source);
  return data.name?item('IUPAC-Name','2.1.1 IUPAC name',data.name,data.source)+(data.cid?'<a class="source-link" rel="noreferrer" href="https://pubchem.ncbi.nlm.nih.gov/compound/'+Number(data.cid)+'">PubChem CID '+Number(data.cid)+'</a>':''):
  section(4,'IUPAC-Name','2.1.1 IUPAC name')+'<p>'+esc(data.message||noName)+'</p>';
 }
 function updateName(data){
- const title=data.label?'Structure label':'IUPAC name';
- $('#name-value').closest('tr').querySelector('th').textContent=title;
- $('.toc .sub').textContent='2.1.1 '+title;
  $('#name-details').innerHTML=nameHTML(data);
  $('#name-value').textContent=data.name||'Name unavailable';
  $('#name-credit').textContent=data.source||'';
@@ -146,7 +141,7 @@ async function display(r){
    const {lookupName}=await import('./local-namer.js');
    const hit=await lookupName(r.smiles);
    if(!hit){msg.textContent='No exact match with a systematic name was found.';return;}
-   Object.assign(name,hit,{custom:false,label:false});updateName(name);$('#provenance').textContent=name.source;$('#online').remove();
+   Object.assign(name,hit,{custom:false});updateName(name);$('#provenance').textContent=name.source;$('#online').remove();
    if(local&&canEdit(r))storeName(r,{systematicName:hit.name,systematicNameSource:hit.source,pubchemNameCid:hit.cid});
   }catch{msg.textContent='The name lookup failed. Try again later.';}finally{b.disabled=false;}
  };

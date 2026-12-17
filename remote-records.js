@@ -2,7 +2,7 @@ import {supabaseUrl,publishableKey} from './supabase-config.js';
 import {isGenerated,missingFids,publicOffset,internalCutoff} from './fid-ranges.js?v=edition3';
 import {upgradeSmiles} from './data/elements.js';
 import {normalizeNames} from './name-spelling.js';
-import {recordMatcher} from './record-match.js?v=search2';
+import {recordMatcher} from './record-match.js?v=search3';
 
 // Public reads go through the redacted view. The authenticated table has
 // owner-only RLS. Never select or accept creator IDs, draft IDs or credentials.

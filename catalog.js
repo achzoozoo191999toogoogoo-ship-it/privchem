@@ -7,8 +7,8 @@ import {novelFirst,novelCount,diverseLast} from './fid-ranges.js?v=edition3';
 import {expandedRecord,searchExpansion} from './expansion.js?v=contains1';
 import {diverseRecord,searchDiverse} from './diverse.js?v=contains1';
 import {expansionCount,firstEditionCount,diverseCount,expansionFirst,expansionLast,diverseFirst,firstEditionLast,isGenerated} from './fid-ranges.js?v=edition3';
-import {iupacSpelling,normalizeNames,modernName} from './name-spelling.js?v=names19';
-import {recordMatcher,recordTerms} from './record-match.js?v=search2';
+import {iupacSpelling,normalizeNames,modernName} from './name-spelling.js?v=names20';
+import {recordMatcher,recordTerms} from './record-match.js?v=search3';
 
 // The generated range is dense. Public archive records can have gaps below it
 // and remapped IDs above it, so their positions come from the export index.

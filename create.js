@@ -1,8 +1,8 @@
-import {draw,preload} from './molecule.js';
+import {describe,draw,preload} from './molecule.js';
 import {prepareDepiction} from './depiction.js';
 import {largeInfo,shortRingTitle} from './numbers.js';
 import {largeSketch} from './large-layout.js';
-import {calculateName,parseName,noName,labelSource} from './naming.js';
+import {calculateName,parseName,noName} from './naming.js';
 import {installName} from './name-spelling.js';
 import {lookupName} from './local-namer.js';
 import {smilesFor} from './sketch-smiles.js';
@@ -494,6 +494,7 @@ export function renderCreate(container,{onSave,initial,updating=false}={}) {
     const current=()=>active && token===version;
     try {
       let value=smiles.value.trim(),drawing,importNote=pendingNote;
+      const hydrogens=[];
       pendingNote=undefined;
       if(mode==='iupac') {
         const name=iupac.value.trim();
@@ -519,15 +520,20 @@ export function renderCreate(container,{onSave,initial,updating=false}={}) {
         if(!drawing.fictional&&drawing.atoms.length){
           const rd=await preload();
           if(!current())return;
-          value=smilesFor(rd,drawing);
+          value=smilesFor(rd,drawing,hydrogens);
         }
       }
       if(!value&&!drawing) throw Error('Enter a structure to preview.');
       if(!current()) return;
       notify('Calculating properties…');
-      const tmp=document.createElement('canvas');
-      const frame=find('.cr-view');
-      const parsed=value?await draw(tmp,value,{width:frame.clientWidth,height:frame.clientHeight}):{};
+      let tmp,parsed;
+      if(drawing){
+        parsed=value?await describe(value):{};
+      }else{
+        tmp=document.createElement('canvas');
+        const frame=find('.cr-view');
+        parsed=await draw(tmp,value,{width:frame.clientWidth,height:frame.clientHeight});
+      }
       if(!current()) return;
       const record=drawing?.record||{smiles:parsed.smiles,formula:parsed.formula};
       const diagramOnly=!!(drawing&&(drawing.fictional||record.particleCount));
@@ -537,9 +543,9 @@ export function renderCreate(container,{onSave,initial,updating=false}={}) {
         else record.structureSmiles=parsed.smiles;
       }
       preview.hidden=result.hidden=false;empty.hidden=true;
-      if(diagramOnly){
-        // Regular molecules use the same depiction engine in draw(). Symbols
-        // and free particles need a cleaned copy of the sketch instead.
+      if(drawing){
+        // Use the Clean layout coordinates for every preview, keeping the
+        // original sketch, its atom order and its undo history untouched.
         let diagram=record.diagram;
         try{
           const [rd,{cleanLayout}]=await Promise.all([preload(),import('./clean-layout.js?v=names10')]);
@@ -549,7 +555,7 @@ export function renderCreate(container,{onSave,initial,updating=false}={}) {
           if(!current())return;
           importNote='Showing the original positions because automatic layout was unavailable.';
         }
-        drawDiagram(preview,diagram,drawing.title);
+        drawDiagram(preview,diagram,drawing.title,hydrogens);
       }
       else{
         preview.width=tmp.width;preview.height=tmp.height;
@@ -569,8 +575,7 @@ export function renderCreate(container,{onSave,initial,updating=false}={}) {
       find('.cr-results code').textContent=diagramOnly?[record.drawingLabels,record.particleComposition].filter(Boolean).join('; '):parsed.smiles;
       find('[data-action="smiles"]').hidden=find('[data-action="sketch"]').hidden=true;
       notify();
-      let failed=false;
-      try{Object.assign(record,await calculateName(record));}catch{failed=true;}
+      try{Object.assign(record,await calculateName(record));}catch{/* Keep the structure available without a name. */}
       if(!current())return;
       if(prefer.checked&&!diagramOnly&&record.smiles&&!record.pubchemNameCid){
         find('.cr-name strong').textContent='Checking PubChem…';
@@ -585,16 +590,16 @@ export function renderCreate(container,{onSave,initial,updating=false}={}) {
         }
       }
       const calculated=record.systematicName||record.componentName;
-      find('.cr-name strong').textContent=record.structureLabel?'Structure label':'IUPAC name';
-      find('.cr-name div').textContent=calculated||record.structureLabel||(failed?'The local calculator could not finish. Reopen the saved compound to retry.':noName);
-      find('.cr-name small').textContent=record.structureLabel?labelSource:record.systematicNameSource||record.componentNameSource||'';
+      find('.cr-name strong').textContent='IUPAC name';
+      find('.cr-name div').textContent=calculated||noName;
+      find('.cr-name small').textContent=record.systematicNameSource||record.componentNameSource||'';
       const suggested=diagramOnly||drawing?.atoms.length===1&&record.drawingLabels?drawing.title:record.formula;
       props={...record,defaultName:(parsed.large?shortRingTitle(calculated):calculated)||suggested};
       publish.disabled=save.disabled=saving;
       find('[data-action="smiles"]').hidden=mode==='smiles'||diagramOnly;
       find('[data-action="sketch"]').hidden=mode==='draw';
       title.placeholder='Defaults to '+props.defaultName;
-      notify(importNote||(diagramOnly?'Preview arranged automatically. Your drawing keeps its original positions.':record.drawingLabels||''));
+      notify(importNote||(drawing?'Preview arranged automatically. Your drawing keeps its original positions.':record.drawingLabels||''));
     } catch(err) {
       if(current()) notify(err.name==='AbortError'?'The name lookup timed out. Please retry.':err.message||'Unable to read the drawing. Check the bonds.',true);
     }

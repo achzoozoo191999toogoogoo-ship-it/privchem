@@ -45,6 +45,14 @@ export function iupacSpelling(value){
 }
 export function normalizeNames(record,diagram=record.diagram){
   let changed=false;
+  // Old drafts may contain a connectivity summary. Discard that cache
+  // and let the calculator retry from the actual drawing or SMILES.
+  if(record.structureLabel){
+    if(record.name===record.structureLabel)record.name=record.systematicName||record.componentName||record.formula||'';
+    delete record.structureLabel;
+    delete record.namingVersion;
+    changed=true;
+  }
   // Update generated labels by atomic number. Never reinterpret a saved
   // element 174 drawing as the new Yb-187 isotope with its old name.
   const atoms=record.diagram?.atoms;
