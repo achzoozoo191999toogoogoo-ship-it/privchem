@@ -91,6 +91,8 @@ group('Historical rays',[
 // The existence of a label in a historical list need not establish a distinct
 // physical phenomenon. Ambiguous expressions are searchable as informal names.
 group('Unofficial ray names',[
+  ['orpiment-ray','orpiment rays','Opʳ','PrivChem uses this ray name without a fixed wavelength.',['orpiment ray']],
+  ['gyge-ray','gyge rays','Gyʳ','PrivChem uses this ray name without a fixed wavelength.',['gyge ray']],
   ['curie-ray','curie rays','Cuʳ','Informal name associated with the Curies’ research on radioactivity.'],
   ['wiedemann-ray','wiedemann rays','Wiʳ','Unofficial label associated with gas discharge experiments.'],
   ['plucker-ray','plucker rays','Plʳ','Unofficial label associated with early discharge tubes.',['plücker rays','pluecker rays']],

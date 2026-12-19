@@ -9,6 +9,12 @@ assert.equal(new Set(particles.map(p=>p.name)).size,particles.length);
 assert.ok(rays.length>=168);
 for(const entry of particles)assert.equal(entry.name,plainTerminology(entry.name),entry.name);
 assert.equal(plainTerminology('Ro\u0308ntgen;RÖNTGEN;moiré;čerenkov;Å;γ∞'),'Roentgen;ROENTGEN;moire;cerenkov;Å;γ∞');
+for(const [id,symbol] of [['orpiment-ray','Opʳ'],['gyge-ray','Gyʳ']]){
+ const ray=rays.find(p=>p.id===id);
+ assert.ok(particles.includes(ray));
+ assert.equal(ray.name,id.replace('-',' ')+'s');
+ assert.deepEqual(particles.filter(p=>p.symbol===symbol),[ray]);
+}
 const rows=[];
 for(const [kind,prior,current] of [
  ['plucker-ray','plücker rays','plucker rays'],

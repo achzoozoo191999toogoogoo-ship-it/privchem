@@ -140,6 +140,10 @@ for(const [smiles,name] of [
  assert.equal(canonical(decoded.smiles),canonical(smiles));
  assert.deepEqual(decoded.free.map(p=>p.kind),['photon']);
 }
+for(const spelling of ['orpiment rays;gyge rays','orpiment ray;gyge ray']){
+ const {free}=await parse(spelling);
+ assert.deepEqual(free.map(p=>[p.kind,p.name]),[['orpiment-ray','orpiment rays'],['gyge-ray','gyge rays']]);
+}
 for(const spelling of ['plucker rays;infraroentgen rays','plücker rays;infraröntgen rays']){
  const {free}=await parse(spelling);
  assert.deepEqual(free.map(p=>p.name),['plucker rays','infraroentgen rays']);

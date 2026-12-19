@@ -10,7 +10,9 @@ function stop(error){
 }
 function request(data){
   if(!worker){
-    worker=new Worker(new URL('./naming-worker.js?v='+namingVersion,import.meta.url));
+    // Refresh parser assets with this module without invalidating existing compound names.
+    const version=new URL(import.meta.url).search||'?v='+namingVersion;
+    worker=new Worker(new URL('./naming-worker.js'+version,import.meta.url));
     worker.onerror=()=>stop(Error('Local naming engine could not start.'));
     worker.onmessage=({data:{id,result,error}})=>{
       const job=pending.get(id);
